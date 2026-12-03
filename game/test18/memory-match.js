@@ -26,10 +26,10 @@ function cpuPick(r,rng=Math.random){
  const known=pool.filter(i=>Object.prototype.hasOwnProperty.call(r.known,i));
  const unknown=pool.filter(i=>!Object.prototype.hasOwnProperty.call(r.known,i));
  if(r.open.length===1){const rank=r.known[r.open[0]],matches=known.filter(i=>r.known[i]===rank);
-  if(matches.length&&rng()<0.85)return randomPick(matches,rng);
+  if(matches.length&&rng()<0.65)return randomPick(matches,rng);
  }else{
   const pairs=known.filter(i=>known.some(j=>j!==i&&r.known[j]===r.known[i]));
-  if(pairs.length&&rng()<0.85)return randomPick(pairs,rng);
+  if(pairs.length&&rng()<0.65)return randomPick(pairs,rng);
  }
  return randomPick(unknown.length?unknown:pool,rng);
 }
