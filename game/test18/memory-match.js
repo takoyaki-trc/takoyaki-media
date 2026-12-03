@@ -1,0 +1,78 @@
+/* WEEK 13: 24-card concentration game. Gameplay state is owned by the host. */
+(function(){
+"use strict";
+const randomPick=(a,rng=Math.random)=>a[Math.floor(rng()*a.length)];
+function create(npcId,rng=Math.random){
+ const deck=Array.from({length:24},(_,i)=>({rank:i%12+1,suit:i<12?'♠':'♥'}));
+ for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+ return {week:13,npcId,deck,owners:Array(24).fill(null),known:{},turn:'player',open:[],settled:false};
+}
+function scores(r){return {player:r.owners.filter(x=>x==='player').length/2,cpu:r.owners.filter(x=>x==='cpu').length/2};}
+function available(r){return r.owners.map((v,i)=>v===null?i:-1).filter(i=>i>=0&&!r.open.includes(i));}
+function flip(r,i,actor){
+ if(r.settled||r.turn!==actor||r.open.length>=2||!available(r).includes(i))return false;
+ r.open.push(i);r.known[i]=r.deck[i].rank;return true;
+}
+function resolve(r){
+ if(r.open.length!==2||r.settled)return null;
+ const [a,b]=r.open,match=r.deck[a].rank===r.deck[b].rank;
+ if(match){r.owners[a]=r.owners[b]=r.turn;delete r.known[a];delete r.known[b];}
+ else r.turn=r.turn==='player'?'cpu':'player';
+ r.open=[];return match;
+}
+function cpuPick(r,rng=Math.random){
+ const pool=available(r);if(!pool.length)return -1;
+ // The opponent uses only ranks it has seen, never concealed ranks.
+ const known=pool.filter(i=>Object.prototype.hasOwnProperty.call(r.known,i));
+ const unknown=pool.filter(i=>!Object.prototype.hasOwnProperty.call(r.known,i));
+ if(r.open.length===1){const rank=r.known[r.open[0]],matches=known.filter(i=>r.known[i]===rank);
+  if(matches.length&&rng()<0.85)return randomPick(matches,rng);
+ }else{
+  const pairs=known.filter(i=>known.some(j=>j!==i&&r.known[j]===r.known[i]));
+  if(pairs.length&&rng()<0.85)return randomPick(pairs,rng);
+ }
+ return randomPick(unknown.length?unknown:pool,rng);
+}
+const CSS=`
+.memGame{color:#4d3925;font-size:13px}
+.memGame .memVs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin:5px 0 8px;text-align:center}
+.memGame .memPlayer{min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid #c8b28a;border-radius:7px;background:#fff3d9;padding:5px 3px}
+.memGame .memPlayer.active{border-color:#bb861f;background:#ffe8ab;box-shadow:inset 0 0 0 1px #bb861f}
+.memGame .memPlayer img{height:52px;width:64px;object-fit:contain;image-rendering:pixelated}
+.memGame .memPlayer b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}.memGame .memPlayer strong{font-size:20px;line-height:1.1}
+.memGame .memStatus{min-height:38px;background:#e5d6b7;border-radius:6px;display:grid;place-items:center;text-align:center;font-weight:800;padding:5px;margin:6px 0}
+.memGame .memBoard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:410px;margin:8px auto}
+.memGame .memCard{width:100%;min-width:0;aspect-ratio:3/4;position:relative;border:0;background:transparent;padding:0;cursor:pointer;touch-action:manipulation;perspective:500px;opacity:1!important}
+.memGame .memCard:disabled{cursor:default}.memGame .memRotor{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .26s ease}
+.memGame .memCard.face .memRotor{transform:rotateY(180deg)}
+.memGame .memSide{position:absolute;inset:0;border-radius:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 2px 0 #6e533a66}
+.memGame .memBack{border:2px solid #d7b365;background:#8f3342;outline:1px solid #6c462f;outline-offset:-1px;color:#ffe4a6;font-size:clamp(13px,4.7vw,22px);font-weight:900}
+.memGame .memBack:before{content:'';position:absolute;inset:3px;border:1px solid #dbb46b;pointer-events:none}
+.memGame .memFace{transform:rotateY(180deg);border:1px solid #b69c73;background:#fffdf3;color:#222;font-weight:900;line-height:1.1}
+.memGame .memFace.red{color:#b52d38}.memGame .memFace strong{font-size:clamp(14px,4.6vw,25px)}.memGame .memFace small{font-size:12px}
+.memGame .memCard.taken{visibility:hidden;pointer-events:none}.memGame .memTip{font-size:11px;text-align:center;margin:7px 0;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.memGame .memRotor{transition:none}}
+`;
+function mount(host,{round:r,npc,player,onSave,onDone,isValid}){
+ if(!host||!r||!isValid())return;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const root=host.shadowRoot||host.attachShadow({mode:'open'});
+ root.innerHTML='<style>'+CSS+'</style><div class="memGame"><div class="memVs"><div class="memPlayer" id="player"><img alt="" src="'+esc(player.url)+'"><b>'+esc(player.name)+'</b><strong id="pScore">0組</strong></div><b>VS</b><div class="memPlayer" id="cpu"><img alt="" src="'+esc(npc.url)+'"><b>'+esc(npc.name)+'</b><strong id="cScore">0組</strong></div></div><div class="memStatus" id="status" aria-live="polite"></div><div class="memBoard" id="board"></div><p class="memTip">同じ数字を2枚そろえると1組獲得。<br>成功すれば続けてめくれます。失敗すると相手の番。</p></div>';
+ const $=id=>root.getElementById(id),valid=()=>host.isConnected&&isValid()&&!r.settled;
+ const cards=r.deck.map((c,i)=>{const b=document.createElement('button');b.type='button';b.className='memCard';b.innerHTML='<span class="memRotor"><span class="memSide memBack">◆</span><span class="memSide memFace '+(c.suit==='♥'?'red':'')+'"><strong>'+c.rank+'</strong><small>'+c.suit+'</small></span></span>';b.onclick=()=>{if(valid()&&flip(r,i,'player')){onSave();draw();if(r.open.length===2)schedule();}};$('board').appendChild(b);return b;});
+ let pending=false;
+ function draw(message){
+  const sc=scores(r);$('pScore').textContent=sc.player+'組';$('cScore').textContent=sc.cpu+'組';$('player').classList.toggle('active',r.turn==='player');$('cpu').classList.toggle('active',r.turn==='cpu');
+  $('status').textContent=message||(r.turn==='player'?'あなたの番：'+(r.open.length?'2枚目を選んでね！':'1枚目を選んでね！'):npc.name+'の番…');
+  cards.forEach((b,i)=>{const taken=r.owners[i]!==null,face=r.open.includes(i);b.classList.toggle('taken',taken);b.classList.toggle('face',face);b.disabled=taken||face||r.turn!=='player'||r.open.length===2;b.setAttribute('aria-label',taken?'獲得済み':face?'数字 '+r.deck[i].rank:'裏向きカード '+(i+1));});
+ }
+ function schedule(){
+  if(!valid()||pending)return;
+  const sc=scores(r);if(sc.player+sc.cpu===12){onDone(sc);return;}
+  if(r.open.length===2){pending=true;const match=r.deck[r.open[0]].rank===r.deck[r.open[1]].rank;draw(match?'ペア成立！':'残念！ ペア不成立');setTimeout(()=>{pending=false;if(!valid())return;resolve(r);onSave();draw();schedule();},match?650:1050);return;}
+  if(r.turn==='cpu'){pending=true;setTimeout(()=>{pending=false;if(!valid())return;const i=cpuPick(r);if(flip(r,i,'cpu')){onSave();draw();schedule();}},r.open.length?650:850);}
+ }
+ draw();schedule();
+}
+window.TakoyakiMemoryMatch=Object.freeze({create,scores,available,flip,resolve,cpuPick,mount});
+})();
