@@ -2,10 +2,21 @@
 (function(){
 "use strict";
 const randomPick=(a,rng=Math.random)=>a[Math.floor(rng()*a.length)];
-function create(npcId,rng=Math.random){
+function ensureArt(r,roster,rng=Math.random){
+ const ids=[...new Set(roster.filter(c=>c.id&&c.url).map(c=>c.id))];
+ if(ids.length<12)throw Error('12 character images required');
+ if(Array.isArray(r.artIds)&&r.artIds.length===12&&new Set(r.artIds).size===12&&r.artIds.every(id=>ids.includes(id)))return false;
+ for(let i=ids.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+ r.artIds=ids.slice(0,12);return true;
+}
+function reward(sc){
+ const perfect=sc.player===12,win=sc.player>sc.cpu,draw=sc.player===sc.cpu;
+ return {title:perfect?'PERFECT WIN!!':win?'勝利！':draw?'引き分け！':'敗北…',stat:perfect?50:win?30:draw?15:5,octo:perfect?5000:win?3000:draw?1000:300,fullHp:win,hp:draw?30:win?0:15};
+}
+function create(npcId,roster,rng=Math.random){
  const deck=Array.from({length:24},(_,i)=>({rank:i%12+1,suit:i<12?'♠':'♥'}));
  for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
- return {week:13,npcId,deck,owners:Array(24).fill(null),known:{},turn:'player',open:[],settled:false};
+ const r={week:13,npcId,deck,owners:Array(24).fill(null),known:{},turn:'player',open:[],settled:false};ensureArt(r,roster,rng);return r;
 }
 function scores(r){return {player:r.owners.filter(x=>x==='player').length/2,cpu:r.owners.filter(x=>x==='cpu').length/2};}
 function available(r){return r.owners.map((v,i)=>v===null?i:-1).filter(i=>i>=0&&!r.open.includes(i));}
@@ -50,21 +61,28 @@ const CSS=`
 .memGame .memBack:before{content:'';position:absolute;inset:3px;border:1px solid #dbb46b;pointer-events:none}
 .memGame .memFace{transform:rotateY(180deg);border:1px solid #b69c73;background:#fffdf3;color:#222;font-weight:900;line-height:1.1}
 .memGame .memFace.red{color:#b52d38}.memGame .memFace strong{font-size:clamp(14px,4.6vw,25px)}.memGame .memFace small{font-size:12px}
+.memGame .memFace{overflow:hidden;padding:2px}
+.memGame .memFace img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
+.memGame .memFace .memFallback{display:none;font-size:9px;overflow-wrap:anywhere;text-align:center;padding:2px}
+.memGame .memFace.failed img{display:none}.memGame .memFace.failed .memFallback{display:block}
+.memGame .memCard:not(.face) .memFace{visibility:hidden}
 .memGame .memCard.taken{visibility:hidden;pointer-events:none}.memGame .memTip{font-size:11px;text-align:center;margin:7px 0;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.memGame .memRotor{transition:none}}
 `;
-function mount(host,{round:r,npc,player,onSave,onDone,isValid}){
+function mount(host,{round:r,npc,player,roster,onSave,onDone,isValid}){
  if(!host||!r||!isValid())return;
+ if(ensureArt(r,roster))onSave();
+ const art=r.artIds.map(id=>roster.find(c=>c.id===id));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const root=host.shadowRoot||host.attachShadow({mode:'open'});
- root.innerHTML='<style>'+CSS+'</style><div class="memGame"><div class="memVs"><div class="memPlayer" id="player"><img alt="" src="'+esc(player.url)+'"><b>'+esc(player.name)+'</b><strong id="pScore">0組</strong></div><b>VS</b><div class="memPlayer" id="cpu"><img alt="" src="'+esc(npc.url)+'"><b>'+esc(npc.name)+'</b><strong id="cScore">0組</strong></div></div><div class="memStatus" id="status" aria-live="polite"></div><div class="memBoard" id="board"></div><p class="memTip">同じ数字を2枚そろえると1組獲得。<br>成功すれば続けてめくれます。失敗すると相手の番。</p></div>';
+ root.innerHTML='<style>'+CSS+'</style><div class="memGame"><div class="memVs"><div class="memPlayer" id="player"><img alt="" src="'+esc(player.url)+'"><b>'+esc(player.name)+'</b><strong id="pScore">0組</strong></div><b>VS</b><div class="memPlayer" id="cpu"><img alt="" src="'+esc(npc.url)+'"><b>'+esc(npc.name)+'</b><strong id="cScore">0組</strong></div></div><div class="memStatus" id="status" aria-live="polite"></div><div class="memBoard" id="board"></div><p class="memTip">同じタコ民の絵柄を2枚そろえると1組獲得。<br>成功すれば続けてめくれます。失敗すると相手の番。</p></div>';
  const $=id=>root.getElementById(id),valid=()=>host.isConnected&&isValid()&&!r.settled;
- const cards=r.deck.map((c,i)=>{const b=document.createElement('button');b.type='button';b.className='memCard';b.innerHTML='<span class="memRotor"><span class="memSide memBack">◆</span><span class="memSide memFace '+(c.suit==='♥'?'red':'')+'"><strong>'+c.rank+'</strong><small>'+c.suit+'</small></span></span>';b.onclick=()=>{if(valid()&&flip(r,i,'player')){onSave();draw();if(r.open.length===2)schedule();}};$('board').appendChild(b);return b;});
+ const cards=r.deck.map((c,i)=>{const b=document.createElement('button');b.type='button';b.className='memCard';const ch=art[c.rank-1];b.innerHTML='<span class="memRotor"><span class="memSide memBack">◆</span><span class="memSide memFace"><img alt="" src="'+esc(ch.url)+'"><span class="memFallback">'+esc(ch.name)+'</span></span></span>';const img=b.querySelector('img'),fail=()=>img.parentElement.classList.add('failed');img.onerror=fail;if(img.complete&&!img.naturalWidth)fail();b.onclick=()=>{if(valid()&&flip(r,i,'player')){onSave();draw();if(r.open.length===2)schedule();}};$('board').appendChild(b);return b;});
  let pending=false;
  function draw(message){
   const sc=scores(r);$('pScore').textContent=sc.player+'組';$('cScore').textContent=sc.cpu+'組';$('player').classList.toggle('active',r.turn==='player');$('cpu').classList.toggle('active',r.turn==='cpu');
   $('status').textContent=message||(r.turn==='player'?'あなたの番：'+(r.open.length?'2枚目を選んでね！':'1枚目を選んでね！'):npc.name+'の番…');
-  cards.forEach((b,i)=>{const taken=r.owners[i]!==null,face=r.open.includes(i);b.classList.toggle('taken',taken);b.classList.toggle('face',face);b.disabled=taken||face||r.turn!=='player'||r.open.length===2;b.setAttribute('aria-label',taken?'獲得済み':face?'数字 '+r.deck[i].rank:'裏向きカード '+(i+1));});
+  cards.forEach((b,i)=>{const taken=r.owners[i]!==null,face=r.open.includes(i);b.classList.toggle('taken',taken);b.classList.toggle('face',face);b.disabled=taken||face||r.turn!=='player'||r.open.length===2;b.setAttribute('aria-label',taken?'獲得済み':face?art[r.deck[i].rank-1].name:'裏向きカード '+(i+1));});
  }
  function schedule(){
   if(!valid()||pending)return;
@@ -74,5 +92,5 @@ function mount(host,{round:r,npc,player,onSave,onDone,isValid}){
  }
  draw();schedule();
 }
-window.TakoyakiMemoryMatch=Object.freeze({create,scores,available,flip,resolve,cpuPick,mount});
+window.TakoyakiMemoryMatch=Object.freeze({create,ensureArt,reward,scores,available,flip,resolve,cpuPick,mount});
 })();
