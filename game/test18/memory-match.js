@@ -45,7 +45,7 @@ function cpuPick(r,rng=Math.random){
  return randomPick(unknown.length?unknown:pool,rng);
 }
 const CSS=`
-.memGame{color:#4d3925;font-size:13px}
+.memGame{color:#4d3925;font-size:13px;font-family:var(--bodyFont,'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,sans-serif);font-weight:600;-webkit-text-size-adjust:100%;text-size-adjust:100%}.memGame button{font-family:inherit}
 .memGame .memVs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin:5px 0 8px;text-align:center}
 .memGame .memPlayer{min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid #c8b28a;border-radius:7px;background:#fff3d9;padding:5px 3px}
 .memGame .memPlayer.active{border-color:#bb861f;background:#ffe8ab;box-shadow:inset 0 0 0 1px #bb861f}
