@@ -22,19 +22,19 @@ async function jrSync(){
 function jrRankTiles(history=false){
  const items=[['jet1','🚀','たこ焼きJET','6大会のハイスコア'],['training','💪','育成','能力合計で勝負'],['card','🎨','自作トレカ','たこぴの採点']];
  if(!history)items.push(['history','👑','歴代入賞者','過去の月間 TOP3']);
- return '<div class="jrHubButtons">'+items.map(([key,icon,name,desc])=>'<button type="button" data-rank="'+key+'" class="jrTile jrTile-'+key+'"><span class="jrTileIcon" aria-hidden="true">'+icon+'</span><b>'+name+(key==='history'?'':'部門')+'</b><small>'+desc+'</small></button>').join('')+'</div>';
+ return '<div class="jrHubButtons jrArtGrid">'+items.map(([key,icon,name,desc])=>{const label=name+(key==='history'?'':'部門'),asset=key==='jet1'?'jet':key;return '<button type="button" data-rank="'+key+'" class="jrTile jrTile-'+key+' jrArtTile" aria-label="'+label+'：'+desc+'"><img src="./ranking-art/'+asset+'.png?v=281" alt="'+label+'"><span class="jrArtFallback">'+label+'<small>'+desc+'</small></span></button>';}).join('')+'</div>';
 }
 function jrRankHub(){
  const layer=jetRankLayer('🏆 月間ランキング'),body=layer.querySelector('#jrBody');
  body.innerHTML='<div class="jrMonthHero"><small>MONTHLY RANKING</small><h2>'+jrMonthLabel(jrNowMonth())+'ランキング</h2><p>毎月1日開始・月末締切（日本時間）</p></div>'+jrRankTiles()+'<button type="button" class="jrTextLink" id="jrLifetime">端末内の自己最高記録（JET・育成） ›</button><p class="jrNote jrHubNote">月間記録だけが切り替わります。選手名鑑や所持カードはそのままです。</p>';
  body.querySelector('#jrLifetime').onclick=()=>{const l=jetRankLayer('端末内の自己最高記録'),b=l.querySelector('#jrBody');b.innerHTML='<button type="button" class="jrBackLink" id="jrLifetimeBack">‹ ランキング入口</button><div class="jrHubButtons"><button type="button" class="jrTile jrTile-jet1" id="jrLifetimeJet"><span class="jrTileIcon">🚀</span><b>JET部門</b></button><button type="button" class="jrTile jrTile-training" id="jrLifetimeTraining"><span class="jrTileIcon">💪</span><b>育成部門</b></button></div>';b.querySelector('#jrLifetimeJet').onclick=()=>showJETRanking('jet1');b.querySelector('#jrLifetimeTraining').onclick=()=>showJETRanking('training');b.querySelector('#jrLifetimeBack').onclick=jrRankHub;};
- body.querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>b.dataset.rank==='history'?jrHistoryHub():jrMonthlyPage(b.dataset.rank,false));
+ body.querySelectorAll('.jrArtTile img').forEach(img=>{img.onerror=()=>img.parentElement.classList.add('jrArtMissing');});body.querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>b.dataset.rank==='history'?jrHistoryHub():jrMonthlyPage(b.dataset.rank,false));
 }
 function jrHistoryHub(){
  const layer=jetRankLayer('👑 歴代入賞者'),body=layer.querySelector('#jrBody');
  body.innerHTML='<button type="button" class="jrBackLink" id="jrHistoryBack">‹ ランキング入口</button><p class="jrNote">過去の月間TOP3を見る部門を選んでください。</p>'+jrRankTiles(true);
  body.querySelector('#jrHistoryBack').onclick=jrRankHub;
- body.querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>jrMonthlyPage(b.dataset.rank,true));
+ body.querySelectorAll('.jrArtTile img').forEach(img=>{img.onerror=()=>img.parentElement.classList.add('jrArtMissing');});body.querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>jrMonthlyPage(b.dataset.rank,true));
 }
 function jrMonthlyPage(initial,history){
  const section=initial==='training'?'育成部門':initial==='card'?'自作トレカ部門':'たこ焼きJET部門';const layer=jetRankLayer((history?'👑 ':'🏆 ')+section+(history?'・歴代入賞者':'')),body=layer.querySelector('#jrBody');let selected=initial,month=jrNowMonth(),seq=0,months=[];
