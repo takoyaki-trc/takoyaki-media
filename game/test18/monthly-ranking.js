@@ -22,7 +22,7 @@ async function jrSync(){
 function jrRankTiles(history=false){
  const items=[['jet1','🚀','たこ焼きJET','6大会のハイスコア'],['training','💪','育成','能力合計で勝負'],['card','🎨','自作トレカ','たこぴの採点']];
  if(!history)items.push(['history','👑','歴代入賞者','過去の月間 TOP3']);
- return '<div class="jrHubButtons jrArtGrid">'+items.map(([key,icon,name,desc])=>{const label=name+(key==='history'?'':'部門'),asset=key==='jet1'?'jet':key;return '<button type="button" data-rank="'+key+'" class="jrTile jrTile-'+key+' jrArtTile" aria-label="'+label+'：'+desc+'"><img src="./ranking-art/'+asset+'.png?v=281" alt="'+label+'"><span class="jrArtFallback">'+label+'<small>'+desc+'</small></span></button>';}).join('')+'</div>';
+ return '<div class="jrHubButtons jrArtGrid">'+items.map(([key,icon,name,desc])=>{const label=name+(key==='history'?'':'部門'),asset=key==='jet1'?'jet':key;return '<button type="button" data-rank="'+key+'" class="jrTile jrTile-'+key+' jrArtTile" aria-label="'+label+'：'+desc+'"><img src="./ranking-art/'+asset+'.webp?v=282" alt="'+label+'"><span class="jrArtFallback">'+label+'<small>'+desc+'</small></span></button>';}).join('')+'</div>';
 }
 function jrRankHub(){
  const layer=jetRankLayer('🏆 月間ランキング'),body=layer.querySelector('#jrBody');
