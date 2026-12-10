@@ -621,11 +621,11 @@ function jetRankEndpoint(){const raw=String(window.JET_RANK_API_URL||'');return 
 async function jetRankRequest(method,category){
  const endpoint=jetRankEndpoint(),p=jetProfile();if(!endpoint)throw Error('オンライン接続未設定');
  const options={method,credentials:'omit',cache:'no-store'};
- let url=endpoint;if(method==='POST'){if(!p?.publicRanking)throw Error('公開設定が必要');options.headers={'Content-Type':'text/plain;charset=utf-8'};options.body=JSON.stringify({id:p.id,token:p.token,name:p.name,best:jetRankBest(collectJETRankRecords())});}else url+='?category='+encodeURIComponent(category);
+ let url=endpoint;if(method==='POST'){if(!p?.publicRanking&&!p?.withdrawPending)throw Error('公開設定が必要');options.headers={'Content-Type':'text/plain;charset=utf-8'};options.body=JSON.stringify({id:p.id,token:p.token,name:p.name,visible:!!p.publicRanking,best:p.publicRanking?jetRankBest(collectJETRankRecords()):{}});}else url+='?category='+encodeURIComponent(category);
  const res=await fetch(url,options);if(!res.ok)throw Error('通信エラー');const data=await res.json();if(!data.ok)throw Error(data.error||'通信エラー');return data;
 }
 let jetRankSyncBusy=false;
-async function syncJETRank(){if(jetRankSyncBusy||!jetRankEndpoint()||!jetProfile()?.publicRanking)return false;jetRankSyncBusy=true;try{await jetRankRequest('POST');return true;}catch(e){console.warn('JET ranking sync',e);return false;}finally{jetRankSyncBusy=false;}}
+async function syncJETRank(){const p=jetProfile();if(jetRankSyncBusy||!jetRankEndpoint()||(!p?.publicRanking&&!p?.withdrawPending))return false;jetRankSyncBusy=true;try{await jetRankRequest('POST');const now=jetProfile();if(p.withdrawPending&&!p.publicRanking&&now?.id===p.id&&!now.publicRanking){now.withdrawPending=false;localStorage.setItem(JET_PROFILE_KEY,JSON.stringify(now));}return true;}catch(e){console.warn('JET ranking sync',e);return false;}finally{jetRankSyncBusy=false;}}
 function renderJETProfile(){const el=$('jetProfileName');if(el)el.textContent=jetProfile()?.name||'未登録';}
 function jetRankLayer(title){
  document.getElementById('jetRankingOverlay')?.remove();
@@ -635,8 +635,8 @@ function showJETProfile(required=false,after=null){
  const p=jetProfile(),layer=jetRankLayer('プレイヤー登録'),body=layer.querySelector('#jrBody');
  if(required)layer.querySelector('#jrClose').hidden=true;
  const name=p?.name||localStorage.getItem('ttc_user_name_v1')||'';
- body.innerHTML='<p>ランキングや選手記録に使うニックネームを登録します。ゲームの街と同じユーザー名を使用します。</p><label>ユーザー名（1〜16文字）<input id="jrName" maxlength="32" autocomplete="nickname" value="'+escapeCardText(name)+'"></label><label class="jrConsent"><input type="checkbox" id="jrPublic" '+(p?.publicRanking?'checked':'')+'> オンライン接続後、ユーザー名・タコ民・得点・能力値を公開ランキングへ登録する</label><small>本名など個人情報は使わないでください。端末を変更した場合の引き継ぎは未対応です。'+(jetRankEndpoint()?'':' 現在は端末内記録のみです。')+'</small><p id="jrError" role="alert"></p><button class="jrMain" id="jrSave">この名前で登録</button>';
- body.querySelector('#jrSave').onclick=()=>{const n=jetRankName(body.querySelector('#jrName').value);if(!n){body.querySelector('#jrError').textContent='1〜16文字の名前を入力してください。';return;}try{const next={id:p?.id||jetRandomId(),token:p?.token||jetRandomId()+jetRandomId(),name:n,publicRanking:body.querySelector('#jrPublic').checked};localStorage.setItem(JET_PROFILE_KEY,JSON.stringify(next));localStorage.setItem('ttc_user_name_v1',n);renderJETProfile();layer.remove();collectJETRankRecords();if(after)after();void syncJETRank();}catch(e){body.querySelector('#jrError').textContent='保存できません。ブラウザの保存設定を確認してください。';}};
+ body.innerHTML='<p>ランキングや選手記録に使うニックネームを登録します。ゲームの街と同じユーザー名を使用します。</p><label>ユーザー名（1〜16文字）<input id="jrName" maxlength="32" autocomplete="nickname" value="'+escapeCardText(name)+'"></label><label class="jrConsent"><input type="checkbox" id="jrPublic" '+(p?.publicRanking?'checked':'')+'> オンライン接続後、ユーザー名・タコ民・得点・能力値を公開ランキングへ登録する</label><small>本名など個人情報は使わないでください。公開設定を解除すると同期成功後に非公開になります。端末を変更した場合の引き継ぎは未対応です。'+(jetRankEndpoint()?'':' 現在は端末内記録のみです。')+'</small><p id="jrError" role="alert"></p><button class="jrMain" id="jrSave">この名前で登録</button>';
+ body.querySelector('#jrSave').onclick=()=>{const n=jetRankName(body.querySelector('#jrName').value);if(!n){body.querySelector('#jrError').textContent='1〜16文字の名前を入力してください。';return;}try{const next={id:p?.id||jetRandomId(),token:p?.token||jetRandomId()+jetRandomId(),name:n,publicRanking:body.querySelector('#jrPublic').checked,withdrawPending:!body.querySelector('#jrPublic').checked&&!!(p?.publicRanking||p?.withdrawPending)};localStorage.setItem(JET_PROFILE_KEY,JSON.stringify(next));localStorage.setItem('ttc_user_name_v1',n);renderJETProfile();layer.remove();collectJETRankRecords();if(after)after();void syncJETRank();}catch(e){body.querySelector('#jrError').textContent='保存できません。ブラウザの保存設定を確認してください。';}};
 }
 function showJETRanking(category='jet1'){
  if(!jetProfile()){showJETProfile(true,()=>showJETRanking(category));return;}
@@ -650,7 +650,7 @@ function showJETRanking(category='jet1'){
  body.querySelector('#jrNote').textContent=(online?'全プレイヤーの自己最高記録。':jetRankEndpoint()?'この端末の育成記録。':'オンライン未接続・この端末の記録です。')+' '+desc;
  if(!online){draw(jetRankRows(collectJETRankRecords(),cat),false);return;}
  body.querySelector('#jrList').textContent='読み込み中…';
- try{if(p.publicRanking)await syncJETRank();const data=await jetRankRequest('GET',cat);if(ticket===seq&&layer.isConnected)draw(Array.isArray(data.ranking)?data.ranking:[],true);}catch(e){if(ticket===seq&&layer.isConnected)body.querySelector('#jrList').textContent='ランキングの取得に失敗しました。端末内記録は保持されています。';}
+ try{if(p.publicRanking||p.withdrawPending)await syncJETRank();const data=await jetRankRequest('GET',cat);if(ticket===seq&&layer.isConnected)draw(Array.isArray(data.ranking)?data.ranking:[],true);}catch(e){if(ticket===seq&&layer.isConnected)body.querySelector('#jrList').textContent='ランキングの取得に失敗しました。端末内記録は保持されています。';}
  };
  body.querySelectorAll('[data-jr-category]').forEach(b=>b.onclick=()=>{selected=b.dataset.jrCategory;void update();});body.querySelector('#jrLocal').onclick=()=>{online=false;void update();};body.querySelector('#jrOnline').onclick=()=>{online=true;void update();};body.querySelector('#jrRefresh').onclick=update;void update();
 }
