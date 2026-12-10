@@ -32,7 +32,7 @@ function jetNormalizeBest(best){
  }return clean;
 }
 function jetMergeBest(old,incoming){const next={...(old||{})};for(const [k,r] of Object.entries(incoming))if(!next[k]||r.value>next[k].value)next[k]=r;return next;}
-function doGet(e){
+function legacyJETGet(e){
  try{
   const cat=String(e?.parameter?.category||'');if(!JET_CATS.includes(cat))return jetJSON({ok:false,error:'INVALID_CATEGORY'});
   const sh=jetSheet(),last=sh.getLastRow(),rows=last>1?sh.getRange(2,1,last-1,4).getValues():[];
@@ -41,7 +41,7 @@ function doGet(e){
   return jetJSON({ok:true,ranking:rank.slice(0,100)});
  }catch(e){console.error(e);return jetJSON({ok:false,error:'SERVER_ERROR'});}
 }
-function doPost(e){
+function legacyJETPost(e){
  let lock;
  try{
   const raw=e?.postData?.contents||'';if(!raw||raw.length>16000)return jetJSON({ok:false,error:'INVALID_REQUEST'});
@@ -55,4 +55,72 @@ function doPost(e){
   else if(p.visible){sh.appendRow([p.id,hash,JSON.stringify({name,visible:true,best}),new Date()]);}
   SpreadsheetApp.flush();return jetJSON({ok:true});
  }catch(e){console.error(e);return jetJSON({ok:false,error:'INVALID_OR_SERVER_ERROR'});}finally{if(lock&&lock.hasLock())lock.releaseLock();}
+}
+
+
+// V2 monthly ranking. Existing lifetime sheet is retained.
+const JR_MONTH_SHEET='JET_MONTHLY_V2',JR_PROFILE_SHEET='JET_MONTHLY_PROFILES_V2';
+function jrMonth(){return Utilities.formatDate(new Date(),'Asia/Tokyo','yyyy-MM');}
+function jrSheets(){
+ const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('JET_SHEET_ID'));
+ const ensure=(name,headers)=>{let sh=ss.getSheetByName(name);if(!sh){sh=ss.insertSheet(name);sh.appendRow(headers);sh.setFrozenRows(1);}return sh;};
+ const records=ensure(JR_MONTH_SHEET,['key','month','category','player','value','time','record_json','image']);if(records.getLastRow()===1)records.getRange('B:B').setNumberFormat('@');const archive=ensure('JET_MONTHLY_TOP3_V2',['key','month','category','top3_json']);if(archive.getLastRow()===1)archive.getRange('B:B').setNumberFormat('@');return {records,profiles:ensure(JR_PROFILE_SHEET,['id','token_hash','profile_json']),archive};
+}
+function setupJETMonthly(){setupJETRanking();const lock=LockService.getScriptLock();lock.waitLock(10000);try{jrSheets();}finally{lock.releaseLock();}}
+function jrRows(sh,n){const last=sh.getLastRow();return last>1?sh.getRange(2,1,last-1,n).getValues():[];}
+function jrFind(sh,key){const last=sh.getLastRow();return last>1?sh.getRange(2,1,last-1,1).createTextFinder(key).matchEntireCell(true).findNext():null;}
+function jrValidMonth(m){return typeof m==='string'&&/^20\d\d-(0[1-9]|1[0-2])$/.test(m);}
+function jrText(v,n){return typeof v==='string'?Array.from(v).slice(0,n).join('').replace(/[\u0000-\u001f\u007f]/g,' '):'';}
+function jrCard(c){
+ if(!c||!jetId(c.id)||!jetInt(c.value,1,100)||!/^data:image\/jpeg;base64,\/[A-Za-z0-9+/=]+$/.test(c.image||'')||c.image.length>42000)throw Error('Invalid card');
+ const bytes=Utilities.base64Decode(c.image.split(',')[1]);if(bytes.length<4||(bytes[0]&255)!==255||(bytes[1]&255)!==216||(bytes[2]&255)!==255)throw Error('Invalid JPEG');
+ return {id:c.id,value:c.value,title:jrText(c.title,24)||'無題のトレカ',review:jrText(c.review,240),rarity:jrText(c.rarity,20),attribute:jrText(c.attribute,20),attack:jrText(String(c.attack??''),20),defense:jrText(String(c.defense??''),20),skill:jrText(c.skill,100)};
+}
+function jrRowMonth(v){return v instanceof Date?Utilities.formatDate(v,'Asia/Tokyo','yyyy-MM'):String(v);}
+function jrProfiles(sh){return new Map(jrRows(sh.profiles,3).map(r=>{try{return [String(r[0]),JSON.parse(r[2])];}catch(_){return ['',{}];}}));}
+function jrCompare(a,b){return Number(b.r[4])-Number(a.r[4])||Number(a.r[5])-Number(b.r[5])||String(a.r[0]).localeCompare(String(b.r[0]));}
+// Finalize every closed month once, before applying any new-month profile change.
+function jrArchive(sh,current){
+ const rows=jrRows(sh.records,7),profiles=jrProfiles(sh),done=new Set(jrRows(sh.archive,4).map(r=>String(r[0])));
+ const months=[...new Set(rows.map(r=>jrRowMonth(r[1])).filter(m=>jrValidMonth(m)&&m<current))];
+ const adds=[];for(const month of months){for(const cat of [...JET_CATS,'card']){const key=month+':'+cat;if(done.has(key))continue;
+ const top=rows.map((r,i)=>({r,i})).filter(({r})=>jrRowMonth(r[1])===month&&r[2]===cat&&profiles.get(String(r[3]))?.visible===true).sort(jrCompare).slice(0,3).map(({r})=>({key:String(r[0]),userName:profiles.get(String(r[3])).name}));
+ adds.push([key,month,cat,JSON.stringify(top)]);}}
+ if(adds.length)sh.archive.getRange(sh.archive.getLastRow()+1,1,adds.length,4).setValues(adds);
+}
+function doGet(e){
+ if(String(e?.parameter?.v||'')!=='2')return legacyJETGet(e);
+ try{
+  const cat=String(e?.parameter?.category||''),current=jrMonth(),month=String(e?.parameter?.month||current);
+  if(![...JET_CATS,'card','months'].includes(cat)||!jrValidMonth(month)||month>current)return jetJSON({ok:false,error:'INVALID_CATEGORY_OR_MONTH'});
+  const lock=LockService.getScriptLock();lock.waitLock(10000);let sh;try{sh=jrSheets();jrArchive(sh,current);SpreadsheetApp.flush();}finally{lock.releaseLock();}
+  const profiles=new Map(jrRows(sh.profiles,3).map(r=>{try{return [String(r[0]),JSON.parse(r[2])];}catch(_){return ['',{}];}}));
+  const rows=jrRows(sh.records,7);
+  const months=[...new Set(rows.map(r=>(r[1] instanceof Date?Utilities.formatDate(r[1],'Asia/Tokyo','yyyy-MM'):String(r[1]))).filter(m=>jrValidMonth(m)&&m<current))].sort().reverse();
+  if(cat==='months')return jetJSON({ok:true,version:2,month:current,months});
+  let selected=rows.map((r,i)=>({r,i})).filter(({r})=>(r[1] instanceof Date?Utilities.formatDate(r[1],'Asia/Tokyo','yyyy-MM'):String(r[1]))===month&&r[2]===cat&&profiles.get(String(r[3]))?.visible===true);
+  selected.sort(jrCompare);if(month<current){const hit=jrFind(sh.archive,month+':'+cat),top=hit?JSON.parse(sh.archive.getRange(hit.getRow(),4).getValue()):[];const byKey=new Map(selected.map(x=>[String(x.r[0]),x]));selected=top.flatMap((t,i)=>byKey.has(t.key)?[{...byKey.get(t.key),rank:i+1,archiveName:t.userName}]:[]);}
+  const limit=month<current?3:cat==='card'?50:100;
+  const ranking=selected.slice(0,limit).flatMap(({r,i,rank,archiveName})=>{try{const rec=JSON.parse(r[6]);const result={...rec,...(rank?{rank}:{}),userName:month===current?profiles.get(String(r[3])).name:archiveName,date:new Date(Number(r[5])).toISOString()};if(cat==='card')result.image=String(sh.records.getRange(i+2,8).getValue());return [result];}catch(_){return [];}});
+  return jetJSON({ok:true,version:2,month:current,selectedMonth:month,months,ranking});
+ }catch(err){console.error(err);return jetJSON({ok:false,error:'SERVER_ERROR'});}
+}
+function doPost(e){
+ let p;try{p=JSON.parse(e?.postData?.contents||'');}catch(_){return jetJSON({ok:false,error:'INVALID_REQUEST'});}
+ if(p.v!==2)return legacyJETPost(e);
+ let lock;
+ try{
+  if((e.postData.contents||'').length>65000)return jetJSON({ok:false,error:'REQUEST_TOO_LARGE'});
+  const name=jetName(p.name);if(!jetId(p.id)||!jetToken(p.token)||!name||typeof p.visible!=='boolean')return jetJSON({ok:false,error:'INVALID_PROFILE'});
+  lock=LockService.getScriptLock();if(!lock.tryLock(10000))return jetJSON({ok:false,error:'BUSY'});
+  const current=jrMonth();if(p.visible&&p.month!==current)return jetJSON({ok:false,error:'MONTH_CHANGED',month:current});
+  const best=p.visible?jetNormalizeBest(p.best||{}):{},card=p.visible&&p.card?jrCard(p.card):null;
+  const sh=jrSheets(),hash=jetHash(p.token),hit=jrFind(sh.profiles,p.id);
+  if(hit){if(sh.profiles.getRange(hit.getRow(),2).getValue()!==hash)return jetJSON({ok:false,error:'AUTH_FAILED'});}
+  else{const old=jrFind(jetSheet(),p.id);if(old&&jetSheet().getRange(old.getRow(),2).getValue()!==hash)return jetJSON({ok:false,error:'AUTH_FAILED'});}
+  jrArchive(sh,current);if(!p.visible){const legacy=jetSheet(),old=jrFind(legacy,p.id);if(old&&legacy.getRange(old.getRow(),2).getValue()===hash){const lp=JSON.parse(legacy.getRange(old.getRow(),3).getValue());lp.visible=false;legacy.getRange(old.getRow(),3).setValue(JSON.stringify(lp));}}const profile=JSON.stringify({name,visible:p.visible});if(hit)sh.profiles.getRange(hit.getRow(),3).setValue(profile);else sh.profiles.appendRow([p.id,hash,profile]);
+  const put=(cat,r,image,unique)=>{const key=[current,cat,p.id,unique||'best'].join(':');const h=jrFind(sh.records,key);const now=Date.now(),rec=JSON.stringify({...r,userName:name});if(h){if(cat!=='card'&&Number(sh.records.getRange(h.getRow(),5).getValue())<r.value)sh.records.getRange(h.getRow(),5,1,4).setValues([[r.value,now,rec,image||'']]);}else sh.records.appendRow([key,current,cat,p.id,r.value,now,rec,image||'']);};
+  if(p.visible){Object.entries(best).forEach(([cat,r])=>put(cat,r,'',''));if(card)put('card',card,p.card.image,card.id);}
+  SpreadsheetApp.flush();return jetJSON({ok:true,version:2,month:current});
+ }catch(err){console.error(err);return jetJSON({ok:false,error:'INVALID_OR_SERVER_ERROR'});}finally{if(lock&&lock.hasLock())lock.releaseLock();}
 }
