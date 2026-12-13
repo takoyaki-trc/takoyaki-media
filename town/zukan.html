@@ -1,895 +1,100 @@
-<!doctype html>
-<html lang="ja">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>たこ焼き図鑑</title>
-
-  <style>
-    :root{
-      --text:#f5f7ff;
-      --muted:#c8d2ee;
-      --border:rgba(255,255,255,.12);
-      --shadow:0 12px 30px rgba(0,0,0,.28);
-      --radius:16px;
-      --gap:10px;
-
-      --tile:84px;
-      --thumbPad:5px;
-
-      --rarN-bg: rgba(60, 170, 255, .30);
-      --rarN-bd: rgba(60, 170, 255, .55);
-
-      --rarR-bg: rgba(255, 80, 90, .22);
-      --rarR-bd: rgba(255, 110, 120, .50);
-
-      --rarSR-bg: rgba(205, 127, 50, .22);
-      --rarSR-bd: rgba(205, 127, 50, .52);
-
-      --rarUR-bg: rgba(210, 220, 235, .18);
-      --rarUR-bd: rgba(220, 230, 245, .42);
-
-      --rarLR-bg: rgba(255, 205, 85, .22);
-      --rarLR-bd: rgba(255, 215, 120, .52);
-    }
-
-    *{box-sizing:border-box}
-
-    body{
-      margin:0;
-      min-height:100vh;
-      color:var(--text);
-      font-family: ui-sans-serif, system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", sans-serif;
-
-      background:
-        radial-gradient(circle at 16% 22%, rgba(255,255,255,.10) 0 2px, transparent 3px),
-        radial-gradient(circle at 82% 18%, rgba(255,255,255,.08) 0 2px, transparent 3px),
-        radial-gradient(circle at 72% 66%, rgba(255,255,255,.06) 0 2px, transparent 3px),
-        radial-gradient(circle at 28% 82%, rgba(255,255,255,.08) 0 2px, transparent 3px),
-        radial-gradient(circle at 56% 42%, rgba(255,255,255,.05) 0 1px, transparent 2px),
-        radial-gradient(1000px 620px at 18% -8%, rgba(255,120,210,.26), transparent 60%),
-        radial-gradient(900px 540px at 86% 8%, rgba(110,210,255,.24), transparent 64%),
-        radial-gradient(760px 480px at 50% 100%, rgba(255,205,120,.20), transparent 68%),
-        radial-gradient(680px 420px at 50% 35%, rgba(160,120,255,.14), transparent 72%),
-        linear-gradient(180deg, #111733 0%, #151c3e 45%, #1b2146 100%);
-      background-attachment: fixed;
-      position:relative;
-      overflow-x:hidden;
-    }
-
-    body::before{
-      content:"";
-      position:fixed;
-      inset:0;
-      pointer-events:none;
-      z-index:0;
-      background:
-        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
-      background-size:40px 40px;
-      mask-image:linear-gradient(180deg, rgba(0,0,0,.65), rgba(0,0,0,.18));
-      -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.65), rgba(0,0,0,.18));
-    }
-
-    body::after{
-      content:"";
-      position:fixed;
-      inset:0;
-      pointer-events:none;
-      z-index:0;
-      background:
-        radial-gradient(500px 180px at 50% 0%, rgba(255,255,255,.08), transparent 70%);
-      opacity:.8;
-    }
-
-    .wrap{
-      position:relative;
-      z-index:1;
-      max-width:1100px;
-      margin:0 auto;
-      padding:18px 14px 36px;
-    }
-
-    a{color:inherit}
-
-    header{
-      display:flex;
-      align-items:flex-start;
-      justify-content:space-between;
-      gap:12px;
-      margin-bottom:14px;
-    }
-
-    .leftHead{
-      display:flex;
-      align-items:flex-start;
-      gap:10px;
-      min-width:0;
-    }
-
-    .backBtn{
-      display:inline-flex;
-      flex-direction:row;
-      align-items:center;
-      justify-content:center;
-      gap:8px;
-      white-space:nowrap;
-      padding:9px 12px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.16);
-      background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
-      color:var(--text);
-      font-size:13px;
-      cursor:pointer;
-      user-select:none;
-      -webkit-tap-highlight-color:transparent;
-      box-shadow:0 10px 18px rgba(0,0,0,.16);
-      line-height:1;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .backBtn:active{transform:translateY(1px)}
-
-    .backBtn .ico{
-      width:18px;height:18px;
-      display:inline-grid;
-      place-items:center;
-      border-radius:6px;
-      background:rgba(255,255,255,.08);
-      border:1px solid rgba(255,255,255,.12);
-      line-height:1;
-      font-weight:900;
-      flex:0 0 auto;
-    }
-
-    .backBtn span:last-child{
-      display:inline-block;
-      line-height:1;
-    }
-
-    .title{
-      text-align:center;
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      justify-content:center;
-      gap:2px;
-      padding:0;
-      margin:0;
-    }
-
-    .title h1{
-      margin:0;
-      padding:0;
-      line-height:1.1;
-      font-size:22px;
-      letter-spacing:.03em;
-      text-shadow:
-        0 0 10px rgba(255,255,255,.10),
-        0 0 22px rgba(160,210,255,.10);
-    }
-
-    .controls{
-      display:flex;
-      flex-wrap:wrap;
-      gap:10px;
-      background:linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.05));
-      border:1px solid rgba(255,255,255,.14);
-      border-radius:var(--radius);
-      padding:12px;
-      box-shadow:var(--shadow);
-      margin-bottom:12px;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-
-    .field{
-      display:flex;
-      flex-direction:column;
-      gap:6px;
-      min-width:170px;
-      flex:1 1 220px;
-    }
-
-    .label{
-      font-size:11px;
-      color:var(--muted);
-      letter-spacing:.03em;
-    }
-
-    input[type="search"], select{
-      width:100%;
-      padding:10px 12px;
-      border-radius:12px;
-      border:1px solid rgba(255,255,255,.14);
-      background:rgba(20,24,52,.45);
-      color:var(--text);
-      outline:none;
-      font-size:14px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
-    }
-
-    input[type="search"]::placeholder{color:rgba(255,255,255,.40)}
-
-    .row{
-      display:flex;
-      align-items:center;
-      justify-content:flex-end;
-      gap:10px;
-      flex:1 1 220px;
-      flex-wrap:wrap;
-    }
-
-    .pill{
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-      padding:8px 10px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.14);
-      background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
-      color:#eef4ff;
-      font-size:12px;
-      white-space:nowrap;
-      box-shadow:0 10px 18px rgba(0,0,0,.12);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .btn{
-      padding:10px 12px;
-      border-radius:12px;
-      border:1px solid rgba(255,255,255,.14);
-      background:rgba(255,255,255,.07);
-      color:var(--text);
-      font-size:13px;
-      cursor:pointer;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .btn.small{padding:8px 10px;font-size:12px}
-
-    .btn.primary{
-      background:linear-gradient(180deg, rgba(255,205,120,.28), rgba(255,255,255,.08));
-      border-color: rgba(255,230,170,.45);
-      box-shadow:
-        0 10px 18px rgba(0,0,0,.16),
-        0 0 0 1px rgba(255,240,180,.10) inset,
-        0 0 18px rgba(255,210,120,.08);
-      font-weight:900;
-      letter-spacing:.02em;
-    }
-
-    .btn.primary:hover{filter:brightness(1.06)}
-    .btn:hover{filter:brightness(1.05)}
-    .btn:active{transform:translateY(1px)}
-
-    .grid{
-      display:grid;
-      grid-template-columns:repeat(auto-fill, minmax(var(--tile), 1fr));
-      gap:var(--gap);
-      align-items:stretch;
-    }
-
-    .card{
-      position:relative;
-      border-radius:14px;
-      border:1px solid rgba(255,255,255,.14);
-      background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.10));
-      overflow:hidden;
-      box-shadow:0 10px 18px rgba(0,0,0,.18);
-      cursor:pointer;
-      min-height:calc(var(--tile) + 34px);
-      user-select:none;
-      -webkit-tap-highlight-color:transparent;
-      transition:transform .12s ease, filter .12s ease, box-shadow .12s ease;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .card:hover{
-      box-shadow:
-        0 12px 22px rgba(0,0,0,.20),
-        0 0 20px rgba(160,220,255,.08);
-    }
-
-    .card:active{transform:scale(.985)}
-
-    .thumb{
-      width:100%;
-      height:var(--tile);
-      display:block;
-      object-fit:contain;
-      padding:var(--thumbPad);
-      background:rgba(9,12,28,.24);
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-
-    .meta{
-      padding:7px 8px 9px;
-      display:flex;
-      flex-direction:column;
-      gap:4px;
-    }
-
-    .name{
-      font-size:12px;
-      line-height:1.2;
-      overflow:hidden;
-      text-overflow:ellipsis;
-      white-space:nowrap;
-    }
-
-    .mini{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:6px;
-      color:var(--muted);
-      font-size:11px;
-    }
-
-    .tag{
-      display:inline-flex;
-      align-items:center;
-      gap:6px;
-      padding:2px 8px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.14);
-      background:rgba(0,0,0,.16);
-      color:var(--muted);
-      max-width:100%;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-    }
-
-    .tag b{color:var(--text);font-weight:700}
-    .id{opacity:.95}
-
-    .tag.rarity{
-      color: rgba(255,255,255,.95);
-      border-color: rgba(255,255,255,.20);
-      background: rgba(0,0,0,.22);
-      text-shadow: 0 1px 0 rgba(0,0,0,.35);
-    }
-
-    .tag.rarity[data-r="N"]{  background:var(--rarN-bg);  border-color:var(--rarN-bd); }
-    .tag.rarity[data-r="R"]{  background:var(--rarR-bg);  border-color:var(--rarR-bd); }
-    .tag.rarity[data-r="SR"]{ background:var(--rarSR-bg); border-color:var(--rarSR-bd); }
-    .tag.rarity[data-r="UR"]{ background:var(--rarUR-bg); border-color:var(--rarUR-bd); color:rgba(10,16,26,.92); text-shadow:none; }
-    .tag.rarity[data-r="LR"]{ background:var(--rarLR-bg); border-color:var(--rarLR-bd); color:rgba(30,20,0,.92); text-shadow:none; }
-    .tag.rarity[data-r="SP"]{ background: rgba(140,200,255,.18); border-color: rgba(180,220,255,.35); }
-    .tag.rarity[data-r="OT"]{ background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
-    .tag.rarity[data-r="CRAFT"]{ background: rgba(255,180,120,.18); border-color: rgba(255,180,120,.38); }
-
-    .countBadge{
-      position:absolute;
-      right:6px;
-      top:6px;
-      padding:3px 8px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.16);
-      background:rgba(7,10,24,.58);
-      color:rgba(255,255,255,.94);
-      font-size:11px;
-      line-height:1;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      pointer-events:none;
-      user-select:none;
-      z-index:5;
-      box-shadow:0 4px 12px rgba(0,0,0,.14);
-    }
-
-    .card.is-glow{
-      border-color:rgba(255,230,120,.38);
-      transform: translateZ(0);
-      box-shadow:
-        0 0 0 1px rgba(255,230,120,.14) inset,
-        0 10px 18px rgba(0,0,0,.22),
-        0 0 18px rgba(255,210,90,.12),
-        0 0 34px rgba(120,210,255,.07);
-      filter:saturate(1.06) brightness(1.015);
-    }
-
-    .card.is-glow::before{
-      content:"";
-      position:absolute;
-      inset:-3px;
-      border-radius:18px;
-      pointer-events:none;
-      background:conic-gradient(from 200deg,
-        rgba(255,215,90,0.00),
-        rgba(255,215,90,0.30),
-        rgba(150,220,255,0.18),
-        rgba(255,170,235,0.10),
-        rgba(255,215,90,0.00)
-      );
-      filter: blur(10px);
-      opacity: .55;
-      animation: holoSpin 7.5s linear infinite;
-      mix-blend-mode: screen;
-      z-index:1;
-    }
-
-    .card.is-glow::after{
-      content:"";
-      position:absolute;
-      inset:0;
-      pointer-events:none;
-      background:
-        linear-gradient(180deg, rgba(255,255,255,.12), transparent 58%),
-        radial-gradient(150px 120px at 25% 18%, rgba(255,240,170,.12), transparent 62%),
-        radial-gradient(190px 150px at 80% 30%, rgba(160,220,255,.10), transparent 66%);
-      opacity:.75;
-      mix-blend-mode: screen;
-      z-index:2;
-    }
-
-    .card.is-glow .meta{position:relative;z-index:4;}
-    .card.is-glow .thumb{position:relative;z-index:3;}
-
-    .card.is-glow .spark{
-      position:absolute;
-      inset:0;
-      pointer-events:none;
-      z-index:4;
-      opacity:.35;
-      mix-blend-mode: screen;
-      background:
-        radial-gradient(circle at 18% 24%, rgba(255,255,255,.85) 0 1.2px, transparent 2px),
-        radial-gradient(circle at 72% 20%, rgba(255,255,255,.75) 0 1.1px, transparent 2px),
-        radial-gradient(circle at 84% 48%, rgba(255,255,255,.70) 0 1.1px, transparent 2px),
-        radial-gradient(circle at 30% 70%, rgba(255,255,255,.62) 0 1.0px, transparent 2px),
-        radial-gradient(circle at 60% 78%, rgba(255,255,255,.68) 0 1.1px, transparent 2px);
-      filter: drop-shadow(0 0 5px rgba(255,255,255,.18));
-      animation: sparkTwinkle 2.6s ease-in-out infinite;
-    }
-
-    @keyframes holoSpin{
-      from{ transform: rotate(0deg); }
-      to{ transform: rotate(360deg); }
-    }
-
-    @keyframes sparkTwinkle{
-      0%{ opacity:.10; transform: translateY(0); }
-      50%{ opacity:.45; }
-      100%{ opacity:.16; transform: translateY(-1px); }
-    }
-
-    @media (prefers-reduced-motion: reduce){
-      .card.is-glow::before,
-      .card.is-glow .spark{ animation:none !important; }
-    }
-
-    .empty{
-      margin-top:14px;
-      padding:16px;
-      border:1px dashed rgba(255,255,255,.20);
-      border-radius:var(--radius);
-      color:var(--muted);
-      background:rgba(255,255,255,.06);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .empty code{
-      color:var(--text);
-      background:rgba(255,255,255,.08);
-      padding:2px 6px;
-      border-radius:8px;
-    }
-
-    .modal{
-      position:fixed;
-      inset:0;
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding:16px;
-      background:rgba(7,10,24,.74);
-      z-index:9999;
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-    }
-
-    .modal[aria-hidden="false"]{display:flex}
-
-    .modal__panel{
-      width:min(92vw, 560px);
-      border-radius:18px;
-      border:1px solid rgba(255,255,255,.14);
-      background:linear-gradient(180deg, rgba(32,38,78,.96), rgba(17,22,48,.98));
-      box-shadow:0 24px 60px rgba(0,0,0,.42);
-      overflow:hidden;
-      position:relative;
-    }
-
-    .modal__img{
-      width:100%;
-      height:auto;
-      display:block;
-      background:rgba(255,255,255,.05);
-      image-rendering:pixelated;
-      image-rendering:crisp-edges;
-    }
-
-    .modal__body{
-      padding:12px 12px 14px;
-      display:flex;
-      flex-direction:column;
-      gap:10px;
-    }
-
-    .modal__title{
-      display:flex;
-      align-items:flex-start;
-      justify-content:space-between;
-      gap:10px;
-    }
-
-    .modal__title h2{
-      margin:0;
-      font-size:15px;
-      line-height:1.25;
-    }
-
-    .close{
-      border:1px solid rgba(255,255,255,.14);
-      background:rgba(255,255,255,.07);
-      color:var(--text);
-      border-radius:12px;
-      padding:8px 10px;
-      cursor:pointer;
-      font-size:13px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .kv{
-      display:grid;
-      grid-template-columns:110px 1fr;
-      gap:8px 10px;
-      font-size:12px;
-      color:var(--muted);
-      border-top:1px solid rgba(255,255,255,.10);
-      padding-top:10px;
-    }
-
-    .kv b{
-      color:var(--text);
-      font-weight:600
-    }
-
-    .srGlow{
-      display:inline-flex;
-      align-items:center;
-      gap:6px;
-      font-size:11px;
-      padding:4px 10px;
-      border-radius:999px;
-      border:1px solid rgba(255,220,120,.35);
-      color:#ffe9b8;
-      background:rgba(255,220,120,.08);
-    }
-
-    .controls select{
-      font-size:13px;
-      transform: scale(.92);
-      transform-origin: left center;
-    }
-
-    @media (max-width: 520px){
-      :root{ --tile:96px; --gap:10px; --thumbPad:5px; }
-      .field{min-width:140px}
-      .backBtn{padding:8px 10px;font-size:12px}
-      .backBtn .ico{width:18px;height:18px}
-      .modal__panel{width:min(94vw, 560px)}
-    }
-  </style>
-</head>
-
-<body>
-  <div class="wrap">
-    <header>
-      <div class="leftHead">
-        <button class="backBtn" id="btnBack" type="button" aria-label="戻る">
-          <span class="ico">←</span>
-          <span>戻る</span>
-        </button>
-
-        <div class="title">
-          <h1>所有カード一覧</h1>
-        </div>
-      </div>
-
-      <div class="pill" id="statPill">読み込み中…</div>
-    </header>
-
-    <section class="controls" aria-label="検索と並び替え">
-      <div class="field" style="flex:2 1 360px">
-        <div class="label">検索（ID / 名前 / レアリティ）</div>
-        <input id="q" type="search" placeholder="例：TN-012 / ソース / SR" autocomplete="off" />
-      </div>
-
-      <div class="field">
-        <div class="label">並び替え</div>
-        <select id="sort">
-          <option value="new">入手順（新しい順）</option>
-          <option value="dup">ダブり枚数順（所持枚数）</option>
-          <option value="tn_shop">店頭ナンバー（TN-001〜025）</option>
-          <option value="tn_net">通販ナンバー（TN-026〜050）</option>
-          <option value="tp">たこぴプロモ（TP）</option>
-          <option value="nk">限定ショップ（NK）</option>
-          <option value="bs">ダーツプロ（BS）</option>
-          <option value="sp">スペシャル（SPカテゴリ）</option>
-          <option value="col">コラボ（COL）</option>
-          <option value="craft">職人（5分ステージ）</option>
-          <option value="all_serial">全カード品番順（おすすめ）</option>
-        </select>
-      </div>
-
-      <div class="row" id="actionRow">
-        <button class="btn small primary" id="btnMyShop" type="button">露店でカードを売る</button>
-      </div>
-    </section>
-
-    <main>
-      <div id="grid" class="grid" aria-label="図鑑グリッド"></div>
-      <div id="empty" class="empty" style="display:none"></div>
-    </main>
-  </div>
-
-  <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-label="カード拡大表示">
-    <div class="modal__panel" role="document">
-      <img id="mImg" class="modal__img" alt="">
-      <div class="modal__body">
-        <div class="modal__title">
-          <div>
-            <h2 id="mTitle">-</h2>
-            <div id="mGlow" style="margin-top:6px; display:none" class="srGlow">✨ SR以上</div>
-          </div>
-          <button class="close" id="mClose" type="button" aria-label="閉じる">閉じる</button>
-        </div>
-
-        <div class="kv" aria-label="カード情報">
-          <div>ID</div><div><b id="mId">-</b></div>
-          <div>レア</div><div><b id="mRarity">-</b></div>
-          <div>取得</div><div><b id="mAt">-</b></div>
-          <div>所持</div><div><b id="mCount">-</b></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const LS_KEY = "tf_v1_book";
-    const MYSHOP_URL = "https://takoyaki-card.com/town/myshop.html";
-
-    const elGrid = document.getElementById("grid");
-    const elEmpty = document.getElementById("empty");
-    const elPill = document.getElementById("statPill");
-    const elQ = document.getElementById("q");
-    const elSort = document.getElementById("sort");
-    const btnBack = document.getElementById("btnBack");
-    const btnMyShop = document.getElementById("btnMyShop");
-
-    const modal = document.getElementById("modal");
-    const mImg = document.getElementById("mImg");
-    const mTitle = document.getElementById("mTitle");
-    const mId = document.getElementById("mId");
-    const mRarity = document.getElementById("mRarity");
-    const mAt = document.getElementById("mAt");
-    const mGlow = document.getElementById("mGlow");
-    const mClose = document.getElementById("mClose");
-    const mCount = document.getElementById("mCount");
-
-    let all = [];
-    let view = [];
-    let countMap = {};
-
-    function safeJSONParse(str){
-      try { return JSON.parse(str); }
-      catch(e){ return null; }
-    }
-
-    function normalizeText(s){
-      return (s ?? "").toString().trim().toLowerCase();
-    }
-
-    function cleanStr(v){
-      return (v ?? "").toString().trim();
-    }
-
-    function toPositiveInt(v){
-      const n = Number(v);
-      if(!Number.isFinite(n)) return 0;
-      return Math.max(0, Math.floor(n));
-    }
-
-    function normalizeBookCount(entry){
-      if (entry == null) return 0;
-      if (typeof entry === "number" || typeof entry === "string") return toPositiveInt(entry);
-      if (entry === true) return 1;
-      if (typeof entry === "object") {
-        return toPositiveInt(entry.count ?? entry.owned ?? entry.qty ?? 1);
-      }
-      return 0;
-    }
-
-    function displayRarity(item){
-      const t = cleanStr(item?.tier);
-      if(t) return t;
-      return cleanStr(item?.rarity);
-    }
-
-    function parseCardId(id){
-      const s = cleanStr(id).toUpperCase();
-
-      let m = s.match(/^([A-Z]+)[-_]?(\d+)$/);
-      if(m) return { prefix:m[1], num:Number(m[2] || 0) };
-
-      m = s.match(/^([A-Z]+)[-_].*?(\d+)$/);
-      if(m) return { prefix:m[1], num:Number(m[2] || 0) };
-
-      if(s.startsWith("CRAFT_") || s.startsWith("CRAFT-")){
-        const n = Number((s.split(/[_-]/)[1] || "0"));
-        return { prefix:"CRAFT", num:Number.isFinite(n) ? n : 9999 };
-      }
-
-      return { prefix:"ZZ", num:9999 };
-    }
-
-    function isHalfAnnivLike(item){
-      const id   = cleanStr(item?.id).toUpperCase();
-      const name = cleanStr(item?.name).toUpperCase();
-      const img  = cleanStr(item?.img).toUpperCase();
-
-      const hits = [
-        "ハーフアニバーサリー", "HALFANNIV", "HALF_ANNIV", "HALF-ANNIV", "HALF ANNIV",
-        "HALF", "HAFU", "HALFANNIVERSARY",
-        "アニバーサリー", "ANNIVERSARY", "ANNIV", "ANV", "ANIV",
-        "HALF-ANNIVERSARY", "HALF_ANNIVERSARY"
-      ];
-
-      const hay = `${id} ${name} ${img}`;
-      const urlHints = [
-        "/ANNIVERSARY/", "/ANV/", "/ANNIV/", "/HALFANNIV/", "/HALF_ANNIV/", "/HALF-ANNIV/"
-      ];
-
-      if(urlHints.some(k => hay.includes(k))) return true;
-      if(hits.some(k => hay.includes(k))) return true;
-      if(id.includes("ANN_") || id.includes("ANV_") || id.includes("ANNIV_") || id.includes("SP-ANV-")) return true;
-
-      return false;
-    }
-
-    function isSpecialSPCard(item){
-      const id = cleanStr(item?.id).toUpperCase();
-      const name = cleanStr(item?.name);
-      const rarity = cleanStr(item?.rarity).toUpperCase();
-
-      if(id.startsWith("SP")) return true;
-      if(rarity === "SP") return true;
-      if(isHalfAnnivLike(item)) return true;
-      if(name.includes("焦げ") || name.includes("生焼け")) return true;
-      if(id.includes("BURN") || id.includes("RAW") || id.includes("NAMA") || id.includes("KOGE")) return true;
-
-      return false;
-    }
-
-    function isCraftCard(item){
-      const id = cleanStr(item?.id).toUpperCase();
-      const rar = cleanStr(item?.rarity).toUpperCase();
-      const tier = cleanStr(item?.tier).toUpperCase();
-      return id.startsWith("CRAFT_") || id.startsWith("CRAFT-") || rar === "CRAFT" || tier === "CRAFT";
-    }
-
-    function isSRPlusByItem(item){
-      const r = normalizeText(displayRarity(item));
-      if(!r) return false;
-      if(r.includes("sr")) return true;
-      if(r.includes("ur")) return true;
-      if(r.includes("lr")) return true;
-      if(r.includes("sp")) return true;
-      if(r.includes("craft")) return true;
-      if(r.includes("hr")) return true;
-      if(r.includes("xr")) return true;
-      return false;
-    }
-
-    function rarityCodeFromDisplay(displayRaw){
-      const r = cleanStr(displayRaw).toUpperCase();
-      if(!r) return "OT";
-      if(r === "CRAFT" || r.includes("CRAFT")) return "CRAFT";
-      if(r === "SP" || r.includes("SP")) return "SP";
-      if(r.includes("LR")) return "LR";
-      if(r.includes("UR")) return "UR";
-      if(r.includes("SR")) return "SR";
-      if(r === "R" || r.includes(" R") || r.endsWith("R")) return "R";
-      if(r === "N" || r.includes("N")) return "N";
-      return "OT";
-    }
-
-    function toDate(at){
-      if(at == null || at === "") return null;
-
-      if(typeof at === "number"){
-        return new Date(normalizeEpoch(at));
-      }
-
-      const s = String(at).trim();
-      if(/^\d+$/.test(s)){
-        const n = Number(s);
-        if(!Number.isFinite(n)) return null;
-        return new Date(normalizeEpoch(n));
-      }
-
-      const d = new Date(s);
-      if(isNaN(d.getTime())) return null;
-      return d;
-    }
-
-    function normalizeEpoch(n){
-      const abs = Math.abs(n);
-      if(abs < 1e11) return n * 1000;
-      return n;
-    }
-
-    function fmtTokyo(d){
-      try{
-        const fmt = new Intl.DateTimeFormat("ja-JP",{
-          timeZone:"Asia/Tokyo",
-          year:"numeric",
-          month:"2-digit",
-          day:"2-digit",
-          hour:"2-digit",
-          minute:"2-digit",
-          hour12:false
-        });
-        const parts = fmt.formatToParts(d);
-        const get = (t) => parts.find(p => p.type === t)?.value ?? "";
-        return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
-      }catch(e){
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2,"0");
-        const dd = String(d.getDate()).padStart(2,"0");
-        const hh = String(d.getHours()).padStart(2,"0");
-        const mi = String(d.getMinutes()).padStart(2,"0");
-        return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
-      }
-    }
-
-    function formatAt(at){
-      const d = toDate(at);
-      if(!d) return "-";
-      return fmtTokyo(d);
-    }
-
-    function toTime(at){
-      const d = toDate(at);
-      return d ? d.getTime() : 0;
-    }
-
-    function buildCountMap(){
-      countMap = {};
-      for(const item of all){
-        const id = cleanStr(item.id);
-        const count = toPositiveInt(item.count);
-        if(!id || count <= 0) continue;
-        countMap[id] = count;
-      }
-    }
-
-    function getCount(id){
-      const key = cleanStr(id);
-      return countMap[key] || 0;
-    }
-
-    function createMasterMap(){
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>たこ焼きトレカ図鑑</title><style>
+:root{--ink:#503922;--muted:#806648;--gold:#e4c47c;--paper:#f4e6c6;--line:#bda47d;--leather:#472a1c;--dark:#271a14}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#211b18;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;background-image:radial-gradient(ellipse at 50% 0,#49362a,#211b18 75%)}button,input,select{font:inherit;color:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.35;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #936628;outline-offset:3px}a{color:inherit} [hidden]{display:none!important}.wrap{max-width:1060px;margin:auto;padding:10px 10px 24px}.top{display:flex;justify-content:space-between;align-items:center;color:#e5d0ab;font-size:12px;margin:4px 4px 12px;gap:8px}.top a{text-decoration:none;padding:6px 0}.top span{font:10px Georgia,serif;letter-spacing:.18em}.book{position:relative;background:#4b2b1b;border:3px solid #26170f;border-radius:5px 12px 12px 5px;padding:8px 9px 9px 13px;box-shadow:0 12px 24px #0009,inset 0 0 0 1px #a47b46}.book:after{content:"";position:absolute;bottom:3px;left:17px;right:7px;height:6px;background:repeating-linear-gradient(to bottom,#c7ad81 0 1px,#8f734c 1px 2px);z-index:0;border-radius:0 0 6px 3px}.paper{position:relative;z-index:1;border:1px solid #b39b71;border-radius:2px 6px 6px 2px;background-color:var(--paper);background-image:linear-gradient(90deg,#8f673322,transparent 7%,transparent 95%,#9b6e3415),repeating-linear-gradient(0deg,#815b2105 0 1px,transparent 1px 5px),radial-gradient(ellipse at center,#fff2d4 15%,#e5d0a6 100%);box-shadow:inset 0 0 20px #805c2316;min-height:450px;padding:18px 14px 15px}.paper:before,.paper:after{content:"";position:absolute;width:12px;height:12px;border-color:#b39a70;border-style:solid;pointer-events:none}.paper:before{top:7px;left:7px;border-width:1px 0 0 1px}.paper:after{bottom:7px;right:7px;border-width:0 1px 1px 0}.cover{max-width:460px;margin:0 auto;padding:12px 12px 16px;background:repeating-linear-gradient(45deg,#ffffff03 0 2px,#00000006 2px 4px),#51301f;border:3px solid #26160f;border-radius:6px 14px 14px 6px;box-shadow:8px 9px 0 -3px #b9a179,11px 13px 0 -3px #382316,0 20px 45px #0009;min-height:510px;color:var(--gold);position:relative}.cover:before{content:"";position:absolute;left:9px;top:7px;bottom:7px;width:18px;background:linear-gradient(90deg,#0003,#d8aa6020,#0003);border-left:1px solid #8e6237;border-right:1px solid #2b170e;pointer-events:none}.coverFrame{min-height:480px;border:double 5px #af8950;margin-left:19px;padding:25px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;text-align:center;position:relative;box-shadow:inset 0 0 0 5px #51301f,inset 0 0 0 6px #936b3b}.coverFrame:before,.coverFrame:after{content:"✦";color:#d8b674;position:absolute;font-size:23px;line-height:1;background:#51301f;padding:2px}.coverFrame:before{top:-13px;left:calc(50% - 13px)}.coverFrame:after{bottom:-13px;left:calc(50% - 13px)}.cover small{font:11px Georgia,serif;letter-spacing:.25em}.emblem{width:108px;height:108px;display:grid;place-items:center;filter:drop-shadow(2px 3px 0 #28160d)}.emblem svg{width:100%;height:100%;shape-rendering:crispEdges}.cover h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:clamp(23px,7vw,36px);line-height:1.4;margin:6px 0 0;text-shadow:2px 2px #2c1b12;letter-spacing:.06em}.cover h2{font-size:13px;font-weight:400;letter-spacing:.18em;margin:6px 0 0}.coverStats{display:flex;justify-content:center;gap:18px;width:100%;font-size:11px;color:#ead4a5}.coverStats b{display:block;font:700 25px Georgia,serif;color:#f2d98f}.openBook{border:1px solid #d8b673;box-shadow:inset 0 0 0 2px #59391f;background:#d0ab68;color:#3d2819;font-weight:800;padding:13px 28px;border-radius:2px;min-width:150px}.coverNote{font-size:10px;color:#dbc39d}.ribbon{position:absolute;z-index:3;right:24px;top:-5px;width:21px;height:43px;background:#8f3328;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);filter:drop-shadow(1px 2px 1px #0005)}.folioHead{text-align:center;margin:1px 0 13px}.folioHead .latin{font:10px Georgia,serif;letter-spacing:.23em;color:#8b6e43}.folioHead h1,.folioHead h2{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:26px;margin:3px 0;letter-spacing:.09em}.folioHead p{margin:3px 0;color:var(--muted);font-size:11px}.ornament{display:flex;align-items:center;gap:8px;color:#a38453;margin:7px auto;width:75%;font-size:12px}.ornament:before,.ornament:after{content:"";flex:1;border-top:1px solid #bda47d}.stats{display:flex;justify-content:center;gap:24px;margin:9px 0 12px}.stats div{text-align:center;min-width:90px}.stats div+div{border-left:1px solid var(--line);padding-left:24px}.stats span{font-size:11px;color:var(--muted);display:block}.stats b{font:700 24px Georgia,serif}.tocList{display:grid;gap:0}.tocEntry{display:flex;align-items:center;gap:7px;text-align:left;border:0;border-bottom:1px dotted #b5a078;background:transparent;width:100%;min-height:43px;padding:7px 2px}.tocEntry:hover{background:#a2772710}.tocEntry .chapter{width:39px;flex:none;font:11px "Yu Mincho",serif;color:#8b6e48}.tocEntry .entryTitle{font-weight:700;font-size:13px}.tocEntry .entryTitle small{display:block;font-size:9px;font-weight:400;color:var(--muted)}.tocEntry .dots{flex:1;border-bottom:1px dotted #b7a078;margin:0 0 5px;align-self:end}.tocEntry .entryCount{white-space:nowrap;font:700 13px Georgia,serif;color:#75542e}.tocEntry .arrow{color:#96764c;font-size:14px}.tocEntry:first-child{border:1px solid #bda47d;background:#b9975020;padding:8px;margin-bottom:8px}.footnote{text-align:center;font-size:10px;color:var(--muted);margin:13px 0 0}.bookNav{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}.textBtn{border:0;background:transparent;padding:7px 6px;font-size:12px;color:#78542b;text-decoration:underline;text-underline-offset:3px}.bookNav .toolsBtn{background:#88633e;color:#fff1cf;border:1px solid #75502e;text-decoration:none;border-radius:2px;padding:6px 9px}.toolsPane{border:1px solid #bba079;background:#e8d5ac;padding:9px;margin:4px 0 12px;display:grid;gap:7px}.toolsPane label{font-size:11px;color:var(--muted)}.toolsPane input,.toolsPane select{width:100%;min-height:40px;border:1px solid #a88e63;background:#fff3d9;border-radius:2px;padding:7px 9px;font-size:14px}.toolsPane .toolrow{display:grid;grid-template-columns:1fr 1fr;gap:7px}.chapterTitle{text-align:center;padding:2px 0 8px}.chapterTitle .chapterNo{font:11px "Yu Mincho",serif;letter-spacing:.18em;color:#937246}.chapterTitle h2{font:700 23px "Yu Mincho","Hiragino Mincho ProN",serif;margin:2px 0}.chapterTitle .collect{font-size:12px;color:var(--muted);margin:3px 0}.progress{width:min(220px,80%);height:5px;margin:5px auto;background:#c8b28b;border-radius:1px;overflow:hidden}.progress i{display:block;height:100%;background:#956b35}.officialLink{font-size:10px;color:#84653e}.spread{display:grid;gap:10px}.sheet{min-width:0;position:relative}.sheetNo{font:11px Georgia,serif;color:#8b6e48;text-align:center;margin:9px 0 2px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 7px;align-content:start;min-height:80px}.card{min-width:0;display:flex;flex-direction:column;gap:3px;padding:0;border:0;background:transparent;color:var(--ink);text-align:left}.face{position:relative;width:100%;aspect-ratio:5/7;border:1px solid #a68b60;background:#d5bf96;box-shadow:1px 2px 3px #694b2844;overflow:hidden;display:grid;place-items:center;border-radius:3px}.face img{width:100%;height:100%;object-fit:contain;display:block}.card[data-r=SA] .face{box-shadow:0 0 0 2px #9373a8,0 0 8px #a27ac966}.card[data-r=LR] .face{box-shadow:0 0 0 2px #c7a253,0 0 7px #cba44b66}.card[data-r=UR] .face{box-shadow:0 0 0 2px #8d9fb3}.card[data-r=SR] .face{box-shadow:0 0 0 1px #ad8057}.count{position:absolute;right:2px;top:2px;background:#392718e8;border:1px solid #e4c790;color:#fff0c8;font-size:11px;font-weight:800;line-height:1;padding:4px 5px;border-radius:2px}.meta{display:flex;justify-content:space-between;gap:2px;color:#7e6648;font-size:10px;line-height:1.25}.meta b{color:#6e4829}.name{font-size:11px;font-weight:600;line-height:1.3;min-height:28px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.empty{grid-column:1/-1;min-height:180px;display:grid;place-items:center;text-align:center;color:#856748;line-height:1.9;padding:16px;font-size:13px}.pager{display:flex;justify-content:space-between;align-items:center;gap:4px;border-top:1px solid #baa47d;margin-top:12px;padding-top:9px}.pager button{min-height:42px;background:transparent;border:0;color:#78562e;font-weight:700;padding:6px 4px;font-size:13px}.pager .pageNo{font:13px Georgia,serif;color:#7b5d39;text-align:center}.pager .pageNo small{display:block;font:10px system-ui,sans-serif;margin-top:2px}.footer{color:#d8c29d;display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:12px;margin:18px auto 0}.footer a{text-underline-offset:3px}.readNotice{background:#e6c6a4;color:#704123;padding:9px;text-align:center;font-size:12px;margin-bottom:9px}.flip{animation:flipIn .26s ease-out;transform-origin:left center}@keyframes flipIn{from{opacity:.45;transform:perspective(800px) rotateY(-8deg) translateX(3px)}to{opacity:1;transform:none}}dialog{color:#503922;background:#f1e1bf;border:3px double #94764c;border-radius:4px;max-width:min(92vw,450px);width:100%;max-height:94dvh;overflow:auto;padding:14px}dialog::backdrop{background:#1b110ddd}dialog img{width:100%;max-height:65dvh;object-fit:contain}dialog h3{font-size:18px;margin:8px 0}dialog p{font-size:12px;color:var(--muted)}.dialogTop{display:flex;justify-content:flex-end}
+@media(min-width:760px){.wrap{padding:16px 24px 32px}.paper{padding:22px 24px 18px}.tocPaper{max-width:570px;margin:auto;min-height:570px}.tocBook{max-width:600px;margin:auto}.spread{grid-template-columns:1fr 1fr;gap:32px;position:relative}.spread:before{content:"";position:absolute;top:0;bottom:0;left:50%;width:22px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#6c4b2228,#fff8e280,transparent);pointer-events:none}.grid{gap:12px}.name{font-size:12px}.sheet{padding:0 4px}.cover{margin-top:15px}.tocEntry .entryTitle{font-size:15px}.tocEntry{min-height:46px}}@media(max-width:350px){.paper{padding:15px 9px}.grid{gap:8px 5px}.tocEntry{gap:4px}.tocEntry .entryTitle{font-size:12px}.coverFrame{padding:20px 5px}.coverStats{gap:12px}}@media(prefers-reduced-motion:reduce){.flip{animation:none}}
+.bookActions{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.bookActions a{display:flex;justify-content:space-between;align-items:center;min-height:42px;border:1px solid #aa8956;background:#e4cda0;color:#60401f;padding:8px 12px;text-decoration:none;font-weight:700;border-radius:2px}.bookActions a span{font-size:20px}.bookNav .shopLink{margin-left:auto;white-space:nowrap;font-weight:700;text-decoration:none;border-bottom:1px solid #ad9167;padding:6px 3px}
+
+/* Responsive book in normal document flow: vertical scrolling is allowed. */
+html{width:100%;min-height:100%;overflow-y:auto}
+body{min-height:100vh;background:#151324;background-image:radial-gradient(ellipse at 50% 0,#34304d,#151324 75%)}
+.wrap{padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))}
+.viewportStage{position:relative;min-width:0}
+.cover{background-color:#302263;color:#dfd4f3;border-color:#211738;box-shadow:8px 9px 0 -3px #b7a8cd,11px 13px 0 -3px #211738,0 20px 40px #0007}
+.coverFrame{border-color:#c9c1db;box-shadow:inset 0 0 0 5px #302263,inset 0 0 0 6px #8d7eaf}.coverFrame:before,.coverFrame:after{background:#302263;color:#d9cde9}.cover:before{border-color:#9f92cb #2d1f51}.coverStats b{color:#e6d9ff}.coverStats,.coverNote{color:#d8cbed}
+.cover.hasArt{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:460px;min-height:0;margin:8px auto 0;padding:0;background:none;border:none;border-radius:0;box-shadow:none}
+.cover.hasArt:before,.cover.hasArt .coverFrame{display:none}
+.coverArtButton{display:block;width:100%;border:0;padding:0;background:none}
+.coverArtButton img,.coverArtButton svg{display:block;width:100%;height:auto;aspect-ratio:700/990;object-fit:contain;filter:drop-shadow(0 7px 9px #0008)}
+.coverControls{display:flex;flex-direction:column;align-items:center;gap:8px;color:#ded4ee}
+.artStats{display:flex;gap:20px;justify-content:center;font-size:12px}.artStats b{font-size:17px;color:#fff2d2}
+.coverControls .openBook{background:#e2d5f4;color:#34264d;border-color:#a69ac4;box-shadow:inset 0 0 0 2px #b0a1ce;padding:12px 28px;min-height:44px}
+.book{background:#39265c;border-color:#211738;box-shadow:0 10px 24px #0009,inset 0 0 0 1px #9d8fb6}
+.footer{color:#ccc1e3;margin-top:18px}
+@media(min-width:760px){.wrap{padding:16px 24px 32px}}
+</style></head><body><main class="wrap"><nav class="top"><a href="./index.html">‹ ゲームの街</a><span>TAKOYAKI COLLECTION</span><a href="./my-collection.html">一覧版</a></nav><div id="readNotice" class="readNotice" hidden>保存データを読み込めませんでした。データは変更していません。</div>
+<div id="viewportStage" class="viewportStage"><section id="cover" class="cover"><button id="coverArtButton" class="coverArtButton" type="button" aria-label="図鑑を開く" hidden><svg id="coverArt" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 990" role="img" aria-label="TAKOYAKI TRADING CARD — ホログラムカードファイル" preserveAspectRatio="xMidYMid meet">
+<defs>
+ <linearGradient id="bk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#18104f"/><stop offset=".44" stop-color="#25157c"/><stop offset=".76" stop-color="#131b57"/><stop offset="1" stop-color="#28105b"/></linearGradient>
+ <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#100928"/><stop offset=".26" stop-color="#43219c"/><stop offset=".55" stop-color="#ae86fb"/><stop offset=".62" stop-color="#5c32b1"/><stop offset=".85" stop-color="#21164e"/><stop offset="1" stop-color="#160b3b"/></linearGradient>
+ <linearGradient id="holo" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#803bff" stop-opacity=".5"/><stop offset=".26" stop-color="#2d2cff" stop-opacity=".02"/><stop offset=".41" stop-color="#e65acb" stop-opacity=".45"/><stop offset=".48" stop-color="#ffb84b" stop-opacity=".42"/><stop offset=".54" stop-color="#e2f347" stop-opacity=".38"/><stop offset=".61" stop-color="#26dca0" stop-opacity=".40"/><stop offset=".69" stop-color="#20aaff" stop-opacity=".43"/><stop offset=".82" stop-color="#633aee" stop-opacity=".23"/><stop offset="1" stop-color="#ac3dff" stop-opacity=".4"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9f2df"/><stop offset=".4" stop-color="#d8d2bf"/><stop offset=".7" stop-color="#f2e9d6"/><stop offset="1" stop-color="#afaec9"/></linearGradient>
+ <pattern id="grain" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="2" height="2" x="0" y="0" fill="#d8bdff" opacity=".16"/><rect width="2" height="2" x="6" y="6" fill="#f4e7ff" opacity=".20"/><rect width="1" height="1" x="9" y="2" fill="#b9f6ff" opacity=".24"/><rect width="1" height="1" x="3" y="9" fill="#fff" opacity=".17"/></pattern>
+ <pattern id="foilDots" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fff" opacity=".25"/><rect x="4" y="4" width="1.5" height="1.5" fill="#fff" opacity=".22"/></pattern>
+ <clipPath id="frontClip"><rect x="45" y="25" width="625" height="938" rx="8"/></clipPath>
+ <g id="corner" fill="none" stroke="url(#silver)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M0 118V78C0 48 23 28 47 30S81 47 71 65C63 80 42 79 37 66C33 56 44 48 54 53"/>
+  <path d="M0 0C24 5 39 15 50 30C64 4 88 1 107 10C122 17 133 15 145 7C140 27 117 29 99 20C81 11 66 14 56 33"/>
+  <path d="M4 92C14 75 30 76 42 88C52 98 45 113 33 112C24 110 23 102 29 99"/>
+  <path d="M16 29C11 16 22 5 34 8C44 10 47 22 39 27"/>
+  <path d="M20 86C4 101 3 114 15 125C-7 119-7 99 3 90" fill="url(#silver)" stroke="none"/>
+  <path d="M50 36C41 16 45 4 58 0C50 15 62 27 50 36" fill="url(#silver)" stroke="none"/>
+ </g>
+ <g id="flourish" fill="none" stroke="url(#silver)" stroke-width="3.5" stroke-linecap="round">
+  <path d="M0 0H71C87 0 98 12 113 12C127 12 133 2 126-6C117-16 105-7 111 1C115 7 121 4 121 2M143 7Q155 0 163-12"/>
+  <path d="M162-9C157-24 166-29 171-38C176-29 185-24 180-9L171 0Z" fill="url(#silver)" stroke="none"/>
+  <path d="M171 13Q158-1 143-2M171 13Q184-1 199-2"/>
+  <path d="M342 0H271C255 0 244 12 229 12C215 12 209 2 216-6C225-16 237-7 231 1C227 7 221 4 221 2M199 7Q187 0 179-12"/>
+ </g>
+ <g id="leafSide" stroke="url(#silver)" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M358 680C239 695 130 606 127 470C124 373 182 301 244 268"/>
+  <path d="M152 596C116 568 86 559 78 531C109 545 135 552 152 596M137 560C100 541 80 513 89 491C99 519 116 531 137 560M130 511C103 487 91 465 96 440C116 459 120 486 130 511M130 459C111 426 108 401 124 375C132 406 136 430 130 459M143 414C141 375 156 355 176 339C160 371 155 393 143 414M163 370C167 334 194 314 215 304C192 333 175 353 163 370" fill="url(#silver)" stroke="none"/>
+  <path d="M156 596C128 596 100 579 103 561C105 544 129 544 137 557C146 574 122 583 115 569M131 466C101 468 84 455 89 437C93 421 117 421 123 438C127 452 109 456 102 447M151 386C115 386 104 358 123 346C141 334 158 352 152 366C147 379 132 376 130 365M208 656C186 645 167 644 158 661C148 681 172 695 185 683C197 672 180 664 173 673"/>
+  <path d="M127 365C123 340 110 324 97 309C123 318 143 337 145 358M220 664C245 661 260 672 277 687C250 686 229 679 220 664" fill="url(#silver)" stroke="none"/>
+ </g>
+ <g id="spark" fill="#f3e8d6"><path d="M0-17L4-4L17 0L4 4L0 17L-4 4L-17 0L-4-4Z"/></g>
+</defs>
+<rect x="13" y="17" width="669" height="960" rx="16" fill="#100a25" opacity=".85"/>
+<rect x="19" y="12" width="665" height="956" rx="14" fill="#382080" stroke="#0c0822" stroke-width="5"/>
+<rect x="24" y="19" width="652" height="944" rx="10" fill="url(#bk)" stroke="#7952d0" stroke-width="4"/>
+<rect x="25" y="22" width="36" height="938" rx="5" fill="url(#spine)"/>
+<g clip-path="url(#frontClip)">
+ <rect x="49" y="25" width="621" height="938" fill="url(#bk)"/>
+ <rect x="49" y="25" width="621" height="938" fill="url(#holo)"/>
+ <rect x="49" y="25" width="621" height="938" fill="url(#grain)"/>
+ <path d="M43 455Q321 623 675 431L675 616Q311 769 43 626Z" fill="url(#foilDots)" opacity=".38"/>
+ <path d="M43 30H670V107Q309 54 43 118ZM43 851Q338 918 670 805V963H43Z" fill="url(#foilDots)" opacity=".22"/>
+ <rect x="75" y="48" width="571" height="894" fill="none" stroke="url(#silver)" stroke-width="5"/>
+ <rect x="87" y="60" width="547" height="870" fill="none" stroke="#e3dce1" stroke-width="2"/>
+ <use href="#corner" transform="translate(95 69)"/>
+ <use href="#corner" transform="translate(626 69) scale(-1 1)"/>
+ <use href="#corner" transform="translate(95 921) scale(1 -1)"/>
+ <use href="#corner" transform="translate(626 921) scale(-1 -1)"/>
+ <use href="#flourish" transform="translate(246 90) scale(.67)"/>
+ <g fill="url(#silver)" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" text-anchor="middle">
+  <text x="360" y="190" font-size="69" textLength="474" lengthAdjust="spacingAndGlyphs">TAKOYAKI</text>
+  <text x="360" y="237" font-size="39" textLength="448" lengthAdjust="spacingAndGlyphs">TRADING CARD</text>
+ </g>
+ <circle cx="360" cy="483" r="203" fill="#201252" fill-opacity=".52" stroke="url(#silver)" stroke-width="5"/>
+ <circle cx="360" cy="483" r="194" fill="none" stroke="#dcd3d7" stroke-width="2.5" stroke-dasharray="580 42 580 42"/>
+ <use href="#leafSide"/>
+ <use href="#leafSide" transform="translate(720 0) scale(-1 1)"/>
+ <use href="#spark" transform="translate(223 359) scale(.8)"/><use href="#spark" transform="translate(520 407) scale(.85)"/>
+ <image href="./assets/images/collection-book-emblem.png" x="207" y="309" width="306" height="345.409" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>
+ <use href="#flourish" transform="translate(231 688) scale(.75)"/>
+ <g fill="#f6efdf" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" text-anchor="middle" font-size="26">
+  <text x="360" y="747">Every burn tells a story.</text>
+  <text x="360" y="781">Every flame leaves a mark.</text>
+  <text x="360" y="815" textLength="485" lengthAdjust="spacingAndGlyphs">This file was made to preserve them all —</text>
+  <text x="360" y="849" textLength="495" lengthAdjust="spacingAndGlyphs">the heat, the humor, and the heart of Takoyaki.</text>
+ </g>
+ <use href="#flourish" transform="translate(189 889)"/>
+</g>
+<path d="M29 32V951M48 26V960" fill="none" stroke="#b493ff" stroke-width="2" opacity=".65"/>
+</svg></button><div class="coverFrame"><small>COLLECTION BOOK</small><div class="emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill="none" stroke="#c7a35d" stroke-width="2" d="M32 2H42V6H50V10H54V18H58V46H54V54H46V58H18V54H10V46H6V18H10V10H18V6H26V2Z"/><path fill="#d8b66b" d="M20 15H44V19H48V25H52V41H48V47H44V51H20V47H16V41H12V25H16V19H20Z"/><path fill="#80512c" d="M20 23H44V27H48V32H44V36H40V32H36V36H32V32H28V36H24V32H20V36H16V27H20Z"/><path stroke="#f7df99" stroke-width="3" fill="none" d="M21 24L43 42M22 39L42 22M16 32H48"/><path fill="#8f6336" d="M22 42H26V46H22ZM38 41H42V45H38Z"/></svg></div><div><h1>たこ焼きトレカ<br>図 鑑</h1><h2>― 冒険と収集の記録 ―</h2></div><div class="coverStats"><div><b id="coverTypes">0</b>収集種類</div><div><b id="coverTotal">0</b>所持枚数</div></div><button id="open" class="openBook">図鑑を開く　›</button><div class="coverNote">あなたが手に入れたカードだけの一冊</div></div><div id="coverControls" class="coverControls" hidden><div class="artStats"><span>収集 <b id="artTypes">0</b> 種</span><span>所持 <b id="artTotal">0</b> 枚</span></div><button id="openArt" class="openBook">図鑑を開く ›</button></div></section>
+<section id="toc" class="book tocBook" hidden><div class="ribbon"></div><div class="paper tocPaper"><div class="bookNav"><button id="toCover" class="textBtn">‹ 表紙</button></div><header class="folioHead"><div class="latin">CONTENTS</div><h1>目 次</h1><div class="ornament">◆</div></header><div class="stats"><div><span>収集種類</span><b id="types">0</b> 種</div><div><span>所持枚数</span><b id="total">0</b> 枚</div></div><div id="chapters" class="tocList"></div><div class="bookActions"><a href="./myshop.html">露店へ行く <span>›</span></a></div><div class="footnote">― 目次 ―</div></div></section>
+<section id="pages" class="book" hidden><div class="ribbon"></div><div id="paper" class="paper"><nav class="bookNav"><button id="toToc" class="textBtn">‹ 目次へ</button><a class="textBtn shopLink" href="./myshop.html">露店へ ›</a><button id="toggleTools" class="textBtn toolsBtn" aria-expanded="false">しおり ⚙</button></nav><div id="tools" class="toolsPane" hidden><label>カード検索<input id="q" type="search" placeholder="カード名・番号・レアリティ"></label><div class="toolrow"><label>並び替え<select id="sort"><option value="serial">カード品番順</option><option value="recent">入手順</option><option value="count">ダブり枚数順</option></select></label><label>レアリティ<select id="rarity"><option value="ALL">すべて</option></select></label></div></div><header class="chapterTitle"><div class="chapterNo" id="chapterNo"></div><h2 id="chapterTitle"></h2><div class="collect" id="collect"></div><div class="progress" id="progress" hidden><i id="bar"></i></div><a id="official" class="officialLink" href="./cardlist.html" hidden>公式カードリスト ›</a></header><div class="spread" id="spread"><div class="sheet"><div class="grid" id="leftGrid"></div><div class="sheetNo" id="leftNo"></div></div><div class="sheet" id="rightSheet" hidden><div class="grid" id="rightGrid"></div><div class="sheetNo" id="rightNo"></div></div></div><div class="pager"><button id="prev">‹ 前のページ</button><div class="pageNo" id="pageNo"></div><button id="next">次のページ ›</button></div><div class="footnote">左右にスワイプしてページをめくる</div></div></section></div><footer class="footer"><a href="./myshop.html">露店でカードを売る</a><a href="./cardlist.html">公式カードリスト</a></footer></main>
+<dialog id="detail"><div class="dialogTop"><button id="close" class="textBtn">閉じる ×</button></div><img id="detailImg" alt=""><h3 id="detailName"></h3><p id="detailInfo"></p></dialog><script>
+
+function createMasterMap(){
       const pools = {
         N: [
           { no: "TN-005", name: "たこ焼きタワー112", img: "https://ul.h3z.jp/LoXMSiYd.jpg" },
@@ -1043,7 +248,109 @@
       return map;
     }
 
-    const CARD_MASTER = createMasterMap();
+    
+const MASTER=createMasterMap();
+const SECOND=[{"id":"TN-051","name":"夢の入り口","rarity":"SA","img":"https://takoyaki-card.com/town/assets/images/2nd/51sa.png"},{"id":"TN-052","name":"未開封保護タコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/52r.png"},{"id":"TN-053","name":"即バリタコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/53r.png"},{"id":"TN-054","name":"タコにゃん","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/54r.png"},{"id":"TN-055","name":"踏破タコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/55r.png"},{"id":"TN-056","name":"ナビタコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/56r.png"},{"id":"TN-057","name":"人生寄り道タコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/57r.png"},{"id":"TN-058","name":"札束タコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/58r.png"},{"id":"TN-059","name":"さきがけタコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/59r.png"},{"id":"TN-060","name":"せばだばタコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/60r.png"},{"id":"TN-061","name":"舌判定タコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/61r.png"},{"id":"TN-062","name":"3カウントタコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/62r.png"},{"id":"TN-063","name":"防水タコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/63r.png"},{"id":"TN-064","name":"ドリフトタコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/64r.png"},{"id":"TN-065","name":"法廷タコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/65r.png"},{"id":"TN-066","name":"返し職人タコ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/66r.png"},{"id":"TN-067","name":"潮見カキ民","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/67r.png"},{"id":"TN-068","name":"覚悟タコ民・護","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/68r.png"},{"id":"TN-069","name":"覚悟タコ民・盛","rarity":"R","img":"https://takoyaki-card.com/town/assets/images/2nd/69r.png"},{"id":"TN-070","name":"漫たこ喫茶","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/70.png"},{"id":"TN-071","name":"たこ焼きは見ていた","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/71.png"},{"id":"TN-072","name":"犯人はたこ焼きだった","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/72.png"},{"id":"TN-073","name":"塩ふりすぎ職人","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/73sr.png"},{"id":"TN-074","name":"伝説のバグ技","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/74.png"},{"id":"TN-075","name":"母ちゃん乱入イベント","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/75.png"},{"id":"TN-076","name":"焼かれた脇役","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/76.png"},{"id":"TN-077","name":"シーリングマスター","rarity":"UR","img":"https://takoyaki-card.com/town/assets/images/2nd/77ur.png"},{"id":"TN-078","name":"たこ焼きクレーン","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/78.png"},{"id":"TN-079","name":"執刀開始焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/79.png"},{"id":"TN-080","name":"豪雪更新","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/80sr.png"},{"id":"TN-081","name":"活魚トッピング","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/81.png"},{"id":"TN-082","name":"大丈夫です常連","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/82.png"},{"id":"TN-083","name":"たこ焼きカット","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/83.png"},{"id":"TN-084","name":"過剰包装焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/84.png"},{"id":"TN-085","name":"たこ焼きEYE","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/85.png"},{"id":"TN-086","name":"正面限定焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/86.png"},{"id":"TN-087","name":"一舟千金","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/87sr.png"},{"id":"TN-088","name":"たこ焼きメリーゴーランド","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/88.png"},{"id":"TN-089","name":"たこ焼き熱気球","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/89.png"},{"id":"TN-090","name":"ゼロの代償","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/90.png"},{"id":"TN-091","name":"ヨウコの悲鳴","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/91.png"},{"id":"TN-092","name":"タコ入り娘","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/92.png"},{"id":"TN-093","name":"収穫の時間","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/93sr.png"},{"id":"TN-094","name":"配達圏外","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/94.png"},{"id":"TN-095","name":"なりすまし焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/95.png"},{"id":"TN-096","name":"札束熟成","rarity":"UR","img":"https://takoyaki-card.com/town/assets/images/2nd/96ur.png"},{"id":"TN-097","name":"かわいいは暴力です","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/97sr.png"},{"id":"TN-098","name":"たこメン総選挙","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/98.png"},{"id":"TN-099","name":"かつお武士","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/99.png"},{"id":"TN-100","name":"御神木・たこや木","rarity":"LR","img":"https://takoyaki-card.com/town/assets/images/2nd/100lr.png"},{"id":"TN-101","name":"たこやきゅう大会 前半戦","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/101.png"},{"id":"TN-102","name":"たこやきゅう大会 後半戦","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/102.png"},{"id":"TN-103","name":"お爺ちゃんの注文","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/103.png"},{"id":"TN-104","name":"フライング完食","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/104.png"},{"id":"TN-105","name":"タコストラダムスの大予言","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/105sr.png"},{"id":"TN-106","name":"自己責任焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/106.png"},{"id":"TN-107","name":"漏れ焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/107.png"},{"id":"TN-108","name":"たこ焼きポケベル","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/108.png"},{"id":"TN-109","name":"電柱ガーディアン","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/109sr.png"},{"id":"TN-110","name":"海の向こう","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/110.png"},{"id":"TN-111","name":"たこ焼きの夢","rarity":"UR","img":"https://takoyaki-card.com/town/assets/images/2nd/111ur.png"},{"id":"TN-112","name":"尖りの果て","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/112.png"},{"id":"TN-113","name":"実質増量","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/113.png"},{"id":"TN-114","name":"コンサル監修焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/114.png"},{"id":"TN-115","name":"ふるたこ納税","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/115sr.png"},{"id":"TN-116","name":"先に冷ましました","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/116.png"},{"id":"TN-117","name":"転売防止焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/117.png"},{"id":"TN-118","name":"爆走タコヤキカー","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/118.png"},{"id":"TN-119","name":"生地直結住宅","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/119.png"},{"id":"TN-120","name":"価格防衛会議","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/120sr.png"},{"id":"TN-121","name":"タコヤキの手紙","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/121.png"},{"id":"TN-122","name":"食って確認","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/122.png"},{"id":"TN-123","name":"コンプの玉座","rarity":"UR","img":"https://takoyaki-card.com/town/assets/images/2nd/123ur.png"},{"id":"TN-124","name":"手のひら焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/124.png"},{"id":"TN-125","name":"映えたこ焼き裁判","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/125.png"},{"id":"TN-126","name":"前夜ミーティング","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/126.png"},{"id":"TN-127","name":"即席たこ焼き","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/127.png"},{"id":"TN-128","name":"たこ焼きの足跡","rarity":"LR","img":"https://takoyaki-card.com/town/assets/images/2nd/128lr.png"},{"id":"TN-129","name":"ど真ん中症候群","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/129.png"},{"id":"TN-130","name":"食べない客","rarity":"UR","img":"https://takoyaki-card.com/town/assets/images/2nd/130ur.png"},{"id":"TN-131","name":"夜のゆのかわ","rarity":"N","img":"https://takoyaki-card.com/town/assets/images/2nd/131.png"},{"id":"TN-132","name":"残り1個の美学","rarity":"SR","img":"https://takoyaki-card.com/town/assets/images/2nd/132sr.png"},{"id":"TN-133","name":"夢を描く焼き","rarity":"SA","img":"https://takoyaki-card.com/town/assets/images/2nd/133sa.png"}];
+for(const card of SECOND)MASTER[card.id]={...card,tier:card.rarity};
+const $=id=>document.getElementById(id);
+const n=v=>v===true?1:Math.max(0,Math.floor(Number(v)||0));
+const count=v=>n(v&&typeof v==='object'?(v.count??v.owned??v.qty??1):v);
+const group=id=>{const m=/^TN[-_]?(\d+)$/i.exec(String(id).trim());return m&&+m[1]>=1&&+m[1]<=50?'1':m&&+m[1]>=51&&+m[1]<=133?'2':'special'};
+const rar=v=>String(v.tier||v.rarity||'').toUpperCase();
+const cleanStr=v=>String(v??'').trim();
+    function parseCardId(id){
+      const s = cleanStr(id).toUpperCase();
+
+      let m = s.match(/^([A-Z]+)[-_]?(\d+)$/);
+      if(m) return { prefix:m[1], num:Number(m[2] || 0) };
+
+      m = s.match(/^([A-Z]+)[-_].*?(\d+)$/);
+      if(m) return { prefix:m[1], num:Number(m[2] || 0) };
+
+      if(s.startsWith("CRAFT_") || s.startsWith("CRAFT-")){
+        const n = Number((s.split(/[_-]/)[1] || "0"));
+        return { prefix:"CRAFT", num:Number.isFinite(n) ? n : 9999 };
+      }
+
+      return { prefix:"ZZ", num:9999 };
+    }
+
+    function isHalfAnnivLike(item){
+      const id   = cleanStr(item?.id).toUpperCase();
+      const name = cleanStr(item?.name).toUpperCase();
+      const img  = cleanStr(item?.img).toUpperCase();
+
+      const hits = [
+        "ハーフアニバーサリー", "HALFANNIV", "HALF_ANNIV", "HALF-ANNIV", "HALF ANNIV",
+        "HALF", "HAFU", "HALFANNIVERSARY",
+        "アニバーサリー", "ANNIVERSARY", "ANNIV", "ANV", "ANIV",
+        "HALF-ANNIVERSARY", "HALF_ANNIVERSARY"
+      ];
+
+      const hay = `${id} ${name} ${img}`;
+      const urlHints = [
+        "/ANNIVERSARY/", "/ANV/", "/ANNIV/", "/HALFANNIV/", "/HALF_ANNIV/", "/HALF-ANNIV/"
+      ];
+
+      if(urlHints.some(k => hay.includes(k))) return true;
+      if(hits.some(k => hay.includes(k))) return true;
+      if(id.includes("ANN_") || id.includes("ANV_") || id.includes("ANNIV_") || id.includes("SP-ANV-")) return true;
+
+      return false;
+    }
+
+    function isSpecialSPCard(item){
+      const id = cleanStr(item?.id).toUpperCase();
+      const name = cleanStr(item?.name);
+      const rarity = cleanStr(item?.rarity).toUpperCase();
+
+      if(id.startsWith("SP")) return true;
+      if(rarity === "SP") return true;
+      if(isHalfAnnivLike(item)) return true;
+      if(name.includes("焦げ") || name.includes("生焼け")) return true;
+      if(id.includes("BURN") || id.includes("RAW") || id.includes("NAMA") || id.includes("KOGE")) return true;
+
+      return false;
+    }
+
+    function isCraftCard(item){
+      const id = cleanStr(item?.id).toUpperCase();
+      const rar = cleanStr(item?.rarity).toUpperCase();
+      const tier = cleanStr(item?.tier).toUpperCase();
+      return id.startsWith("CRAFT_") || id.startsWith("CRAFT-") || rar === "CRAFT" || tier === "CRAFT";
+    }
+
+
+const categories=[
+{id:'all',name:'すべて',code:'全カテゴリ',match:()=>true},
+{id:'shop',name:'店頭ナンバー',code:'TN-001〜025',match:c=>{const p=parseCardId(c.id);return p.prefix==='TN'&&p.num>=1&&p.num<=25}},
+{id:'net',name:'通販ナンバー',code:'TN-026〜050',match:c=>{const p=parseCardId(c.id);return p.prefix==='TN'&&p.num>=26&&p.num<=50}},
+{id:'second',name:'焼かれた伝説',code:'TN-051〜133',match:c=>group(c.id)==='2'},
+{id:'tp',name:'たこぴプロモ',code:'TP',match:c=>parseCardId(c.id).prefix==='TP'},
+{id:'nk',name:'限定ショップ',code:'NK',match:c=>parseCardId(c.id).prefix==='NK'},
+{id:'bs',name:'ダーツプロ',code:'BS',match:c=>parseCardId(c.id).prefix==='BS'},
+{id:'sp',name:'スペシャル',code:'SPカテゴリ',match:isSpecialSPCard},
+{id:'col',name:'コラボ',code:'COL',match:c=>parseCardId(c.id).prefix==='COL'},
+{id:'craft',name:'職人',code:'5分ステージ',match:isCraftCard}];
+const special=c=>group(c.id)==='special'||isSpecialSPCard(c)||isCraftCard(c);
+let owned=Object.create(null),category='all',filter='ALL',offset=0,readError=false,scene='cover';
+const CARD_MASTER=MASTER;
+    function toPositiveInt(v){
+      const n = Number(v);
+      if(!Number.isFinite(n)) return 0;
+      return Math.max(0, Math.floor(n));
+    }
+
+    function normalizeBookCount(entry){
+      if (entry == null) return 0;
+      if (typeof entry === "number" || typeof entry === "string") return toPositiveInt(entry);
+      if (entry === true) return 1;
+      if (typeof entry === "object") {
+        return toPositiveInt(entry.count ?? entry.owned ?? entry.qty ?? 1);
+      }
+      return 0;
+    }
+
 
     function normalizeBookEntry(cardId, rawEntry){
       const fallback = (rawEntry && typeof rawEntry === "object") ? rawEntry : {};
@@ -1087,400 +394,38 @@
       };
     }
 
-    function autoRepairBook(){
-      const raw = localStorage.getItem(LS_KEY);
-      if(!raw) return;
 
-      const book = safeJSONParse(raw);
-      if(!book || typeof book !== "object") return;
-
-      const rawGot = (book.got && typeof book.got === "object") ? book.got : {};
-      const repairedGot = {};
-      let changed = false;
-
-      for(const [cardId, rawEntry] of Object.entries(rawGot)){
-        const normalized = normalizeBookEntry(cardId, rawEntry);
-        if(!normalized){
-          changed = true;
-          continue;
-        }
-
-        const info = CARD_MASTER[cardId];
-
-        if(!cleanStr(normalized.id)){
-          normalized.id = cardId;
-          changed = true;
-        }
-
-        if(!cleanStr(normalized.name) && info?.name){
-          normalized.name = info.name;
-          changed = true;
-        }
-
-        if(!cleanStr(normalized.img) && info?.img){
-          normalized.img = info.img;
-          changed = true;
-        }
-
-        if(!cleanStr(normalized.rarity) && info?.rarity){
-          normalized.rarity = info.rarity;
-          changed = true;
-        }
-
-        if(!cleanStr(normalized.tier)){
-          normalized.tier = cleanStr(normalized.rarity) || info?.tier || info?.rarity || "N";
-          changed = true;
-        }
-
-        repairedGot[cardId] = normalized;
-
-        if(typeof rawEntry !== "object" || rawEntry == null){
-          changed = true;
-          continue;
-        }
-
-        if(
-          cleanStr(rawEntry.id) !== cleanStr(normalized.id) ||
-          cleanStr(rawEntry.name) !== cleanStr(normalized.name) ||
-          cleanStr(rawEntry.img) !== cleanStr(normalized.img) ||
-          cleanStr(rawEntry.rarity) !== cleanStr(normalized.rarity) ||
-          cleanStr(rawEntry.tier) !== cleanStr(normalized.tier) ||
-          String(rawEntry.at ?? "") !== String(normalized.at ?? "") ||
-          String(rawEntry.lastAt ?? "") !== String(normalized.lastAt ?? "") ||
-          String(rawEntry.lastAddedAt ?? "") !== String(normalized.lastAddedAt ?? "") ||
-          toPositiveInt(rawEntry.count ?? rawEntry.owned ?? rawEntry.qty ?? 0) !== normalized.count
-        ){
-          changed = true;
-        }
-      }
-
-      if(changed){
-        const next = {
-          ver: ("ver" in book) ? book.ver : 1,
-          got: repairedGot
-        };
-        localStorage.setItem(LS_KEY, JSON.stringify(next));
-      }
-    }
-
-    function isValidCardData(x){
-      const id = cleanStr(x?.id);
-      const name = cleanStr(x?.name);
-      const img = cleanStr(x?.img);
-      const count = toPositiveInt(x?.count);
-
-      if(!id) return false;
-      if(!name) return false;
-      if(!img) return false;
-      if(count <= 0) return false;
-
-      return true;
-    }
-
-    function load(){
-      autoRepairBook();
-
-      const raw = localStorage.getItem(LS_KEY);
-
-      if(!raw){
-        all = [];
-        render();
-        showEmpty("まだカードが登録されていないよ。<br>畑で収穫したり、カードを入手するとここに表示されるよ。");
-        elPill.textContent = "0 / 0";
-        return;
-      }
-
-      const obj = safeJSONParse(raw);
-
-      let gotArr = [];
-      if(obj && Array.isArray(obj.got)){
-        gotArr = obj.got;
-      }else if(obj && obj.got && typeof obj.got === "object"){
-        gotArr = Object.values(obj.got);
-      }else{
-        gotArr = [];
-      }
-
-      all = gotArr
-        .map(x => ({
-          id: cleanStr(x?.id),
-          name: cleanStr(x?.name),
-          img: cleanStr(x?.img),
-          rarity: cleanStr(x?.rarity),
-          tier: cleanStr(x?.tier),
-          at: x?.at ?? "",
-          lastAt: x?.lastAt ?? "",
-          lastAddedAt: x?.lastAddedAt ?? "",
-          count: toPositiveInt(x?.count)
-        }))
-        .filter(isValidCardData);
-
-      buildCountMap();
-      render();
-    }
-
-    function applyFilterSort(){
-      const q = normalizeText(elQ.value);
-      const sort = elSort.value;
-
-      view = all.filter(item => {
-        if(!q) return true;
-        const hay = [
-          item.id,
-          item.name,
-          item.rarity,
-          displayRarity(item)
-        ].map(normalizeText).join(" ");
-        return hay.includes(q);
-      });
-
-      const timeOf = (it) => toTime(it.lastAt || it.lastAddedAt || it.at);
-
-      if(sort === "new"){
-        view.sort((a,b) => timeOf(b) - timeOf(a));
-
-      }else if(sort === "dup"){
-        view.sort((a,b) => {
-          const ca = getCount(a.id);
-          const cb = getCount(b.id);
-          if(cb !== ca) return cb - ca;
-
-          const A = parseCardId(a.id);
-          const B = parseCardId(b.id);
-          if(A.prefix !== B.prefix) return A.prefix.localeCompare(B.prefix);
-          if(A.num !== B.num) return A.num - B.num;
-
-          return timeOf(b) - timeOf(a);
-        });
-
-      }else if(sort === "tn_shop"){
-        view = view.filter(c => {
-          const p = parseCardId(c.id);
-          return p.prefix === "TN" && p.num >= 1 && p.num <= 25;
-        }).sort((a,b) => parseCardId(a.id).num - parseCardId(b.id).num);
-
-      }else if(sort === "tn_net"){
-        view = view.filter(c => {
-          const p = parseCardId(c.id);
-          return p.prefix === "TN" && p.num >= 26 && p.num <= 50;
-        }).sort((a,b) => parseCardId(a.id).num - parseCardId(b.id).num);
-
-      }else if(sort === "tp"){
-        view = view.filter(c => parseCardId(c.id).prefix === "TP")
-                   .sort((a,b) => parseCardId(a.id).num - parseCardId(b.id).num);
-
-      }else if(sort === "nk"){
-        view = view.filter(c => parseCardId(c.id).prefix === "NK")
-                   .sort((a,b) => parseCardId(a.id).num - parseCardId(b.id).num);
-
-      }else if(sort === "bs"){
-        view = view.filter(c => parseCardId(c.id).prefix === "BS")
-                   .sort((a,b) => parseCardId(a.id).num - parseCardId(b.id).num);
-
-      }else if(sort === "sp"){
-        view = view.filter(c => isSpecialSPCard(c))
-                   .sort((a,b) => {
-                     const A0 = parseCardId(a.id);
-                     const B0 = parseCardId(b.id);
-
-                     if(A0.prefix === "SP" && B0.prefix === "SP" && A0.num !== B0.num){
-                       return A0.num - B0.num;
-                     }
-                     return timeOf(b) - timeOf(a);
-                   });
-
-      }else if(sort === "col"){
-        view = view.filter(c => parseCardId(c.id).prefix === "COL")
-                   .sort((a,b) => parseCardId(a.id).num - parseCardId(b.id).num);
-
-      }else if(sort === "craft"){
-        view = view.filter(c => isCraftCard(c))
-                   .sort((a,b) => {
-                     const A = parseCardId(a.id);
-                     const B = parseCardId(b.id);
-                     if(A.num !== B.num) return A.num - B.num;
-                     return timeOf(b) - timeOf(a);
-                   });
-
-      }else if(sort === "all_serial"){
-        const prefixOrder = { TN:1, TP:2, NK:3, BS:4, COL:5, SP:6, CRAFT:7 };
-
-        view.sort((a,b) => {
-          const A0 = parseCardId(a.id);
-          const B0 = parseCardId(b.id);
-
-          const A = isSpecialSPCard(a) ? { prefix:"SP", num:A0.num } : A0;
-          const B = isSpecialSPCard(b) ? { prefix:"SP", num:B0.num } : B0;
-
-          const pa = prefixOrder[A.prefix] ?? 99;
-          const pb = prefixOrder[B.prefix] ?? 99;
-          if(pa !== pb) return pa - pb;
-          if(A.num !== B.num) return A.num - B.num;
-
-          return timeOf(b) - timeOf(a);
-        });
-
-      }else{
-        view.sort((a,b) => parseCardId(a.id).num - parseCardId(b.id).num);
-      }
-
-      elPill.textContent = `${view.length} / ${all.length}`;
-    }
-
-    function render(){
-      hideEmpty();
-      applyFilterSort();
-      elGrid.innerHTML = "";
-
-      if(view.length === 0){
-        showEmpty("該当カードがないよ（検索条件を変えてみてね）。");
-        return;
-      }
-
-      const frag = document.createDocumentFragment();
-
-      for(const item of view){
-        const card = document.createElement("div");
-        const glow = isSRPlusByItem(item);
-        card.className = "card" + (glow ? " is-glow" : "");
-        card.setAttribute("role","button");
-        card.setAttribute("tabindex","0");
-
-        const img = document.createElement("img");
-        img.className = "thumb";
-        img.alt = item.name || item.id || "card";
-        img.loading = "lazy";
-        img.decoding = "async";
-        img.src = item.img || "";
-        img.onerror = () => {
-          card.remove();
-        };
-
-        if(glow){
-          const s1 = document.createElement("div");
-          s1.className = "spark";
-          card.appendChild(s1);
-        }
-
-        const meta = document.createElement("div");
-        meta.className = "meta";
-
-        const name = document.createElement("div");
-        name.className = "name";
-        name.textContent = item.name || "(no name)";
-
-        const mini = document.createElement("div");
-        mini.className = "mini";
-
-        const tag = document.createElement("div");
-        tag.className = "tag";
-        tag.innerHTML = `<span class="id">#${escapeHTML(item.id || "-")}</span>`;
-
-        const rar = document.createElement("div");
-        const dispR = displayRarity(item) || "-";
-        const rcode = rarityCodeFromDisplay(dispR);
-        rar.className = "tag rarity";
-        rar.dataset.r = rcode;
-        rar.innerHTML = `<b>${escapeHTML(dispR)}</b>`;
-
-        mini.appendChild(tag);
-        mini.appendChild(rar);
-
-        meta.appendChild(name);
-        meta.appendChild(mini);
-
-        const cnt = getCount(item.id);
-        const badge = document.createElement("div");
-        badge.className = "countBadge";
-        badge.textContent = `×${cnt}`;
-
-        card.appendChild(img);
-        card.appendChild(meta);
-        card.appendChild(badge);
-
-        card.addEventListener("click", () => openModal(item));
-        card.addEventListener("keydown", (e) => {
-          if(e.key === "Enter" || e.key === " "){
-            e.preventDefault();
-            openModal(item);
-          }
-        });
-
-        frag.appendChild(card);
-      }
-
-      elGrid.appendChild(frag);
-
-      if(!elGrid.children.length){
-        showEmpty("まだ有効なカードデータがありません。");
-        elPill.textContent = "0 / 0";
-      }
-    }
-
-    function escapeHTML(s){
-      return String(s ?? "")
-        .replaceAll("&","&amp;")
-        .replaceAll("<","&lt;")
-        .replaceAll(">","&gt;")
-        .replaceAll('"',"&quot;")
-        .replaceAll("'","&#039;");
-    }
-
-    function showEmpty(html){
-      elEmpty.style.display = "block";
-      elEmpty.innerHTML = html;
-    }
-
-    function hideEmpty(){
-      elEmpty.style.display = "none";
-      elEmpty.innerHTML = "";
-    }
-
-    function openModal(item){
-      const dispR = displayRarity(item) || "-";
-
-      mImg.src = item.img || "";
-      mImg.alt = item.name || item.id || "card";
-      mTitle.textContent = item.name || "(no name)";
-      mId.textContent = item.id || "-";
-      mRarity.textContent = dispR;
-      mAt.textContent = formatAt(item.lastAt || item.lastAddedAt || item.at);
-      mGlow.style.display = isSRPlusByItem(item) ? "inline-flex" : "none";
-      mCount.textContent = `${getCount(item.id)} 枚`;
-
-      modal.setAttribute("aria-hidden","false");
-      document.addEventListener("keydown", onEscClose, { once:false });
-    }
-
-    function closeModal(){
-      modal.setAttribute("aria-hidden","true");
-      mImg.removeAttribute("src");
-      document.removeEventListener("keydown", onEscClose);
-    }
-
-    function onEscClose(e){
-      if(e.key === "Escape") closeModal();
-    }
-
-    modal.addEventListener("click", (e) => {
-      if(e.target === modal) closeModal();
-    });
-
-    elQ.addEventListener("input", () => render());
-    elSort.addEventListener("change", () => render());
-
-    btnBack.addEventListener("click", () => {
-      if(history.length > 1) history.back();
-      else location.href = "./index.html";
-    });
-
-    btnMyShop.addEventListener("click", () => {
-      location.href = MYSHOP_URL;
-    });
-
-    mClose.addEventListener("click", closeModal);
-
-    load();
-  </script>
-</body>
-</html>
+function actual(){const map=Object.create(null);readError=false;try{
+const raw=localStorage.getItem('tf_v1_book');if(!raw)return map;const book=JSON.parse(raw);const got=book?.got;
+if(!got||typeof got!=='object')return map;
+for(const [key,entry] of Object.entries(got)){const id=cleanStr(entry?.id)||key;const c=normalizeBookEntry(id,entry);if(!c||!c.id||c.count<=0)continue;const old=map[c.id];map[c.id]=old?{...old,...c,count:old.count+c.count}:c;}
+}catch(e){readError=true;}return map;}
+function load(){owned=actual();$('readNotice').hidden=!readError;render();}
+
+const jp=['','第一章','第二章','第三章','第四章','第五章','第六章','第七章','第八章','第九章'];
+const chapName={all:'全所持カード',shop:'第1弾・店頭カード',net:'第1弾・通販カード',second:'第2弾・焼かれた伝説',tp:'たこぴプロモ',nk:'限定ショップ',bs:'ダーツプロ',sp:'スペシャル',col:'コラボカード',craft:'職人カード'};
+const totals={shop:25,net:25,second:83};
+const order={TN:1,TP:2,NK:3,BS:4,COL:5,SP:6,CRAFT:7};
+const rank=['ALL','N','R','SR','UR','LR','SA','SP','CRAFT'];
+const media=matchMedia('(min-width:760px)');
+let currentList=[],lastPageSize=9;function perSheet(){return 9}function pageSize(){return perSheet()*(media.matches?2:1)}
+const make=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e};
+const vals=()=>Object.values(owned);
+const fmt=x=>x.toLocaleString('ja-JP');
+const serial=(a,b)=>{const A=parseCardId(a.id),B=parseCardId(b.id);if(isSpecialSPCard(a))A.prefix='SP';if(isSpecialSPCard(b))B.prefix='SP';return (order[A.prefix]??99)-(order[B.prefix]??99)||A.num-B.num||a.id.localeCompare(b.id,'ja',{numeric:true})};
+const time=c=>Number(new Date(c.lastAt||c.lastAddedAt||c.at||0))||0;
+function show(which){scene=which;for(const id of ['cover','toc','pages'])$(id).hidden=id!==which;render();window.scrollTo(0,0);}
+function openChapter(id){category=id;offset=0;filter='ALL';$('q').value='';$('tools').hidden=true;$('toggleTools').setAttribute('aria-expanded','false');show('pages');}
+function renderToc(){const root=$('chapters');root.replaceChildren();const all=vals();categories.forEach((def,i)=>{const b=make('button','tocEntry');b.type='button';const chapter=make('span','chapter',i?jp[i]:'総覧');const title=make('span','entryTitle',chapName[def.id]);title.append(make('small','',def.code));const count=all.filter(def.match).length;const num=make('span','entryCount',totals[def.id]?count+' / '+totals[def.id]:fmt(count)+' 種');b.append(chapter,title,make('span','dots'),num,make('span','arrow','›'));b.onclick=()=>openChapter(def.id);root.append(b)});}
+function cardNode(c){const el=make('button','card');el.type='button';el.dataset.r=rar(c);el.setAttribute('aria-label',c.id+' '+c.name+' '+c.count+'枚');const face=make('div','face');if(c.img){const img=make('img');img.src=c.img;img.alt=c.name;img.loading='lazy';img.decoding='async';img.onerror=()=>{img.remove();face.append(make('span','','画像なし'))};face.append(img)}else face.append(make('span','','画像なし'));face.append(make('span','count','×'+c.count));const meta=make('div','meta');meta.append(make('span','',c.id),make('b','',rar(c)||'—'));el.append(face,meta,make('div','name',c.name));el.onclick=()=>{if(c.img)$('detailImg').src=c.img;else $('detailImg').removeAttribute('src');$('detailImg').hidden=!c.img;$('detailImg').alt=c.name;$('detailName').textContent=c.name;$('detailInfo').textContent=c.id+' ／ '+rar(c)+' ／ 所持 '+c.count+'枚'+(time(c)?' ／ '+new Date(time(c)).toLocaleDateString('ja-JP'):'');$('detail').showModal()};return el}
+function renderPages(){const def=categories.find(c=>c.id===category)||categories[0];const i=categories.indexOf(def);const pool=vals().filter(def.match);const denom=totals[category];$('chapterNo').textContent=i?jp[i]:'総覧';$('chapterTitle').textContent=chapName[category];$('collect').textContent=denom?pool.length+' / '+denom+' 種　·　収集率 '+(100*pool.length/denom).toFixed(1)+'%':fmt(pool.length)+' 種　·　'+fmt(pool.reduce((a,c)=>a+c.count,0))+' 枚';$('progress').hidden=!denom;$('bar').style.width=(denom?Math.min(100,100*pool.length/denom):0)+'%';$('official').hidden=!denom;$('official').href=category==='second'?'./cards-vol2.html':'./cards-vol1.html';
+const options=['ALL',...new Set(pool.map(rar).filter(Boolean))].sort((a,b)=>(rank.includes(a)?rank.indexOf(a):99)-(rank.includes(b)?rank.indexOf(b):99));if(!options.includes(filter))filter='ALL';$('rarity').replaceChildren(...options.map(r=>{const o=make('option','',r==='ALL'?'すべて':r);o.value=r;return o}));$('rarity').value=filter;
+const q=$('q').value.trim().toLowerCase(),sort=$('sort').value;currentList=pool.filter(c=>(filter==='ALL'||rar(c)===filter)&&(!q||[c.id,c.name,rar(c)].join(' ').toLowerCase().includes(q)));currentList.sort((a,b)=>sort==='count'?b.count-a.count||serial(a,b):sort==='recent'?time(b)-time(a)||serial(a,b):serial(a,b));const unit=perSheet(),size=pageSize();lastPageSize=size;offset=Math.max(0,Math.min(Math.floor(offset/size)*size,Math.max(0,Math.floor((currentList.length-1)/size)*size)));const page=Math.floor(offset/unit)+1,pages=Math.max(1,Math.ceil(currentList.length/unit));$('leftGrid').replaceChildren(...currentList.slice(offset,offset+unit).map(cardNode));$('rightGrid').replaceChildren(...(media.matches?currentList.slice(offset+unit,offset+unit*2):[]).map(cardNode));$('rightSheet').hidden=!media.matches||page>=pages;$('leftNo').textContent='— '+page+' —';$('rightNo').textContent='— '+(page+1)+' —';if(!currentList.length)$('leftGrid').append(make('div','empty',readError?'図鑑を読み込めませんでした。':pool.length?'条件に合うカードはありません。':'まだこの章のカードはありません。ゲームで入手すると、ここに記録されます。'));$('pageNo').replaceChildren(document.createTextNode((!$('rightSheet').hidden?page+'–'+(page+1):page)+' / '+pages),make('small','',fmt(currentList.length)+' 種'));$('prev').disabled=offset===0;$('next').disabled=offset+size>=currentList.length;}
+function render(){const all=vals(),num=all.length,total=all.reduce((sum,c)=>sum+c.count,0);for(const id of ['types','coverTypes','artTypes'])$(id).textContent=fmt(num);for(const id of ['total','coverTotal','artTotal'])$(id).textContent=fmt(total);if(scene==='toc')renderToc();if(scene==='pages')renderPages()}
+function turn(dir){if(scene!=='pages')return;const size=pageSize();const next=offset+dir*size;if(next<0||next>=currentList.length)return;offset=next;renderPages();window.scrollTo(0,0);const p=$('spread');p.classList.remove('flip');void p.offsetWidth;p.classList.add('flip');}
+$('open').onclick=$('openArt').onclick=$('coverArtButton').onclick=()=>show('toc');$('toCover').onclick=()=>show('cover');$('toToc').onclick=()=>show('toc');$('toggleTools').onclick=()=>{const pane=$('tools');pane.hidden=!pane.hidden;$('toggleTools').setAttribute('aria-expanded',String(!pane.hidden))};$('q').oninput=$('sort').onchange=()=>{offset=0;renderPages()};$('rarity').onchange=()=>{filter=$('rarity').value;offset=0;renderPages()};$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);$('close').onclick=()=>$('detail').close();
+let touch=null;$('spread').addEventListener('touchstart',e=>{if(e.touches.length===1)touch={x:e.touches[0].clientX,y:e.touches[0].clientY};else touch=null},{passive:true});$('spread').addEventListener('touchend',e=>{if(!touch)return;const t=e.changedTouches[0];const dx=t.clientX-touch.x,dy=t.clientY-touch.y;touch=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)turn(dx<0?1:-1)},{passive:true});$('spread').addEventListener('touchcancel',()=>{touch=null},{passive:true});document.addEventListener('keydown',e=>{if(scene!=='pages'||$('detail').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowLeft')turn(-1);if(e.key==='ArrowRight')turn(1)});
+function artReady(){$('cover').classList.add('hasArt');$('coverArtButton').hidden=false;$('coverControls').hidden=false;}artReady();
+media.addEventListener('change',()=>{if(scene==='pages')renderPages()});
+window.addEventListener('pageshow',load);window.addEventListener('storage',e=>{if(e.key==='tf_v1_book'||e.key===null)load()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});load();
+</script></body></html>
