@@ -130,7 +130,7 @@
       }
     }
 
-    const slim = { ver: book.ver ?? 1, got: outGot };
+    const slim = { ver: book.ver ?? 1, got: outGot, ...(book.chronicleCardsV1 ? { chronicleCardsV1: book.chronicleCardsV1 } : {}) };
     return safeStringify(slim);
   }
 
