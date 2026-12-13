@@ -2785,7 +2785,7 @@ body.has-active-modal .takopi-nav-mini,
  <footer id="siteFooter" style="width:100%;margin:10px auto 0;padding:10px 10px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;text-align:center;color:rgba(255,255,255,.78);font-size:12px;line-height:1.6;">
   <div id="trcFooterDataBox" aria-label="データのバックアップと復元">
     <div class="row">
-      <div class="title"><span class="dot"></span>DATA（端末保存）</div>
+      <div class="title"><span class="dot"></span>DATA（共通バックアップ）</div>
       <div class="btns">
         <button id="trcFooterBackup" class="btn primary" type="button">バックアップ</button>
         <button id="trcFooterRestore" class="btn" type="button">復元</button>
@@ -3044,6 +3044,85 @@ body.has-active-modal .takopi-nav-mini,
     return out.slice(0, 40);
   }
 
+  
+  // Common backup v10: preserve the same Chronicle keys as the code transfer.
+  const TRC_CHRONICLE_KEYS = new Set(['test18_takoyaki_life_v44_shared_octo','test18_takoyaki_life_manual_save_v1','test18_takoyaki_life_roster_v1','test18_jet_profile_v1','test18_jet_personal_rank_v1','test18_jet_encyclopedia_v1','test18_chronicle_room_collection_v1','test18_chronicle_previous_career_v1','test18_monthly_best_v2','test18_sponsor_payouts_v1','test18_takoyaki_second_series_image_urls','test18_takoyaki_gacha_practice_count_v1','test18_takoyaki_life_v40_demo_only','test18_takoyaki_life_v39_demo_only','test18_takoyaki_life_v35_demo_only','test18_takoyaki_life_v31_demo_only','test18_takoyaki_life_v26_demo_only']);
+  function trcChronicleKey(k){return TRC_CHRONICLE_KEYS.has(k)||/^test18_(?:scr_discovered:|jet_challenge_v1:|sponsor_legacy_|takoyaki_life_v44_shared_octo:)[A-Za-z0-9:_-]{1,180}$/.test(k);}
+  function trcOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
+  function trcObject(o){return !!o&&typeof o==='object'&&!Array.isArray(o);}
+  function trcCollectChronicle(keys){
+    let found=false;
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k&&trcChronicleKey(k)){const v=localStorage.getItem(k);if(v!==null){keys[k]=v;found=true;}}
+    }
+    const name=localStorage.getItem('ttc_user_name_v1');
+    if(name!==null)keys.ttc_user_name_v1=name;
+    const raw=localStorage.getItem('tf_v1_book');
+    // Preserve every card field and the registration ledger, not just the slim view.
+    if(raw!==null)keys.tf_v1_book=raw;
+    if(found){
+      if(raw===null)keys.tf_v1_book=JSON.stringify({ver:1,got:{}});
+      keys.roten_v1_octo=localStorage.getItem('roten_v1_octo')??'0';
+    }
+    return found;
+  }
+  function trcBookLedger(b){
+    const l=b?.chronicleCardsV1;
+    return trcObject(l)&&trcObject(l.receipts)&&trcObject(l.legacy)?l:null;
+  }
+  function trcMergeBookLedger(source){
+    // Legacy town-only restores retain the current career's receipt history.
+    if(!trcOwn(source,'tf_v1_book'))return source;
+    let current;
+    try{current=JSON.parse(localStorage.getItem('tf_v1_book')||'null');}catch(_){return source;}
+    const old=trcBookLedger(current);if(!old)return source;
+    const incoming=source.tf_v1_book==null?{ver:1,got:{}}:JSON.parse(String(source.tf_v1_book));
+    if(!trcObject(incoming))throw Error('図鑑データの形式が不正です。');
+    const prior=trcBookLedger(incoming)||{receipts:{},legacy:{}};
+    const legacy=Object.assign(Object.create(null),prior.legacy);
+    for(const [career,counts] of Object.entries(old.legacy)){
+      if(!trcObject(counts))continue;
+      const merged=Object.assign(Object.create(null),trcObject(legacy[career])?legacy[career]:{});
+      for(const [id,n] of Object.entries(counts))merged[id]=Math.max(Number(merged[id])||0,Number(n)||0);
+      legacy[career]=merged;
+    }
+    incoming.chronicleCardsV1={receipts:{...prior.receipts,...old.receipts},legacy};
+    return {...source,tf_v1_book:JSON.stringify(incoming)};
+  }
+  function trcRestoreAtomic(data,source,write){
+    let snapshot,affected=[];
+    try{
+      if(!trcObject(source))throw Error('バックアップ形式が不正です。');
+      const combined=data.chronicleBackupVersion===1;
+      if(combined){
+        if(!Object.keys(source).some(trcChronicleKey)||typeof source.tf_v1_book!=='string'||typeof source.roten_v1_octo!=='string')throw Error('一括バックアップに必要なデータがありません。');
+        const b=JSON.parse(source.tf_v1_book);
+        if(!trcObject(b)||(!trcObject(b.got)&&!Array.isArray(b.got))||(b.chronicleCardsV1!=null&&!trcBookLedger(b)))throw Error('共通図鑑のデータが不正です。');
+        if(!/^[0-9]+$/.test(source.roten_v1_octo)||!Number.isSafeInteger(Number(source.roten_v1_octo)))throw Error('OCTOのデータが不正です。');
+        for(const k of Object.keys(source))if(trcChronicleKey(k)&&typeof source[k]!=='string')throw Error('クロニクルのデータが不正です。');
+      }else source=trcMergeBookLedger(source);
+      const remove=[];
+      if(combined)for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);if(k&&trcChronicleKey(k)&&!trcOwn(source,k))remove.push(k);
+      }
+      affected=[...new Set([...Object.keys(source),...remove])];
+      snapshot=affected.map(k=>[k,localStorage.getItem(k)]);
+      for(const k of remove)localStorage.removeItem(k);
+      write(source);
+      return true;
+    }catch(e){
+      let rollbackOk=true;
+      if(snapshot){
+        for(const k of affected)try{localStorage.removeItem(k);}catch(_){rollbackOk=false;}
+        for(const [k,v] of snapshot)if(v!==null)try{localStorage.setItem(k,v);}catch(_){rollbackOk=false;}
+      }
+      console.warn('TRC restore failed',e);
+      alert(rollbackOk?'復元できませんでした。現在のデータは維持されています。保存容量やファイル形式を確認してください。':'復元中に保存エラーが発生しました。元のバックアップを保管し、ブラウザの保存設定を確認してください。');
+      return false;
+    }
+  }
+
   function buildSlimBackupPayload(){
     const keys = {};
 
@@ -3100,16 +3179,18 @@ body.has-active-modal .takopi-nav-mini,
       if (v != null) keys[k] = v;
     }
 
+    const includesChronicle = trcCollectChronicle(keys);
     for (const k of Object.keys(keys)) {
       if (keys[k] === null || keys[k] === undefined) delete keys[k];
     }
 
     return {
       app: "takoyaki-trc",
-      ver: 9,
+      ver: 10,
+      ...(includesChronicle ? { chronicleBackupVersion: 1 } : {}),
       kind: "slim+roten+title+matching+gacha-compatible+history-safe",
       exportedAt: new Date().toISOString(),
-      note: "住民票/オクト/資材/図鑑(count+img+id)/畑進行(tf_v1_*)/露店進行(roten_v1_*)/タワー/釣り/称号の頂/称号ヒストリー/募集板/熱量/好感度/かすみぴガチャ を保存。復元時に称号ヒストリー形式を安全補正。",
+      note: "住民票/オクト/資材/図鑑(count+img+id)/畑進行(tf_v1_*)/露店進行(roten_v1_*)/タワー/釣り/称号の頂/称号ヒストリー/募集板/熱量/好感度/かすみぴガチャ を保存。復元時に称号ヒストリー形式を安全補正。 タコ民クロニクル（育成・図鑑・選手名鑑・ランキングID・カード登録履歴）も保存。バックアップは他人に渡さないでください。",
       keys
     };
   }
@@ -3432,6 +3513,7 @@ body.has-active-modal .takopi-nav-mini,
 
     const currentMonthKey = getCurrentMonthKey();
 
+    if(!trcRestoreAtomic(data,source,(source)=>{
     for (const k of keys) {
       const v = source[k];
 
@@ -3465,6 +3547,7 @@ body.has-active-modal .takopi-nav-mini,
       }
     }
 
+    }))return false;
     alert("復元しました。ページを再読み込みします。");
     location.reload();
     return true;
