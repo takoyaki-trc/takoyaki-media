@@ -89,6 +89,7 @@ function jrArchive(sh,current){
  if(adds.length)sh.archive.getRange(sh.archive.getLastRow()+1,1,adds.length,4).setValues(adds);
 }
 function doGet(e){
+ if(String(e?.parameter?.v||'')==='3'&&e.parameter.op==='transferStatus')return jetJSON({ok:true,version:3,transfer:true});
  if(String(e?.parameter?.v||'')!=='2')return legacyJETGet(e);
  try{
   const cat=String(e?.parameter?.category||''),current=jrMonth(),month=String(e?.parameter?.month||current);
@@ -107,6 +108,7 @@ function doGet(e){
 }
 function doPost(e){
  let p;try{p=JSON.parse(e?.postData?.contents||'');}catch(_){return jetJSON({ok:false,error:'INVALID_REQUEST'});}
+ if(p.v===3)return chronicleTransferPost(p);
  if(p.v!==2)return legacyJETPost(e);
  let lock;
  try{
@@ -123,4 +125,56 @@ function doPost(e){
   if(p.visible){Object.entries(best).forEach(([cat,r])=>put(cat,r,'',''));if(card)put('card',card,p.card.image,card.id);}
   SpreadsheetApp.flush();return jetJSON({ok:true,version:2,month:current});
  }catch(err){console.error(err);return jetJSON({ok:false,error:'INVALID_OR_SERVER_ERROR'});}finally{if(lock&&lock.hasLock())lock.releaseLock();}
+}
+
+// V3: encrypted, time-limited Chronicle data migration. OCTO stays in the town wallet.
+// Store only opaque AES-GCM ciphertext. Never store the actual human transfer code.
+const CT_SHEET='CHRONICLE_TRANSFER_V1',CT_LIMIT=1800000,CT_TTL=24*3600000,CT_RETRY=30*60000;
+function ctSheet(){
+ const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('JET_SHEET_ID'));
+ let sh=ss.getSheetByName(CT_SHEET);if(!sh){sh=ss.insertSheet(CT_SHEET);sh.appendRow(['lookup_hash','owner','created_ms','expires_ms','claim_hash','claim_ms','chunk_count']);sh.setFrozenRows(1);}return sh;
+}
+function ctHashOK(x){return typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);}
+function ctAuth(p){
+ if(!jetId(p.id)||!jetToken(p.token))return false;
+ const sh=jrSheets(),hit=jrFind(sh.profiles,p.id),hash=jetHash(p.token);
+ if(hit)return String(sh.profiles.getRange(hit.getRow(),2).getValue())===hash;
+ const old=jrFind(jetSheet(),p.id);if(old&&String(jetSheet().getRange(old.getRow(),2).getValue())!==hash)return false;
+ const name=jetName(p.name);if(!name)return false;
+ sh.profiles.appendRow([p.id,hash,JSON.stringify({name,visible:false})]);return true;
+}
+function chronicleTransferPost(p){
+ let lock;
+ try{
+  if(!['issue','claim','cancel'].includes(p.op)||!ctHashOK(p.lookup))return jetJSON({ok:false,error:'INVALID_TRANSFER'});
+  lock=LockService.getScriptLock();if(!lock.tryLock(10000))return jetJSON({ok:false,error:'BUSY'});
+  const sh=ctSheet(),now=Date.now(),rows=jrRows(sh,7);
+  // Remove expired payloads without touching any ranking tables.
+  for(let i=rows.length-1;i>=0;i--)if(Number(rows[i][3])<now||(rows[i][4]&&Number(rows[i][5])+CT_RETRY<now))sh.deleteRow(i+2);
+  const hit=jrFind(sh,p.lookup);
+  if(p.op==='issue'){
+   if(!ctAuth(p))return jetJSON({ok:false,error:'AUTH_FAILED'});
+   if(typeof p.payload!=='string'||p.payload.length>CT_LIMIT||p.payload.length<32||!/^[A-Za-z0-9+/=]+$/.test(p.payload))return jetJSON({ok:false,error:'INVALID_PAYLOAD'});
+   if(hit){const row=sh.getRange(hit.getRow(),1,1,7).getValues()[0];if(String(row[1])===p.id&&!row[4])return jetJSON({ok:true,version:3,expires:Number(row[3])});return jetJSON({ok:false,error:'CODE_EXISTS'});}
+   if(jrRows(sh,7).some(row=>String(row[1])===p.id&&!row[4]&&Number(row[2])+300000>now))return jetJSON({ok:false,error:'ISSUE_RATE_LIMIT'});
+   const chunks=p.payload.match(/.{1,38000}/g),cols=7+chunks.length;
+   if(sh.getMaxColumns()<cols)sh.insertColumnsAfter(sh.getMaxColumns(),cols-sh.getMaxColumns());
+   // Prefix prevents Sheets from interpreting a ciphertext chunk as a number or formula.
+   sh.appendRow([p.lookup,p.id,now,now+CT_TTL,'',0,chunks.length,...chunks.map(c=>'B:'+c)]);
+   SpreadsheetApp.flush();return jetJSON({ok:true,version:3,expires:now+CT_TTL});
+  }
+  if(!hit)return jetJSON({ok:false,error:'CODE_EXPIRED_OR_UNKNOWN'});
+  const row=sh.getRange(hit.getRow(),1,1,7).getValues()[0];
+  if(p.op==='cancel'){
+   if(!ctAuth(p)||String(row[1])!==p.id)return jetJSON({ok:false,error:'AUTH_FAILED'});
+   if(row[4])return jetJSON({ok:false,error:'ALREADY_USED'});
+   sh.deleteRow(hit.getRow());SpreadsheetApp.flush();return jetJSON({ok:true,version:3});
+  }
+  if(!ctHashOK(p.claim))return jetJSON({ok:false,error:'INVALID_CLAIM'});
+  if(row[4]&&String(row[4])!==p.claim)return jetJSON({ok:false,error:'ALREADY_USED'});
+  const n=Number(row[6]);if(!Number.isInteger(n)||n<1||n>Math.ceil(CT_LIMIT/38000))throw Error('Corrupt transfer');
+  const payload=sh.getRange(hit.getRow(),8,1,n).getValues()[0].map(s=>String(s).slice(2)).join('');
+  if(!row[4])sh.getRange(hit.getRow(),5,1,2).setValues([[p.claim,now]]);
+  SpreadsheetApp.flush();return jetJSON({ok:true,version:3,payload});
+ }catch(err){console.error(err);return jetJSON({ok:false,error:'TRANSFER_SERVER_ERROR'});}finally{if(lock&&lock.hasLock())lock.releaseLock();}
 }
