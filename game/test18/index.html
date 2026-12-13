@@ -2135,7 +2135,7 @@ function packPurchaseEvent(){
  $('buy').onclick=()=>{
  if(pendingTakoyakiPack()){recoverPurchasedPack();return;}
  if(state.eventDone||state.octo<500)return;
- if(!chronicleBookEnsure()){alert('共通図鑑に保存できません。ブラウザの保存設定をご確認ください。購入は行われていません。');return;}
+ try{chronicleBookRead();if(!chronicleBookEnsure())throw Error('sync');}catch(e){alert('共通図鑑に保存できません。ブラウザの保存設定をご確認ください。購入は行われていません。');return;}
  const button=$('buy');button.disabled=true;
  const picks=drawTakoyakiPack();
  if(!picks){button.disabled=false;alert('カード情報を読み込めませんでした。');return;}
