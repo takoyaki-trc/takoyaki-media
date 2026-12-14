@@ -26,7 +26,7 @@ function dialog(title,detail,fn,card){if(pending)return;pending=true;const d=$('
 function resetFilters(){$('rank').value='all';$('search').value='';$('sort').value='new'}
 function go(next,owner=null){clearTimeout(walkTimer);walkToken++;tab=next;seller=owner;resetFilters();tell('');render();window.scrollTo(0,0)}
 function enterBooth(id){go(id==='me'?'mine':'buy',id)}
-const skins=new Map(window.MARKET_SKINS.map(s=>[s.id,s])),sampleSkins={a:'noren',b:'van',c:'tent',d:'truck',e:'wagon',f:'camper'};
+const skins=new Map(window.MARKET_SKINS.map(s=>[s.id,s])),sampleSkins={a:'wood',b:'van',c:'tent',d:'truck',e:'wagon',f:'camper'};
 function skinFor(id){return skins.get(id==='me'?m.skinState().equipped:sampleSkins[id])||skins.get('wood')}
 function setBoothSkin(shop,skin){shop.classList.add('skinnedBooth','skin-'+skin.type);shop.style.setProperty('--skin-color',skin.color);shop.style.setProperty('--skin-light',skin.light);shop.style.setProperty('--skin-dark',skin.dark);const pic=cardImage({img:skin.art,name:''},'boothSkinArt');pic.alt='';pic.setAttribute('aria-hidden','true');return pic}
 function drawSkinShop(){
@@ -49,11 +49,22 @@ function drawFair(){
    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else walkTimer=setTimeout(finish,560);
   });
   shop.style.left=x+'%';shop.style.top=y+'%';shop.setAttribute('aria-label',stall.id==='me'?'自分のカード棚':stall.name+'のカード棚');
+  const skin=skinFor(stall.id);
   const sign=el('div','boothSign',stall.id==='me'?'自分の棚':stall.name+'の棚');
   const person=cardImage({img:stall.url,name:stall.name},stall.compact?'boothPerson compactVendor':'boothPerson'),table=el('div','boothTable'),display=el('div','boothDisplay');
   for(const l of offers.slice(0,3))display.append(cardImage(cards.get(l.id),'boothCard'));
   if(!offers.length)display.append(el('span','boothEmpty',stall.id==='me'?'＋ カードを並べる':'売り切れ'));
-  table.append(display);shop.append(sign,setBoothSkin(shop,skinFor(stall.id)),person,table,el('div','boothStock',offers.length?offers.length+'種のカード':stall.id==='me'?'出店準備中':'また来てね'));ground.append(shop);
+  const stock=el('div','boothStock',offers.length?offers.length+'種のカード':stall.id==='me'?'出店準備中':'また来てね');
+  if(skin.counter){
+   shop.classList.add('counterBooth');
+   const wrap=el('div','counterWrap'),art=cardImage({img:skin.art,name:''},'counterArt');
+   art.alt='';art.setAttribute('aria-hidden','true');
+   const shopName=m.account(stall.id).name+'のショップ',label=el('div','counterName',shopName);
+   label.style.fontSize='min(12px,'+(100/Math.max(8,Array.from(shopName).length)*.82).toFixed(2)+'cqw)';
+   label.title=shopName;
+   display.className='counterCards';wrap.append(art,display,label);shop.append(person,wrap,stock);
+  }else{table.append(display);shop.append(sign,setBoothSkin(shop,skin),person,table,stock)}
+  ground.append(shop);
  }
  ground.append(player);ground.onclick=e=>{if(e.target.closest?.('button'))return;clearTimeout(walkTimer);walkToken++;const r=ground.getBoundingClientRect();step(Math.max(43,Math.min(57,(e.clientX-r.left)/r.width*100)),Math.max(15,Math.min(94,(e.clientY-r.top)/r.height*100)))};
 }
