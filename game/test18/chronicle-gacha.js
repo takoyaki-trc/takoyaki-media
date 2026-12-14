@@ -1,0 +1,89 @@
+function takominGachaStage(){
+ const sparks=Array.from({length:24},(_,i)=>'<i style="--dx:'+Math.round(Math.cos(i*Math.PI/12)*(i%2?145:92))+'px;--dy:'+Math.round(Math.sin(i*Math.PI/12)*(i%2?137:86))+'px;--delay:'+((i%12)*.09)+'s"></i>').join('');
+ return '<div id="rouletteWindow" class="tgScene" data-rank="N" data-phase="idle"><div class="tgHeading">TAKOMIN GATE ／ 召喚の広場</div><div class="tgGate" aria-hidden="true"><img class="tgGateArt" src="./opening-summon-gate-v349.webp" alt=""><div class="tgAperture"><div class="tgPeekClip"><img class="tgPeek" alt=""></div><div class="tgDoor tgDoorL"></div><div class="tgDoor tgDoorR"></div><div class="tgSeam"></div></div></div><div class="tgParticles" aria-hidden="true">'+sparks+'</div><div class="tgBeam" aria-hidden="true"></div><img class="tgArrival" alt="" hidden><div id="tgStatus" class="tgStatus" aria-live="polite">ゲートの向こうから<br>どんなタコ民が来るかな？</div></div>';
+}
+function takominGachaChime(rank,phase){
+ try{const a=trainingResultAudio;if(!a||a.state!=='running')return;const high=['LR','UR','SCR'].includes(rank);
+ const notes=phase==='charge'?[330,392]:phase==='omen'?[440,587]:phase==='ascend'?[523,659,880]:phase==='open'?[392,523,659]:phase==='peek'?[659,784]:rank==='SCR'?[392,523,659,784,1047,1319]:high?[523,659,784,1047]:[523,659,784];
+ notes.forEach((f,i)=>{const t=a.currentTime+i*.095,o=a.createOscillator(),g=a.createGain();o.type=phase==='charge'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.043,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.23)});
+ }catch(e){}
+}
+function takominGachaNew(ch){
+ const key='test18_gacha_seen:'+ch.id;
+ try{const seen=localStorage.getItem(key)==='1'||(isSCR(ch.id)&&scrDiscovered(ch.id))||Object.values(jetBookRead()).some(x=>x?.characterId===ch.id);localStorage.setItem(key,'1');return !seen;}catch(e){return false;}
+}
+function playTakominGacha(cost){
+ const stage=$('rouletteWindow'),owner=state,go=$('gachaGo'),price=$('gachaPrice');
+ if(!stage||go.disabled||state.setup!=='character')return;
+ go.disabled=true;price.disabled=true;
+ const rank=chooseCharacterRank(),pool=CHARACTERS.filter(x=>x.rarity===rank),picked=pool[Math.floor(Math.random()*pool.length)]||CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)];
+ const isNew=takominGachaNew(picked);
+ state.octo-=cost;state.characterId=picked.id;state.characterName=picked.name;unlockSCR(picked.id);state.rarity=picked.rarity;state.growth=picked.growth;state.personality=picked.personality;state.characterCost=cost;state.setup='room';state.stats=initialStats(picked.id);state.specialSkillLevel=1;state.jetBossOrder=[];state.jetAllies=[];state.gachaPracticeResult=true;state.gachaNewArrival=isNew;
+ save();render();prepareTrainingResultAudio();
+ const peek=stage.querySelector('.tgPeek'),arrival=stage.querySelector('.tgArrival'),status=$('tgStatus');
+ peek.src=picked.url;arrival.src=picked.url;
+ const skip=document.createElement('button');skip.type='button';skip.className='option tgSkip';skip.textContent='演出をスキップ ▶';go.after(skip);go.textContent='召喚中…';
+ let done=false,timers=[];const valid=()=>!done&&state===owner&&state.characterId===picked.id&&stage.isConnected;
+ function finish(){if(done)return;done=true;timers.forEach(clearTimeout);if(state===owner&&state.characterId===picked.id&&state.gachaPracticeResult&&stage.isConnected)showGachaPracticeResult();}
+ skip.onclick=finish;
+ const high=['UR','LR','SCR'].includes(picked.rarity),fake=high&&Math.random()<.38;
+ function phase(name,shown,message,sound){if(!valid())return;stage.dataset.phase=name;stage.dataset.rank=shown;status.textContent=message;if(sound)takominGachaChime(shown,sound);}
+ function later(ms,fn){timers.push(setTimeout(()=>{if(valid())fn()},ms))}
+ phase('charge','N','コン、コン…… 扉の向こうに気配が！','charge');
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){later(500,finish);return;}
+ later(850,()=>phase('omen',fake?'N':high?'R':picked.rarity,fake?'いつも通りの光……？':high?'いつもと違う気配がする……！':'扉の隙間から光が……！','omen'));
+ let openAt=1900;
+ if(high){later(1700,()=>phase('ascend',picked.rarity==='SCR'?'LR':picked.rarity,fake?'……！？ 光が変わった！！':'ゲートの力が高まっていく！！','ascend'));openAt=3000;}
+ if(picked.rarity==='SCR'){later(2650,()=>phase('hush','SCR','…………。'));later(3650,()=>phase('ascend','SCR','未知の反応！！ 扉が……！','ascend'));openAt=4700;}
+ later(openAt,()=>phase('open',picked.rarity,'ギギギ…… 扉が開いていく！','open'));
+ later(openAt+1100,()=>phase('peek',picked.rarity,'……ひょこっ！','peek'));
+ later(openAt+2450,()=>phase('inside',picked.rarity,'こっちに来るみたい……！'));
+ later(openAt+3200,()=>{arrival.hidden=false;phase('emerge',picked.rarity,'タコ民が飛び出してきた！！','reveal')});
+ later(openAt+4350,()=>phase('land',picked.rarity,picked.rarity==='SCR'?'SECRET!!':picked.name+' がやってきた！'));
+ later(openAt+5100,finish);
+}
+function roulette(kind){
+ if(kind==='character'&&state.setup!=='character')return;
+ if(kind==='room'&&state.setup!=='room')return;
+ if(kind==='character' && state.setup==='character' && startFundsGate())return;
+ const isChar=kind==='character',prices=isChar?[1000]:ROOM_PRICES;
+ const title=isChar?'STEP 1　タコ民ガチャ':'STEP 2　お部屋ガチャ';
+ const opts=prices.map((n,i)=>'<option value="'+i+'">'+n.toLocaleString()+' OCTO</option>').join('');
+ const pic=isChar?portrait():ROOMS[0].url;
+ open('🎰 '+title,'<p class="notice">所持 '+state.octo.toLocaleString()+' OCTO（ゲームの街と共通）</p><label>ガチャ料金</label><select id="gachaPrice" class="gachaSelect">'+opts+'</select>'+(isChar?takominGachaStage():'<div class="rouletteWindow" id="rouletteWindow"><img src="'+pic+'" alt="ルーレット"><strong>🎰 ガチャを回そう！</strong></div>')+'<button class="option gachaGo" id="gachaGo">'+(isChar?'ゲートを開く！':'🎰 ルーレットを回す！')+'</button><p class="radarNote">'+(isChar?'全21種（通常18種＋シークレット3種）・初期能力合計200。<br>'+CHARACTER_ODDS_TEXT+'<br>同じレア度の中では均等確率。育成・覚醒の基本条件は全員共通。':'高額ほど高レアが出やすくなります。')+'</p>');
+ $('closePanel').style.display='none';
+ $('gachaGo').onclick=()=>{
+ const idx=Number($('gachaPrice').value),cost=prices[idx];
+ if(isChar && state.octo-cost<ROOM_PRICES[0]){alert('お部屋ガチャ用に最低500 OCTOを残してください。');return}
+ if(state.octo<cost){alert('OCTOが足りません');return}
+ if(isChar){playTakominGacha(cost);return;}
+ $('gachaGo').disabled=true;$('gachaPrice').disabled=true;
+ const pool=isChar?CHARACTERS:ROOMS;
+ const spinPool=isChar?pool.filter(x=>x.rarity!=='SCR'):pool;
+ const stage=$('rouletteWindow');stage.classList.add('spinning');
+ let tick=0;
+ const interval=setInterval(()=>{const obj=spinPool[tick++%spinPool.length];stage.querySelector('img').src=isChar?obj.url:obj.url;stage.querySelector('strong').textContent=obj.name},90);
+ setTimeout(()=>{
+ clearInterval(interval);stage.classList.remove('spinning');
+ const rank=isChar?chooseCharacterRank():chooseRank(idx);
+ const candidates=pool.filter(x=>x.rarity===rank);
+ const picked=candidates[Math.floor(Math.random()*candidates.length)]||pool[Math.floor(Math.random()*pool.length)];
+ state.octo-=cost;
+ stage.querySelector('img').src=picked.url;stage.querySelector('strong').textContent=picked.name+'　【'+picked.rarity+'】';if(isChar)stage.querySelector('strong').dataset.characterRarity=picked.rarity;
+ if(isChar){
+  state.characterId=picked.id;state.characterName=picked.name;unlockSCR(picked.id);state.rarity=picked.rarity;state.growth=picked.growth;state.personality=picked.personality;state.characterCost=cost;state.setup='room';
+  state.stats=initialStats(picked.id);state.specialSkillLevel=1;state.jetBossOrder=[];state.jetAllies=[];
+  state.gachaPracticeResult=true;
+ }else{state.roomId=picked.id;state.roomCost=cost;state.setup='ready';roomBookRecord(state,true)}
+ save();render();
+ if(isChar){if(picked.rarity==='SCR'){stage.classList.add('scrReveal');stage.querySelector('strong').textContent='SECRET!!';setTimeout(showGachaPracticeResult,1250);}else showGachaPracticeResult();return;}
+ const desc=isChar?'成長：'+GROWTH_NAMES[picked.growth]+'／性格：'+PERSONALITIES[picked.personality].name:'育成効果 ×'+roomGrowth(picked,state.characterId).toFixed(2)+(picked.characterId===state.characterId?' ／ PERFECT MATCH!!':'');
+ const next=isChar?'🏠 次はお部屋ガチャへ':'🎮 72週間の育成を始める！';
+ const btn=document.createElement('button');btn.className='option gachaGo';btn.textContent=next;
+ btn.onclick=()=>{close();if(isChar)roulette('room');else{render();msg('育成スタート！');sponsorInit();sponsorOffer()}};
+ $('gachaGo').replaceWith(btn);
+ const d=document.createElement('p');d.className='notice';d.textContent=desc;stage.after(d);
+ },1700);
+ };
+}
+function drawCharacter(){if(state.setup==='character')roulette('character');else if(state.setup==='room'){if(state.gachaPracticeResult)showGachaPracticeResult();else roulette('room');}}

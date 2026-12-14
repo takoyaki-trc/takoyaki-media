@@ -1,0 +1,78 @@
+/* original style: v333RoomTalk */
+
+.app #room #speech{display:none!important}
+#room .character[role="button"]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#room .character:focus-visible{outline:2px dashed #b88443;outline-offset:3px}
+#room .roomPeekMark{position:absolute;top:24%;left:63%;z-index:5;color:#fff7d6;text-shadow:2px 2px #755237,-1px -1px #755237;font-size:27px;font-weight:1000;pointer-events:none;display:none}
+#room[data-peek="notice"] .roomPeekMark{display:block;animation:roomPeekNotice .42s ease both}
+.app #room.room[data-peek="notice"] .character{animation-play-state:paused!important}
+#room .roomPeek{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;display:none}
+#room[data-peek="approach"] .roomPeek,#room[data-peek="close"] .roomPeek,#room[data-peek="return"] .roomPeek{display:block}
+#room[data-peek="approach"] .character,#room[data-peek="close"] .character,#room[data-peek="return"] .character,#room[data-peek] .idleMark,#room[data-talk] .idleMark{visibility:hidden!important}
+#room .roomPeekPortrait{position:absolute;max-width:none!important;max-height:none!important;object-fit:contain;image-rendering:pixelated;transform-origin:0 0;filter:drop-shadow(4px 8px 2px #4e3a3480);will-change:transform}
+#room[data-peek="approach"] .roomPeekPortrait{animation:var(--peek-in,roomPeekIn) var(--peek-duration,1.4s) cubic-bezier(.25,.1,.25,1) both}
+#room[data-peek="close"] .roomPeekPortrait{animation:none}
+#room[data-peek-kind="edgeL"] .roomPeekLine,#room[data-peek-kind="cornerL"] .roomPeekLine{left:auto;right:8px}
+#room[data-peek-kind="edgeL"] .roomPeekLine::after,#room[data-peek-kind="cornerL"] .roomPeekLine::after{right:auto;left:-7px;border:0;border-left:2px solid #80634c;border-bottom:2px solid #80634c}
+#room[data-peek-kind="hideL"] .roomPeekLine,#room[data-peek-kind="hideR"] .roomPeekLine{display:none}
+#room[data-peek-kind="bottom"] .roomPeekLine{top:50%;max-width:40%}
+#room[data-peek-kind="wander"] .roomPeekLine,#room[data-peek-kind="tilt"] .roomPeekLine{max-width:40%}
+#room[data-peek="close"] .roomPeekPortrait{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale)) rotate(var(--peek-angle,0deg))}
+#room[data-peek="return"] .roomPeekPortrait{animation:var(--peek-out,roomPeekOut) var(--peek-back,1.4s) cubic-bezier(.4,0,.25,1) both}
+#room .roomTalk,#room .roomPeekLine{position:absolute;z-index:5;padding:8px 10px;background:#fffdf4;border:2px solid #80634c;border-radius:11px;color:#382a20;font-size:clamp(12px,3.4vw,16px);font-weight:800;line-height:1.45;box-shadow:0 2px 3px #392b2233;overflow-wrap:anywhere;pointer-events:none;box-sizing:border-box}
+#room .roomTalk[hidden],#room .roomPeekLine[hidden]{display:none!important}
+#room .roomTalk::after,#room .roomPeekLine::after{content:"";position:absolute;top:50%;right:-7px;width:10px;height:10px;transform:translateY(-50%) rotate(45deg);background:inherit;border-top:2px solid #80634c;border-right:2px solid #80634c}
+#room .roomTalk[data-side="right"]::after{right:auto;left:-7px;border:0;border-left:2px solid #80634c;border-bottom:2px solid #80634c}
+#room .roomPeekLine{left:8px;top:40%;max-width:44%;animation:roomTalkPop .2s ease both}
+#room .roomTalk[data-mood="warn"]{background:#fff1d3;border-color:#9d7440}
+#room .roomTalk[data-mood="upset"]{background:#fff0e9;border-color:#a66e59}
+#room .roomTalk[data-mood="quiet"]{background:#f0edf8;border-color:#8b779d}
+#room .roomTalk[data-mood="warn"]::after,#room .roomTalk[data-mood="upset"]::after,#room .roomTalk[data-mood="quiet"]::after{border-color:inherit}
+#room[data-talk="warn"] .character{animation:roomTalkNudge .35s ease both!important}
+#room[data-talk="upset"] .character{animation:roomTalkShake .4s steps(6,end) both!important}
+#room[data-talk="quiet"] .character{animation:roomTalkAway .5s ease both!important}
+@keyframes roomPeekNotice{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes roomPeekIn{from{transform:translate(0,0) scale(1)}to{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale)) rotate(var(--peek-angle,0deg))}}
+@keyframes roomPeekOut{from{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale)) rotate(var(--peek-angle,0deg))}to{transform:translate(0,0) scale(1)}}
+@keyframes roomPeekEdgeIn{0%{transform:translate(0,0)}48%,67%{transform:translate(var(--peek-away),0)}100%{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale)) rotate(var(--peek-angle,0deg))}}
+@keyframes roomPeekEdgeOut{0%{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale)) rotate(var(--peek-angle,0deg))}38%{transform:translate(var(--peek-away),0)}100%{transform:translate(0,0)}}
+@keyframes roomPeekBottomIn{0%{transform:translate(0,0)}50%,65%{transform:translate(0,var(--peek-away-y))}100%{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale))}}
+@keyframes roomPeekWanderIn{0%{transform:translate(0,0)}25%{transform:translate(calc(var(--peek-x)*.24),-7px)}50%{transform:translate(calc(var(--peek-x)*.5),0)}75%{transform:translate(calc(var(--peek-x)*.76),-7px)}100%{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale))}}
+@keyframes roomPeekWanderOut{0%{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale))}25%{transform:translate(calc(var(--peek-x)*.75),-7px)}50%{transform:translate(calc(var(--peek-x)*.5),0)}75%{transform:translate(calc(var(--peek-x)*.25),-7px)}100%{transform:translate(0,0)}}
+@keyframes roomTalkPop{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@keyframes roomTalkNudge{50%{transform:translateY(-5px)}}
+@keyframes roomTalkShake{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+@keyframes roomTalkAway{50%{transform:translateX(5px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){#room .roomPeekMark,#room .roomTalk,#room .roomPeekLine,#room[data-talk] .character{animation:none!important}#room[data-peek="approach"] .roomPeekPortrait,#room[data-peek="return"] .roomPeekPortrait{animation:none!important}#room[data-peek="approach"] .roomPeekPortrait{transform:translate(var(--peek-x),var(--peek-y)) scale(var(--peek-scale)) rotate(var(--peek-angle,0deg))}}
+
+
+/* original style: v334RoomSize */
+
+/* Relative to TEST 4: regular +7%, secret -15%, all feet 3% lower. */
+#room[data-room-size="large"] .character{scale:1.2305;transform-origin:center bottom}
+#room[data-room-size="secret"] .character{scale:.9775;transform-origin:center bottom}
+#room[data-char-id="SCR-071"] .character{scale:1.026375}
+#room[data-char-id="SCR-070"] .character{scale:1.07525}
+#room[data-char-id="SCR-072"] .character{scale:.928625}
+#room[data-char-id="TN-063"] .character{scale:1.3178655}
+#room[data-char-id="TN-058"] .character{scale:1.316635}
+#room[data-char-id="TN-057"] .character{scale:1.25326425}
+#room[data-char-id="TN-068"] .character{scale:1.292025}
+#room[data-char-id="TN-065"] .character{scale:1.292025}
+#room[data-char-id="TN-061"] .character{scale:1.292025}
+#room[data-room-size="navi"] .character{scale:.9095;transform-origin:center bottom}
+#room[data-room-size="tōha"] .character{scale:1.10745;transform-origin:center bottom}
+#room.room.hasRoom .character{bottom:2%}
+#room.room.hasRoom[data-char-id="TN-054"] .character{bottom:calc(2% - 24px)}
+#room.room:not(.hasRoom) .character{bottom:7%}
+#room:not(.awakening) .character,#room .roomPeekPortrait{filter:drop-shadow(1px 1px 1px #36251b38)}
+#room .roomGroundShadow{position:absolute;z-index:1;pointer-events:none;height:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(35,23,19,.38) 0%,rgba(35,23,19,.19) 50%,rgba(35,23,19,0) 76%);transform:translate(-50%,-50%)}
+#room.training .roomGroundShadow,#room.event .roomGroundShadow,#room.awakening .roomGroundShadow,#room .roomGroundShadow[hidden],#room[data-peek="approach"] .roomGroundShadow,#room[data-peek="close"] .roomGroundShadow,#room[data-peek="return"] .roomGroundShadow{display:none!important}
+#room .roomPeekPortrait{scale:1!important}
+#room .roomTalk,#room .roomPeekLine{max-width:none!important;font-size:clamp(12px,3.4vw,15px);padding:7px 9px}
+#room .roomTalk[data-side="left"]::after,#room .roomPeekLine[data-side="left"]::after{left:auto;right:-7px;top:50%;bottom:auto;border:0;border-top:2px solid;border-right:2px solid;border-color:inherit;transform:translateY(-50%) rotate(45deg)}
+#room .roomTalk[data-side="right"]::after,#room .roomPeekLine[data-side="right"]::after{right:auto;left:-7px;top:50%;bottom:auto;border:0;border-left:2px solid;border-bottom:2px solid;border-color:inherit;transform:translateY(-50%) rotate(45deg)}
+#room .roomTalk[data-side="below"]::after,#room .roomPeekLine[data-side="below"]::after{left:var(--tail-x,50%);right:auto;top:-7px;bottom:auto;border:0;border-left:2px solid;border-top:2px solid;border-color:inherit;transform:translateX(-50%) rotate(45deg)}
+#room .roomTalk[data-side="above"]::after,#room .roomPeekLine[data-side="above"]::after{left:var(--tail-x,50%);right:auto;bottom:-7px;top:auto;border:0;border-bottom:2px solid;border-right:2px solid;border-color:inherit;transform:translateX(-50%) rotate(45deg)}
+#room .roomPeekLine[data-side]{animation:roomTalkPop .2s ease both}
+.roomOverflowTalk{margin:0 12px 6px;padding:8px 10px;border:1px solid #80634c;border-radius:9px;background:#fffdf4;font-size:13px;font-weight:800;text-align:center}.roomOverflowTalk[hidden]{display:none}
