@@ -27,7 +27,24 @@ function playTakominGacha(cost){
  function finish(){if(done)return;done=true;timers.forEach(clearTimeout);if(state===owner&&state.characterId===picked.id&&state.gachaPracticeResult&&stage.isConnected)showGachaPracticeResult();}
  skip.onclick=finish;
  const high=['UR','LR','SCR'].includes(picked.rarity),fake=high&&Math.random()<.38;
- function phase(name,shown,message,sound){if(!valid())return;stage.dataset.phase=name;stage.dataset.rank=shown;status.textContent=message;if(sound)takominGachaChime(shown,sound);}
+ let statusTimer;
+ function phase(name,shown,message,sound){if(!valid())return;stage.dataset.phase=name;stage.dataset.rank=shown;
+  clearTimeout(statusTimer);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){status.textContent=message;}
+  else{status.classList.add('tgStatusChanging');statusTimer=setTimeout(()=>{if(valid()){status.textContent=message;status.classList.remove('tgStatusChanging')}},130);timers.push(statusTimer)}
+  if(sound)takominGachaChime(shown,sound);
+ }
+ function emergeFromGate(){
+  arrival.hidden=false;
+  const a=peek.getBoundingClientRect(),b=arrival.getBoundingClientRect(),w=peek.naturalWidth||1,h=peek.naturalHeight||1;
+  const ps=Math.min(a.width/w,a.height/h),as=Math.min(b.width/w,b.height/h);
+  if(ps>0&&as>0){
+   arrival.style.setProperty('--tg-from-x',(a.left+a.width/2-b.left-b.width/2)+'px');
+   arrival.style.setProperty('--tg-from-y',(a.top+h*ps/2-b.top-b.height/2)+'px');
+   arrival.style.setProperty('--tg-from-scale',String(ps/as));
+  }
+  phase('emerge',picked.rarity,'タコ民が飛び出してきた！！','reveal');
+ }
  function later(ms,fn){timers.push(setTimeout(()=>{if(valid())fn()},ms))}
  phase('charge','N','コン、コン…… 扉の向こうに気配が！','charge');
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){later(500,finish);return;}
@@ -38,9 +55,10 @@ function playTakominGacha(cost){
  later(openAt,()=>phase('open',picked.rarity,'ギギギ…… 扉が開いていく！','open'));
  later(openAt+1100,()=>phase('peek',picked.rarity,'……ひょこっ！','peek'));
  later(openAt+2450,()=>phase('inside',picked.rarity,'こっちに来るみたい……！'));
- later(openAt+3200,()=>{arrival.hidden=false;phase('emerge',picked.rarity,'タコ民が飛び出してきた！！','reveal')});
+ later(openAt+3200,emergeFromGate);
  later(openAt+4350,()=>phase('land',picked.rarity,picked.rarity==='SCR'?'SECRET!!':picked.name+' がやってきた！'));
- later(openAt+5100,finish);
+ later(openAt+4960,()=>stage.classList.add('tgLeaving'));
+ later(openAt+5240,finish);
 }
 
 function playRoomRoulette(stage,picked,onFinish){

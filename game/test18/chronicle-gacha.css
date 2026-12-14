@@ -39,11 +39,30 @@
 @keyframes tgKnock{0%,100%{transform:translate(-50%,-50%)}18%{transform:translate(-52%,-50%) rotate(-1deg)}35%{transform:translate(-48%,-50%) rotate(1deg)}65%{transform:translate(-50%,-50%)}}@keyframes tgSeam{0%,100%{opacity:.25}55%{opacity:.95}}@keyframes tgGlow{0%{opacity:.72}100%{opacity:0}}@keyframes tgPeek{0%{transform:translateX(108%)}70%{transform:translateX(39%)}100%{transform:translateX(45%)}}@keyframes tgEmerge{0%{opacity:.85;transform:translate(-50%,-45%) scale(.28)}45%{opacity:1;transform:translate(-50%,-62%) scale(.63)}80%{opacity:1;transform:translate(-50%,-48%) scale(1.06)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}@keyframes tgSettle{0%,100%{transform:translate(-50%,-50%)}45%{transform:translate(-50%,-53%)}}@keyframes tgStar{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 @media(prefers-reduced-motion:reduce){.tgScene *{animation:none!important;transition:none!important}.tgScene:is([data-phase=emerge],[data-phase=land]) .tgArrival{opacity:1}}
 
-/* v3.53: a full-body sprite slides behind the right gate jamb; the aperture clips it horizontally. */
-.tgPeekClip{inset:7% 0 2%;overflow:visible;transform:translateX(100%)}
-.tgScene[data-phase=inside] .tgPeekClip{animation:none;transition:transform .6s ease-out}
-.tgScene[data-phase=peek] .tgPeekClip{animation:tgPeek .85s cubic-bezier(.2,.8,.25,1) both}
-.tgScene:is([data-phase=emerge],[data-phase=land]) .tgPeekClip{opacity:0}
+/* v3.54: lean out from the right jamb, straighten, then move forward without a cut. */
+.tgPeekClip{inset:7% 0 2%;overflow:visible;transform-origin:85% 85%;transform:translateX(110%) rotate(-20deg);transition:transform .70s cubic-bezier(.2,.8,.25,1),opacity .18s ease}
+.tgScene[data-phase=peek] .tgPeekClip{opacity:1;animation:none;transform:translateX(48%) rotate(-20deg)}
+.tgScene[data-phase=inside] .tgPeekClip{opacity:1;animation:none;transform:translateX(0) rotate(0deg);transition:transform .68s cubic-bezier(.3,.05,.25,1),opacity .18s ease}
+.tgScene:is([data-phase=emerge],[data-phase=land]) .tgPeekClip{opacity:0;transform:translateX(0) rotate(0deg)}
+.tgScene{transition:opacity .28s ease,box-shadow .45s ease}
+.tgScene.tgLeaving{opacity:0}
+.tgScene:before{transition:opacity .45s ease}
+.tgScene:after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse,#55356e,#18112e 70%);opacity:0;transition:opacity .55s ease}
+.tgScene[data-rank=SCR]{background:radial-gradient(ellipse at 50% 54%,#342951,#12152e 64%,#090c1d)!important}
+.tgScene[data-rank=SCR]:after{opacity:1}
+.tgGate{transition:opacity .55s ease,filter .45s ease}
+.tgScene[data-phase=charge] .tgGate,.tgScene[data-phase=omen] .tgGate,.tgScene[data-phase=ascend] .tgGate{animation-timing-function:ease-in-out}
+.tgAperture{transition:box-shadow .4s ease}
+.tgSeam{transition:opacity .35s ease}
+.tgParticles{transition:opacity .45s ease}
+.tgParticles i{transition:background-color .4s ease,box-shadow .4s ease}
+.tgStatus{transition:opacity .13s ease}
+.tgStatus.tgStatusChanging{opacity:0}
+.tgScene[data-phase=emerge] .tgArrival{animation:tgEmergeContinuous 1.05s cubic-bezier(.3,.08,.2,1) both}
+@keyframes tgEmergeContinuous{0%{opacity:0;transform:translate(-50%,-50%) translate(var(--tg-from-x,0px),var(--tg-from-y,24px)) scale(var(--tg-from-scale,.28))}16%{opacity:1}82%{opacity:1;transform:translate(-50%,-50%) scale(1.025)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.tgResult{animation:tgResultFade .35s ease-out both}
+@keyframes tgResultFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.tgScene,.tgResult{animation:none!important;transition:none!important}.tgScene.tgLeaving{opacity:1}}
 /* Room roulette: visual-only track, deterministic final card. */
 .rgScene{position:relative;isolation:isolate;box-sizing:border-box;overflow:hidden;margin:10px 0;padding:12px 0 9px;min-height:300px;background:linear-gradient(#20294a,#303e59 59%,#775536 60%,#392e37);border:3px solid #ad8b51;border-radius:4px;box-shadow:inset 0 0 0 3px #302b42;color:#fff1cf;text-align:center}
 .rgHeading{font-size:11px;letter-spacing:.15em;color:#f0d193;font-weight:800;margin-bottom:8px}
