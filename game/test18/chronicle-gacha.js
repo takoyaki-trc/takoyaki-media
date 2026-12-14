@@ -81,7 +81,7 @@ function playRoomRoulette(stage,picked,onFinish){
  const ch=CHARACTERS.find(c=>c.id===owner.characterId);
  let ride='';try{ride=jetBookAssets()[ch?.name]?.ride||''}catch(e){}
  if(ride){sprite.src=ride;sprite.onerror=()=>{sprite.onerror=null;sprite.src=portrait();runner.classList.remove('rgJet')};runner.classList.add('rgJet')}else sprite.src=portrait();
- const flame=document.createElement('span');flame.className='rgJetFlame';runner.append(flame,sprite);road.append(runner);
+ runner.append(sprite);road.append(runner);
  for(let n=0;n<5;n++){const dust=document.createElement('i');dust.className='rgDust';dust.style.setProperty('--d',n);road.append(dust)}
  const status=document.createElement('div');status.className='rgStatus';status.setAttribute('aria-live','polite');status.textContent='どんなお部屋があるかな？';
  stage.append(heading,viewport,road,status);

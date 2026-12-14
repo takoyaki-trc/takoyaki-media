@@ -2029,9 +2029,30 @@ function chronicleNewCareer(){
  state=attachSharedOcto(fresh());state.chronicleStarted=true;
  chronicleCloseMovie();save();chronicleLaunch();
 }
+let chronicleMovieTransition=false;
+function chronicleTransitionToCareer(){
+ if(!chronicleStarting||chronicleMovieTransition)return;
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){chronicleNewCareer();return;}
+ chronicleMovieTransition=true;
+ const opening=$('chronicleOpening'),cover=document.createElement('div');
+ cover.className='chronicleSceneCurtain';cover.setAttribute('aria-hidden','true');
+ document.body.append(cover);opening.inert=true;
+ // Paint the old scene underneath the curtain until it is fully opaque.
+ void cover.offsetWidth;cover.classList.add('covered');
+ setTimeout(()=>{
+  try{chronicleNewCareer();}
+  finally{
+   // The next panel is created synchronously. Let its layout paint while covered.
+   setTimeout(()=>{
+    cover.classList.remove('covered');
+    setTimeout(()=>{cover.remove();opening.inert=false;chronicleMovieTransition=false;},720);
+   },140);
+  }
+ },650);
+}
 function chronicleStartOpening(){
- if(chronicleStarting)return;
- chronicleStarting=true;$('chronicleOpening').hidden=false;$('chronicleMovie').src='./opening.html?embed=1&v=355';
+ if(chronicleStarting||chronicleMovieTransition)return;
+ chronicleStarting=true;$('chronicleOpening').hidden=false;$('chronicleMovie').src='./opening.html?embed=1&v=356';
 }
 function chroniclePlayOpening(){
  if(chronicleStarting)return;const old=chronicleContinueData(),dialog=$('chronicleNewDialog');
@@ -2056,8 +2077,8 @@ function chronicleInit(){
  $('chronicleNewDialog').addEventListener('close',()=>{if(!chronicleStarting&&window.__chronicleTitleActive)$('chronicleNew').focus();});
  $('chronicleContinue').onclick=chronicleContinue;$('chronicleTransfer').onclick=chronicleTransferScreen;
  $('chronicleJet').onclick=()=>rosterScreen();$('chronicleRooms').onclick=roomBookScreen;$('chronicleRank').onclick=()=>{if(typeof jrRankHub==='function')jrRankHub();else showJETRanking();};
- $('chronicleCancelMovie').onclick=chronicleCloseMovie;$('chronicleSkipMovie').onclick=chronicleNewCareer;
- window.addEventListener('message',e=>{if(chronicleStarting&&e.origin===location.origin&&e.source===$('chronicleMovie').contentWindow&&e.data?.type==='chronicle-opening-finished')chronicleNewCareer();});
+ $('chronicleCancelMovie').onclick=chronicleCloseMovie;$('chronicleSkipMovie').onclick=chronicleTransitionToCareer;
+ window.addEventListener('message',e=>{if(chronicleStarting&&e.origin===location.origin&&e.source===$('chronicleMovie').contentWindow&&e.data?.type==='chronicle-opening-finished')chronicleTransitionToCareer();});
  $('reset').onclick=()=>{if(state.eventPending||window.__jetPending||window.__gachaPractice)return;save();close();chronicleShowTitle();};
  chronicleShowTitle();
 }
