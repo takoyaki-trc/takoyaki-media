@@ -41,9 +41,9 @@
 
 /* v3.54: lean out from the right jamb, straighten, then move forward without a cut. */
 .tgPeekClip{inset:7% 0 2%;overflow:visible;transform-origin:85% 85%;transform:translateX(110%) rotate(-20deg);transition:transform .70s cubic-bezier(.2,.8,.25,1),opacity .18s ease}
-.tgScene[data-phase=peek] .tgPeekClip{opacity:1;animation:none;transform:translateX(48%) rotate(-20deg)}
-.tgScene[data-phase=inside] .tgPeekClip{opacity:1;animation:none;transform:translateX(0) rotate(0deg);transition:transform .68s cubic-bezier(.3,.05,.25,1),opacity .18s ease}
-.tgScene:is([data-phase=emerge],[data-phase=land]) .tgPeekClip{opacity:0;transform:translateX(0) rotate(0deg)}
+.tgScene[data-phase=peek] .tgPeekClip{opacity:1;animation:none;transform:translateX(72%) rotate(-20deg)}
+.tgScene[data-phase=inside] .tgPeekClip{opacity:1;animation:none;transform:translateX(0) rotate(0deg);transition:transform .95s cubic-bezier(.25,.15,.25,1),opacity .18s ease}
+.tgScene:is([data-phase=emerge],[data-phase=land]) .tgPeekClip{opacity:0;transition:none;transform:translateX(0) rotate(0deg)}
 .tgScene{transition:opacity .28s ease,box-shadow .45s ease}
 .tgScene.tgLeaving{opacity:0}
 .tgScene:before{transition:opacity .45s ease}
@@ -58,8 +58,8 @@
 .tgParticles i{transition:background-color .4s ease,box-shadow .4s ease}
 .tgStatus{transition:opacity .13s ease}
 .tgStatus.tgStatusChanging{opacity:0}
-.tgScene[data-phase=emerge] .tgArrival{animation:tgEmergeContinuous 1.05s cubic-bezier(.3,.08,.2,1) both}
-@keyframes tgEmergeContinuous{0%{opacity:0;transform:translate(-50%,-50%) translate(var(--tg-from-x,0px),var(--tg-from-y,24px)) scale(var(--tg-from-scale,.28))}16%{opacity:1}82%{opacity:1;transform:translate(-50%,-50%) scale(1.025)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.tgScene:is([data-phase=emerge],[data-phase=land]) .tgArrival{animation:tgEmergeContinuous 1.18s cubic-bezier(.25,.15,.25,1) both}
+@keyframes tgEmergeContinuous{0%{opacity:1;transform:translate(-50%,-50%) translate(var(--tg-from-x,0px),var(--tg-from-y,24px)) scale(var(--tg-from-scale,.28))}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .tgResult{animation:tgResultFade .35s ease-out both}
 @keyframes tgResultFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.tgScene,.tgResult{animation:none!important;transition:none!important}.tgScene.tgLeaving{opacity:1}}
@@ -91,3 +91,28 @@
 @keyframes rgHit{0%{filter:brightness(1.6)}100%{filter:brightness(1)}}
 @keyframes rgStop{0%{transform:rotate(-12deg)}45%{transform:translateY(-5px) rotate(5deg)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.rgScene *{animation:none!important}}
+
+/* v3.55: stable stage geometry and jet flight rather than stepped walking. */
+.tgStatus{height:64px;min-height:64px;flex-shrink:0}
+.tgScene[data-phase=land] .tgArrival{opacity:1}
+.tgResult{animation:tgResultFade .25s ease-out both}
+@keyframes tgResultFade{from{opacity:.85}to{opacity:1}}
+.rgRunner{bottom:8px;animation:rgTravel 5.4s ease-out both}
+.rgRunner.rgJet img{position:relative;z-index:1;transform:translateY(-5px);animation:rgJetIdle 1.5s ease-in-out infinite}
+.rgScene[data-phase=dash] .rgRunner.rgJet img{animation:rgJetFly .65s ease-in-out infinite}
+.rgScene[data-phase=brake] .rgRunner.rgJet img{animation:rgJetSlow .85s ease-in-out infinite}
+.rgScene:is([data-phase=hold],[data-phase=stop]) .rgRunner.rgJet img{animation:rgJetIdle 1.5s ease-in-out infinite}
+.rgScene[data-phase=slip] .rgRunner.rgJet img{animation:rgJetFly .65s ease-in-out infinite}
+.rgJetFlame{display:none;position:absolute;left:-15%;top:56%;width:45%;height:18%;z-index:0;background:#ffb63b;clip-path:polygon(0 50%,24% 22%,24% 36%,46% 0,46% 24%,100% 24%,100% 76%,46% 76%,46% 100%,24% 64%,24% 78%);filter:drop-shadow(0 0 3px #ff6b26);transform-origin:right center}
+.rgJet .rgJetFlame{display:block;animation:rgJetFlame .22s steps(3,end) infinite}
+.rgScene:is([data-phase=run],[data-phase=hold],[data-phase=stop]) .rgJetFlame{opacity:.3;width:30%}
+.rgScene[data-phase=brake] .rgJetFlame{opacity:.65}
+.rgScene[data-phase=hold] .rgFirst{border-color:#ffe08a;box-shadow:inset 0 0 0 2px #ffe08a}
+.rgScene[data-phase=slip] .rgPointer{color:#fff;filter:drop-shadow(0 0 5px #ffbd48)}
+.rgScene[data-phase=slip] .rgDust{animation:rgDust .48s steps(4,end) infinite;animation-delay:calc(var(--d)*.09s)}
+.rgScene[data-phase=slip] .rgRoad{border-bottom-color:#ffe08a}
+.rgScene[data-phase=stop] .rgTarget{border-color:#ffe08a;box-shadow:0 0 12px #ffcf68,inset 0 0 0 2px #ffe08a}
+@keyframes rgJetIdle{0%,100%{transform:translateY(-3px)}50%{transform:translateY(-7px)}}
+@keyframes rgJetFly{0%,100%{transform:translateY(-6px) rotate(2deg)}50%{transform:translateY(-11px) rotate(0deg)}}
+@keyframes rgJetSlow{0%,100%{transform:translateY(-5px) rotate(-3deg)}50%{transform:translateY(-8px) rotate(-1deg)}}
+@keyframes rgJetFlame{0%,100%{transform:scaleX(.7)}50%{transform:scaleX(1.15)}}

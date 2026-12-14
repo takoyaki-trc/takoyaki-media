@@ -55,10 +55,9 @@ function playTakominGacha(cost){
  later(openAt,()=>phase('open',picked.rarity,'ギギギ…… 扉が開いていく！','open'));
  later(openAt+1100,()=>phase('peek',picked.rarity,'……ひょこっ！','peek'));
  later(openAt+2450,()=>phase('inside',picked.rarity,'こっちに来るみたい……！'));
- later(openAt+3200,emergeFromGate);
- later(openAt+4350,()=>phase('land',picked.rarity,picked.rarity==='SCR'?'SECRET!!':picked.name+' がやってきた！'));
- later(openAt+4960,()=>stage.classList.add('tgLeaving'));
- later(openAt+5240,finish);
+ later(openAt+3500,emergeFromGate);
+ later(openAt+4750,()=>phase('land',picked.rarity,picked.rarity==='SCR'?'SECRET!!':picked.name+' がやってきた！'));
+ later(openAt+5850,finish);
 }
 
 function playRoomRoulette(stage,picked,onFinish){
@@ -78,25 +77,36 @@ function playRoomRoulette(stage,picked,onFinish){
  const track=document.createElement('div');track.className='rgTrack';viewport.append(track);
  const pointer=document.createElement('div');pointer.className='rgPointer';pointer.setAttribute('aria-hidden','true');pointer.textContent='▼';viewport.append(pointer);
  const road=document.createElement('div');road.className='rgRoad';road.setAttribute('aria-hidden','true');
- const runner=document.createElement('div');runner.className='rgRunner';const sprite=document.createElement('img');sprite.src=portrait();sprite.alt='';runner.append(sprite);road.append(runner);
+ const runner=document.createElement('div');runner.className='rgRunner';const sprite=document.createElement('img');sprite.alt='';
+ const ch=CHARACTERS.find(c=>c.id===owner.characterId);
+ let ride='';try{ride=jetBookAssets()[ch?.name]?.ride||''}catch(e){}
+ if(ride){sprite.src=ride;sprite.onerror=()=>{sprite.onerror=null;sprite.src=portrait();runner.classList.remove('rgJet')};runner.classList.add('rgJet')}else sprite.src=portrait();
+ const flame=document.createElement('span');flame.className='rgJetFlame';runner.append(flame,sprite);road.append(runner);
  for(let n=0;n<5;n++){const dust=document.createElement('i');dust.className='rgDust';dust.style.setProperty('--d',n);road.append(dust)}
  const status=document.createElement('div');status.className='rgStatus';status.setAttribute('aria-live','polite');status.textContent='どんなお部屋があるかな？';
  stage.append(heading,viewport,road,status);
- const width=Math.max(1,viewport.clientWidth),cardWidth=Math.max(1,Math.round(width*.44)),gap=10,target=8,step=cardWidth+gap;
+ const width=Math.max(1,viewport.clientWidth),cardWidth=Math.max(1,Math.round(width*.44)),gap=10,firstStop=8,step=cardWidth+gap;
+ const ranks=['N','R','UR','LR'],lower=ROOMS.filter(r=>ranks.indexOf(r.rarity)>=0&&ranks.indexOf(r.rarity)<ranks.indexOf(picked.rarity));
+ const reverse=lower.length>0&&Math.random()<.35;
+ const fakeRoom=reverse?lower[Math.floor(Math.random()*lower.length)]:picked,target=firstStop+(reverse?4:0);
  const chosen=Math.max(0,ROOMS.indexOf(picked));
  for(let n=0;n<target+3;n++){
-  const room=n===target?picked:ROOMS[(chosen+n-target+ROOMS.length*10)%ROOMS.length];
-  const card=document.createElement('div');card.className='rgCard';card.style.width=cardWidth+'px';if(n===target)card.classList.add('rgTarget');
+  const room=n===target?picked:n===firstStop?fakeRoom:ROOMS[(chosen+n-target+ROOMS.length*10)%ROOMS.length];
+  const card=document.createElement('div');card.className='rgCard';card.style.width=cardWidth+'px';if(n===target)card.classList.add('rgTarget');if(n===firstStop)card.classList.add('rgFirst');
   const img=document.createElement('img');img.src=room.url;img.alt='';img.decoding='async';
-  const name=document.createElement('span');name.textContent=room.name;card.append(img,name);track.append(card);
+  const name=document.createElement('span');name.textContent=room.name+' 【'+room.rarity+'】';card.append(img,name);track.append(card);
  }
- const start=(width-cardWidth)/2,end=start-target*step;
+ const start=(width-cardWidth)/2,end=start-firstStop*step;
  track.style.setProperty('--rg-start',start+'px');track.style.setProperty('--rg-slow',(start+(end-start)*.10)+'px');track.style.setProperty('--rg-brake',(start+(end-start)*.84)+'px');track.style.setProperty('--rg-end',end+'px');
  function later(ms,fn){timers.push(setTimeout(()=>{if(valid()&&!done)fn()},ms))}
- later(1050,()=>{stage.dataset.phase='dash';status.textContent='タコ民、猛ダッシュ！！';takominGachaChime('N','charge')});
- later(3900,()=>{stage.dataset.phase='brake';status.textContent='おっ！？ このお部屋は……！';takominGachaChime(picked.rarity,'omen')});
- later(5400,()=>{stage.dataset.phase='stop';status.textContent='ここに決めた！！';takominGachaChime(picked.rarity,'reveal')});
- later(6100,finish);
+ later(1050,()=>{stage.dataset.phase='dash';status.textContent='たこ焼きJET、全速前進！！';takominGachaChime('N','charge')});
+ later(3900,()=>{stage.dataset.phase='brake';status.textContent='おっ！？ このお部屋は……！';takominGachaChime('N','omen')});
+ later(5400,()=>{track.style.transform='translate3d('+end+'px,0,0)';track.style.animation='none';stage.dataset.phase=reverse?'hold':'stop';status.textContent='ここに決めた！！';takominGachaChime(fakeRoom.rarity,'reveal')});
+ if(!reverse){later(7400,finish);return;}
+ later(7400,()=>{stage.dataset.phase='slip';status.textContent='……！？ まだ止まらない！！';track.style.transition='transform .28s cubic-bezier(.18,.8,.25,1)';takominGachaChime('R','charge')});
+ for(let n=1;n<=4;n++)later(7400+n*340,()=>{track.style.transform='translate3d('+(end-n*step)+'px,0,0)';status.textContent='逆転チャンス！ '+n+' / 4';takominGachaChime('R','peek')});
+ later(9100,()=>{stage.dataset.phase='stop';status.textContent='グレードアップ！！ '+fakeRoom.rarity+' → '+picked.rarity;takominGachaChime(picked.rarity,'reveal')});
+ later(11100,finish);
 }
 
 function roulette(kind){

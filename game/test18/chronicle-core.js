@@ -2031,7 +2031,7 @@ function chronicleNewCareer(){
 }
 function chronicleStartOpening(){
  if(chronicleStarting)return;
- chronicleStarting=true;$('chronicleOpening').hidden=false;$('chronicleMovie').src='./opening.html?embed=1&v=354';
+ chronicleStarting=true;$('chronicleOpening').hidden=false;$('chronicleMovie').src='./opening.html?embed=1&v=355';
 }
 function chroniclePlayOpening(){
  if(chronicleStarting)return;const old=chronicleContinueData(),dialog=$('chronicleNewDialog');
