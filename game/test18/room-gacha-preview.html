@@ -1,6 +1,188 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>お部屋ガチャ案内 TEST 1.0</title><link rel="stylesheet" href="./chronicle-gacha.css?v=358"><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>お部屋ガチャ案内 TEST 1.1</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101726;color:#f7e7c3;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;line-height:1.5}main{max-width:470px;margin:auto;padding:12px 12px 28px}header{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.12em;color:#dfbd80}a{color:#e7cb91}h1{font-size:21px;margin:8px 0 3px;text-align:center}h2{font-size:15px;margin:10px 0 5px}p{margin:5px 0}.sub{font-size:12px;color:#c5bba8}.test{font-size:11px;color:#c5bba8;text-align:center;padding:5px;border:1px dashed #72674f;margin:8px 0}.wallet{background:#20283b;border:1px solid #947749;padding:7px 10px;border-radius:5px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}.wallet b{color:#ffe09b;font-size:17px}.steps{display:flex;gap:6px;margin:10px 0}.steps span{flex:1;text-align:center;padding:6px 2px;border:1px solid #4d5363;background:#20283b;color:#c5bba8;font-size:11px;font-weight:bold}.steps .active{background:#e8c77d;color:#372714;border-color:#e8c77d}.intro{font-size:13px}.roomTable{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12px}.roomTable th{font-size:11px;color:#c5bba8;text-align:right;padding:0 5px}.roomTable th:first-child{text-align:left}.roomTable td{background:#242c41;padding:7px 6px;text-align:right}.roomTable td:first-child{text-align:left;font-weight:900;font-size:15px}.roomTable td:last-child{white-space:nowrap}.roomTable tr[data-rank=N] td:first-child{color:#dddde1}.roomTable tr[data-rank=R] td:first-child{color:#8ed0ff}.roomTable tr[data-rank=UR] td:first-child{color:#d7a8ff}.roomTable tr[data-rank=LR] td:first-child{color:#ffda83}.warning{font-size:12px;background:#362b30;border-left:3px solid #e9a76e;padding:8px 10px;color:#ffdfbe;margin:6px 0 9px}.option{font:inherit;font-weight:800;width:100%;padding:12px 8px;border:1px solid #a58850;border-radius:5px;color:#f7e7c3;background:#2d3548;cursor:pointer;margin:5px 0}.gachaGo{background:#f1d184;color:#493016;border:2px solid #ffe6a5;box-shadow:0 3px #8c6537;font-size:16px}.gachaGo small{display:block;font-size:11px}.option:disabled{opacity:.6;cursor:default}.rgPricePanel legend{background:#e8c77d}.rgPricePanel{margin:10px 0}.rgPriceGrid button{min-height:45px}.selected{display:flex;justify-content:space-between;align-items:center;background:#242d43;border:1px solid #9b8050;padding:9px 12px;border-radius:4px;font-size:13px}.selected strong{font-size:20px;color:#ffdd90}.summary{border:1px solid #525365;background:#1b2336;padding:8px;text-align:center;font-size:12px;margin:6px 0}.rouletteWindow{background:#1b2336;border:2px solid #ab8a51;border-radius:5px;display:grid;justify-items:center;padding:10px;gap:6px;margin:12px 0}.rouletteWindow img{width:100%;max-height:260px;object-fit:contain;image-rendering:pixelated}.resultGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.resultGrid>div{background:#293247;padding:12px 4px;text-align:center;border:1px solid #4c5261}.resultGrid small{display:block;color:#c5bba8;font-size:11px}.resultGrid b{color:#ffe2a2;font-size:17px}.hint{text-align:center;color:#c5bba8;font-size:11px;margin-top:8px}button:focus-visible,a:focus-visible{outline:2px solid #fff1a9;outline-offset:2px}.rgScene{min-height:0}.rgStatus{font-size:15px}#gachaPrice[hidden]{display:none!important}.rgRunner img{max-width:none}.tgSkip{font-size:12px}
-</style></head><body><main><header><span>TAKOMIN CHRONICLE</span><a href="./?v=358">本編へ戻る</a></header><h1>お部屋ガチャ</h1><div class="test">TEST 1.0 ／ 本番のOCTO・セーブには影響しません</div><div class="wallet"><span>テスト所持 OCTO</span><b id="wallet">200,000</b></div><div id="steps" class="steps"><span>01　案内・料金選択</span><span>02　ルーレット</span></div><section id="screen"></section></main><script src="./chronicle-jet-document.js"></script><script src="./chronicle-gacha.js?v=358"></script><script>
+/* Room roulette: visual-only track, deterministic final card. */
+.rgScene{position:relative;isolation:isolate;box-sizing:border-box;overflow:hidden;margin:10px 0;padding:12px 0 9px;min-height:300px;background:linear-gradient(#20294a,#303e59 59%,#775536 60%,#392e37);border:3px solid #ad8b51;border-radius:4px;box-shadow:inset 0 0 0 3px #302b42;color:#fff1cf;text-align:center}
+.rgHeading{font-size:11px;letter-spacing:.15em;color:#f0d193;font-weight:800;margin-bottom:8px}
+.rgViewport{position:relative;width:100%;height:clamp(120px,24vh,165px);overflow:hidden;padding-top:13px;box-sizing:content-box}
+.rgViewport:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 14px 0 18px -9px #161e37,inset -14px 0 18px -9px #161e37}
+.rgTrack{display:flex;align-items:stretch;gap:10px;width:max-content;height:100%;transform:translate3d(var(--rg-start,0px),0,0);animation:rgScroll 5.4s linear both;will-change:transform}
+.rgCard{flex:none;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;height:100%;background:#181f35;border:2px solid #b99b64;box-shadow:inset 0 0 0 2px #473b40;overflow:hidden;padding:3px}
+.rgCard img{display:block;width:100%;min-height:0;flex:1;object-fit:contain;image-rendering:pixelated}
+.rgCard span{font-size:10px;line-height:1.25;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 1px;color:#fff1cf}
+.rgPointer{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:2;color:#ffda76;font-size:19px;line-height:1;text-shadow:0 2px #714423}
+.rgRoad{position:relative;height:106px;margin-top:5px;background:repeating-linear-gradient(90deg,transparent 0 35px,#c3a274 35px 52px,transparent 52px 75px) bottom 8px left/100% 3px no-repeat;border-bottom:3px solid #ad8b51;overflow:hidden}
+.rgRunner{position:absolute;left:12%;bottom:3px;width:clamp(72px,27%,112px);height:100px;transform:translateX(-50%);z-index:2;animation:rgTravel 5.4s ease-out both}
+.rgRunner img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;transform-origin:center bottom}
+.rgScene[data-phase=dash] .rgRunner img{animation:rgRun .19s steps(2,end) infinite}
+.rgScene[data-phase=brake] .rgRunner img{animation:rgBrake .42s steps(3,end) infinite}
+.rgDust{position:absolute;left:38%;bottom:11px;width:7px;height:7px;background:#e1c496;opacity:0;z-index:1}
+.rgScene:is([data-phase=dash],[data-phase=brake]) .rgDust{animation:rgDust .48s steps(4,end) infinite;animation-delay:calc(var(--d)*.09s)}
+.rgStatus{min-height:24px;padding:5px 8px 0;font-size:clamp(13px,4vw,17px);font-weight:800;text-shadow:0 2px #291b28;line-height:1.4}
+.rgScene[data-phase=stop] .rgTarget{border-color:#ffe08a;box-shadow:0 0 12px #ffcf68,inset 0 0 0 2px #ffe08a;animation:rgHit .55s ease-out both}
+.rgScene[data-phase=stop] .rgRunner img{animation:rgStop .45s ease-out both}
+@keyframes rgScroll{0%{transform:translate3d(var(--rg-start),0,0);animation-timing-function:ease-in}20%{transform:translate3d(var(--rg-slow),0,0);animation-timing-function:linear}72%{transform:translate3d(var(--rg-brake),0,0);animation-timing-function:cubic-bezier(.1,.65,.2,1)}100%{transform:translate3d(var(--rg-end),0,0)}}
+@keyframes rgTravel{0%{left:12%}19%{left:12%}45%{left:54%}72%{left:58%}88%{left:54%}100%{left:50%}}
+@keyframes rgRun{0%,100%{transform:translateY(0) rotate(12deg)}50%{transform:translateY(-8px) rotate(6deg)}}
+@keyframes rgBrake{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-3px) rotate(-5deg)}}
+@keyframes rgDust{0%{opacity:.9;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(-64px,-18px) scale(.25)}}
+@keyframes rgHit{0%{filter:brightness(1.6)}100%{filter:brightness(1)}}
+@keyframes rgStop{0%{transform:rotate(-12deg)}45%{transform:translateY(-5px) rotate(5deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.rgScene *{animation:none!important}}
+
+/* v3.55: stable stage geometry and jet flight rather than stepped walking. */
+.tgStatus{height:64px;min-height:64px;flex-shrink:0}
+.tgScene[data-phase=land] .tgArrival{opacity:1}
+.tgResult{animation:tgResultFade .25s ease-out both}
+@keyframes tgResultFade{from{opacity:.85}to{opacity:1}}
+.rgRunner{bottom:8px;animation:rgTravel 5.4s ease-out both}
+.rgRunner.rgJet img{position:relative;z-index:1;transform:translateY(-5px);animation:rgJetIdle 1.5s ease-in-out infinite}
+.rgScene[data-phase=dash] .rgRunner.rgJet img{animation:rgJetFly .65s ease-in-out infinite}
+.rgScene[data-phase=brake] .rgRunner.rgJet img{animation:rgJetSlow .85s ease-in-out infinite}
+.rgScene:is([data-phase=hold],[data-phase=stop]) .rgRunner.rgJet img{animation:rgJetIdle 1.5s ease-in-out infinite}
+.rgScene[data-phase=slip] .rgRunner.rgJet img{animation:rgJetFly .65s ease-in-out infinite}
+.rgScene[data-phase=hold] .rgFirst{border-color:#ffe08a;box-shadow:inset 0 0 0 2px #ffe08a}
+.rgScene[data-phase=slip] .rgPointer{color:#fff;filter:drop-shadow(0 0 5px #ffbd48)}
+.rgScene[data-phase=slip] .rgDust{animation:rgDust .48s steps(4,end) infinite;animation-delay:calc(var(--d)*.09s)}
+.rgScene[data-phase=slip] .rgRoad{border-bottom-color:#ffe08a}
+.rgScene[data-phase=stop] .rgTarget{border-color:#ffe08a;box-shadow:0 0 12px #ffcf68,inset 0 0 0 2px #ffe08a}
+@keyframes rgJetIdle{0%,100%{transform:translateY(-3px)}50%{transform:translateY(-7px)}}
+@keyframes rgJetFly{0%,100%{transform:translateY(-6px) rotate(2deg)}50%{transform:translateY(-11px) rotate(0deg)}}
+@keyframes rgJetSlow{0%,100%{transform:translateY(-5px) rotate(-3deg)}50%{transform:translateY(-8px) rotate(-1deg)}}
+
+/* v3.57: show the real room roulette before spending OCTO. */
+.rgScene[data-phase=idle] .rgTrack,.rgScene[data-phase=idle] .rgRunner{animation:none}
+.rgScene[data-phase=idle] .rgRunner{left:12%}
+.rgScene .rgStatus{min-height:40px;display:grid;place-items:center}
+
+/* v3.58: room roulette pricing below the track, directly above the paid action. */
+.rgPricePanel{min-width:0;margin:7px 0 9px;padding:9px;border:2px solid #887044;border-radius:6px;background:#20263a;color:#fff0cb}
+.rgPricePanel legend{padding:2px 7px;color:#725229;font-size:13px;font-weight:900;background:#fff3d5;border:1px solid #b49658;border-radius:3px}
+.rgPricePanel select[hidden]{display:none!important}
+.rgPriceGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rgPriceOption{min-width:0;min-height:48px;display:grid;place-content:center;gap:2px;padding:5px 2px;background:#30394f;color:#fff0cb;border:2px solid #71664f;border-radius:4px;box-shadow:0 2px #111728;line-height:1.12;cursor:pointer;font-family:inherit}
+.rgPriceOption b{font-size:clamp(13px,4vw,18px);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.rgPriceOption small{font-size:10px;color:#c8bda9;font-weight:700}
+.rgPriceOption[aria-pressed=true]{background:#f1d184;color:#493016;border-color:#ffe8af;box-shadow:0 2px #a47d3b,inset 0 0 0 1px #c9a353}
+.rgPriceOption[aria-pressed=true] small{color:#79582e}
+.rgPricePanel:disabled .rgPriceOption{opacity:.7;cursor:default}
+.rgChance{margin-top:9px;padding:7px 6px 6px;background:#151d31;border:1px solid #4c5061;border-radius:4px}
+.rgChanceHead{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:12px}
+.rgChanceHead strong{color:#ffdb82;font-size:17px;font-variant-numeric:tabular-nums}
+.rgChanceBar{height:7px;margin:4px 0 8px;background:#40475b;border-radius:2px;overflow:hidden}
+.rgChanceBar i{display:block;height:100%;background:#e6b650;transition:width .22s ease-out}
+.rgOddsGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.rgOddsGrid>div{min-width:0;display:grid;justify-items:center;gap:3px;padding:4px 1px;background:#293247;border:1px solid #424b5d;border-radius:3px}
+.rgOddsGrid b{font-size:12px;color:#dddde1}
+.rgOddsGrid [data-rank=R] b{color:#8ed0ff}.rgOddsGrid [data-rank=UR] b{color:#d7a8ff}.rgOddsGrid [data-rank=LR] b{color:#ffda83}
+.rgOddsGrid strong{font-size:clamp(13px,3.9vw,17px);color:#fff4d8;font-variant-numeric:tabular-nums}
+.rgOddsGrid small{font-size:clamp(9px,2.65vw,11px);color:#d0c6b0;white-space:nowrap}
+.rgPriceBalance{font-size:11px;text-align:right;margin-top:6px;color:#d0c6b0;font-variant-numeric:tabular-nums}
+.rgPriceBalance.rgInsufficient{color:#ffb3a7}
+.rgPaidGo{display:grid!important;justify-items:center;gap:4px;text-align:center!important}
+.rgPaidGo small{display:block;font-size:12px;font-weight:800}
+.rgRule{font-size:12px;text-align:center}
+@media(prefers-reduced-motion:reduce){.rgChanceBar i{transition:none}}
+
+[hidden]{display:none!important}
+</style></head><body><main><header><span>TAKOMIN CHRONICLE</span><a href="./?v=358">本編へ戻る</a></header><h1>お部屋ガチャ</h1><div class="test">TEST 1.1 ／ 本番のOCTO・セーブには影響しません</div><div class="wallet"><span>テスト所持 OCTO</span><b id="wallet">200,000</b></div><div id="steps" class="steps"><span>01　案内・料金選択</span><span>02　ルーレット</span></div><section id="screen"><p class="intro">お部屋は72週間の育成の拠点です。</p><h2>お部屋のランク</h2><table class="roomTable"><thead><tr><th>ランク</th><th>育成倍率</th><th>家賃 / 4週間</th></tr></thead><tbody><tr><td>N</td><td>×1.00</td><td>4,000 OCTO</td></tr><tr><td>R</td><td>×1.20</td><td>8,000 OCTO</td></tr><tr><td>UR</td><td>×1.50</td><td>16,000 OCTO</td></tr><tr><td>LR</td><td>×3.00</td><td>40,000 OCTO</td></tr></tbody></table><p class="warning">家賃が払えない場合は育成終了。引き直しはできません。</p><p id="previewError" class="sub">料金選択を準備しています。表示されない場合は再読み込みしてください。</p></section></main><script async src="./chronicle-jet-document.js"></script><script>
+
+(()=>{
+function takominGachaChime(rank,phase){
+ try{const a=trainingResultAudio;if(!a||a.state!=='running')return;const high=['LR','UR','SCR'].includes(rank);
+ const notes=phase==='charge'?[330,392]:phase==='omen'?[440,587]:phase==='ascend'?[523,659,880]:phase==='open'?[392,523,659]:phase==='peek'?[659,784]:rank==='SCR'?[392,523,659,784,1047,1319]:high?[523,659,784,1047]:[523,659,784];
+ notes.forEach((f,i)=>{const t=a.currentTime+i*.095,o=a.createOscillator(),g=a.createGain();o.type=phase==='charge'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.043,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.23)});
+ }catch(e){}
+}
+function prepareRoomRoulette(stage){
+ stage.className='rgScene';stage.dataset.phase='idle';stage.replaceChildren();
+ const heading=document.createElement('div');heading.className='rgHeading';heading.textContent='TAKOMIN ROOM ／ お部屋探し';
+ const viewport=document.createElement('div');viewport.className='rgViewport';
+ const track=document.createElement('div');track.className='rgTrack';viewport.append(track);
+ const pointer=document.createElement('div');pointer.className='rgPointer';pointer.setAttribute('aria-hidden','true');pointer.textContent='▼';viewport.append(pointer);
+ const road=document.createElement('div');road.className='rgRoad';road.setAttribute('aria-hidden','true');
+ const runner=document.createElement('div');runner.className='rgRunner';const sprite=document.createElement('img');sprite.alt='';
+ const ch=CHARACTERS.find(c=>c.id===state.characterId);
+ let ride='';try{ride=jetBookAssets()[ch?.name]?.ride||''}catch(e){}
+ if(ride){sprite.src=ride;sprite.onerror=()=>{sprite.onerror=null;sprite.src=portrait();runner.classList.remove('rgJet')};runner.classList.add('rgJet')}else sprite.src=portrait();
+ runner.append(sprite);road.append(runner);
+ for(let n=0;n<5;n++){const dust=document.createElement('i');dust.className='rgDust';dust.style.setProperty('--d',n);road.append(dust)}
+ const status=document.createElement('div');status.className='rgStatus';status.setAttribute('aria-live','polite');status.textContent='どんなお部屋があるかな？';
+ stage.append(heading,viewport,road,status);
+ const width=Math.max(1,viewport.clientWidth),cardWidth=Math.max(1,Math.round(width*.44)),start=(width-cardWidth)/2;
+ const cardCount=15;
+ for(let n=0;n<cardCount;n++){
+  const room=ROOMS[n%ROOMS.length],card=document.createElement('div');card.className='rgCard';card.style.width=cardWidth+'px';
+  const img=document.createElement('img');img.src=room.url;img.alt='';img.decoding='async';
+  const name=document.createElement('span');name.textContent=room.name+' 【'+room.rarity+'】';card.append(img,name);track.append(card);
+ }
+ track.style.setProperty('--rg-start',start+'px');
+ status.textContent='料金を選んで、お部屋を探しに出発！';
+}
+
+function playRoomRoulette(stage,picked,onFinish){
+ const owner=state,go=$('gachaGo'),price=$('gachaPrice');
+ const valid=()=>state===owner&&owner.setup==='room'&&stage.isConnected;
+ let done=false,timers=[];
+ const skip=document.createElement('button');skip.type='button';skip.className='option tgSkip';skip.textContent='演出をスキップ ▶';go.after(skip);
+ function finish(){if(done)return;done=true;timers.forEach(clearTimeout);skip.remove();if(!valid())return;
+  stage.className='rouletteWindow';stage.removeAttribute('data-phase');stage.replaceChildren();
+  const img=document.createElement('img'),label=document.createElement('strong');img.src=picked.url;img.alt=picked.name;label.textContent=picked.name+'　【'+picked.rarity+'】';stage.append(img,label);onFinish();
+ }
+ skip.onclick=finish;go.textContent='お部屋を探しています…';
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){timers.push(setTimeout(finish,300));return;}
+ const viewport=stage.querySelector('.rgViewport'),track=stage.querySelector('.rgTrack'),status=stage.querySelector('.rgStatus');
+ status.textContent='どんなお部屋があるかな？';
+ const width=Math.max(1,viewport.clientWidth),cardWidth=Math.max(1,Math.round(width*.44)),gap=10,firstStop=8,step=cardWidth+gap;
+ const ranks=['N','R','UR','LR'],lower=ROOMS.filter(r=>ranks.indexOf(r.rarity)>=0&&ranks.indexOf(r.rarity)<ranks.indexOf(picked.rarity));
+ const reverse=lower.length>0&&Math.random()<.35;
+ const fakeRoom=reverse?lower[Math.floor(Math.random()*lower.length)]:picked,target=firstStop+(reverse?4:0);
+ const chosen=Math.max(0,ROOMS.indexOf(picked));
+ for(let n=0;n<track.children.length;n++){
+  const card=track.children[n];card.style.width=cardWidth+'px';card.classList.toggle('rgTarget',n===target);card.classList.toggle('rgFirst',n===firstStop);
+  // The initial visible cards stay exactly as they were before pressing the button.
+  if(n<3)continue;
+  const room=n===target?picked:n===firstStop?fakeRoom:ROOMS[(chosen+n-target+ROOMS.length*10)%ROOMS.length];
+  card.querySelector('img').src=room.url;card.querySelector('span').textContent=room.name+' 【'+room.rarity+'】';
+ }
+ const start=(width-cardWidth)/2,end=start-firstStop*step;
+ track.style.setProperty('--rg-start',start+'px');track.style.setProperty('--rg-slow',(start+(end-start)*.10)+'px');track.style.setProperty('--rg-brake',(start+(end-start)*.84)+'px');track.style.setProperty('--rg-end',end+'px');
+ // Start the existing animations on the very same screen.
+ void track.offsetWidth;stage.dataset.phase='run';
+ function later(ms,fn){timers.push(setTimeout(()=>{if(valid()&&!done)fn()},ms))}
+ later(1050,()=>{stage.dataset.phase='dash';status.textContent='たこ焼きJET、全速前進！！';takominGachaChime('N','charge')});
+ later(3900,()=>{stage.dataset.phase='brake';status.textContent='おっ！？ このお部屋は……！';takominGachaChime('N','omen')});
+ later(5400,()=>{track.style.transform='translate3d('+end+'px,0,0)';track.style.animation='none';stage.dataset.phase=reverse?'hold':'stop';status.textContent='ここに決めた！！';takominGachaChime(fakeRoom.rarity,'reveal')});
+ if(!reverse){later(7400,finish);return;}
+ later(7400,()=>{stage.dataset.phase='slip';status.textContent='……！？ まだ止まらない！！';track.style.transition='transform .28s cubic-bezier(.18,.8,.25,1)';takominGachaChime('R','charge')});
+ for(let n=1;n<=4;n++)later(7400+n*340,()=>{track.style.transform='translate3d('+(end-n*step)+'px,0,0)';status.textContent='逆転チャンス！ '+n+' / 4';takominGachaChime('R','peek')});
+ later(9100,()=>{stage.dataset.phase='stop';status.textContent='グレードアップ！！ '+fakeRoom.rarity+' → '+picked.rarity;takominGachaChime(picked.rarity,'reveal')});
+ later(11100,finish);
+}
+
+function roomGachaPriceUI(){
+ const opts=ROOM_PRICES.map((n,i)=>'<option value="'+i+'">'+n.toLocaleString()+' OCTO</option>').join('');
+ const buttons=ROOM_PRICES.map((n,i)=>'<button type="button" class="rgPriceOption" data-room-price="'+i+'" aria-pressed="'+(i===0)+'"><b>'+n.toLocaleString()+'</b><small>OCTO</small></button>').join('');
+ return '<fieldset class="rgPricePanel" id="rgPricePanel"><legend>ガチャ料金を選択</legend><select id="gachaPrice" hidden aria-hidden="true" tabindex="-1">'+opts+'</select><div class="rgPriceGrid">'+buttons+'</div><div class="rgChance"><div class="rgChanceHead"><b>UR・LR獲得チャンス</b><strong id="rgHighChance"></strong></div><div class="rgChanceBar" id="rgChanceBar" aria-hidden="true"><i></i></div><div class="rgOddsGrid" id="rgOddsGrid">'+RANKS.map(rank=>'<div data-rank="'+rank+'"><b>'+rank+'</b><strong data-room-odds="'+rank+'"></strong><small>育成 ×'+ROOM_BONUS[rank].toFixed(2)+'</small></div>').join('')+'</div></div><div class="rgPriceBalance" id="rgPriceBalance" aria-live="polite"></div></fieldset>';
+}
+function bindRoomGachaPrice(){
+ const select=$('gachaPrice'),panel=$('rgPricePanel'),go=$('gachaGo');
+ const fmt=n=>Number(n).toLocaleString('ja-JP',{maximumFractionDigits:2});
+ function update(){
+  const idx=Number(select.value),cost=ROOM_PRICES[idx],odds=ODDS[idx],high=odds[2]+odds[3];
+  for(const button of panel.querySelectorAll('[data-room-price]'))button.setAttribute('aria-pressed',String(Number(button.dataset.roomPrice)===idx));
+  $('rgHighChance').textContent=fmt(high)+'%';
+  $('rgChanceBar').firstElementChild.style.width=high+'%';
+  for(const item of panel.querySelectorAll('[data-room-odds]'))item.textContent=fmt(odds[RANKS.indexOf(item.dataset.roomOdds)])+'%';
+  const balance=state.octo-cost;
+  $('rgPriceBalance').textContent=balance>=0?'残り '+fmt(balance)+' OCTO':'あと '+fmt(-balance)+' OCTO 必要';
+  $('rgPriceBalance').classList.toggle('rgInsufficient',balance<0);
+  go.innerHTML='<span>🎰 ルーレットを回す！</span><small>'+fmt(cost)+' OCTO 消費</small>';
+ }
+ for(const button of panel.querySelectorAll('[data-room-price]'))button.onclick=()=>{if(select.disabled||go.disabled)return;select.value=button.dataset.roomPrice;update();};
+ update();
+}
+
+
 "use strict";
 const ROOM_URLS=[
 'https://ul.h3z.jp/xs9SYCk4.png','https://ul.h3z.jp/HYd0Zk12.png','https://ul.h3z.jp/qJ8aMc9l.png','https://ul.h3z.jp/HS4caHhd.png','https://ul.h3z.jp/QXb2VpVj.png','https://ul.h3z.jp/Dt3uIlbJ.png','https://ul.h3z.jp/hFvwC4mn.png','https://ul.h3z.jp/yK2HXd6c.png','https://ul.h3z.jp/eNfN3qYs.png','https://ul.h3z.jp/gj6Y4sja.png','https://ul.h3z.jp/nCXcwTxP.png','https://ul.h3z.jp/93brGXUy.png','https://ul.h3z.jp/L45w08Dk.png'];
@@ -18,7 +200,7 @@ const fmt=n=>Number(n).toLocaleString('ja-JP',{maximumFractionDigits:2});
 const portrait=()=>CHARACTERS[0].url;
 function jetBookAssets(){
  if(jetBookAssets.cache)return jetBookAssets.cache;
- const doc=JET_RACE_DOCUMENT;
+ const doc=typeof JET_RACE_DOCUMENT==='string'?JET_RACE_DOCUMENT:'';if(!doc)return {};
  const roster=JSON.parse(doc.match(/const roster=(\[[^\n]*?\]);/)[1]);
  const rides=JSON.parse(doc.match(/const RIVAL_IMAGES=(\[[^\n]*?\]);/)[1]);
  const kasumi=JSON.parse(doc.match(/const KASUMI_JET_ART=(\{[^\n]*?\});/)[1]).rider;
@@ -31,7 +213,7 @@ function jetBookAssets(){
 let trainingResultAudio=null,chosen=0,busy=false,finished=false;
 function audio(){try{const A=window.AudioContext||window.webkitAudioContext;if(A){trainingResultAudio=trainingResultAudio||new A();trainingResultAudio.resume().catch(()=>{});}}catch(e){}}
 function step(n){Array.from($('steps').children).forEach((el,i)=>el.classList.toggle('active',i===n));}
-function top(){window.scrollTo(0,0)}
+function scrollToStart(){window.scrollTo(0,0)}
 function showInfo(){
  if(busy||finished)return;step(0);
  $('screen').innerHTML='<p class="intro">お部屋は72週間の育成の拠点。レア度によって育成効果と家賃が変わります。</p><h2>お部屋のランク</h2><table class="roomTable"><thead><tr><th>ランク</th><th>基本育成倍率</th><th>家賃 / 4週間</th></tr></thead><tbody>'+RANKS.map(r=>'<tr data-rank="'+r+'"><td>'+r+'</td><td>×'+ROOM_BONUS[r].toFixed(2)+'</td><td>'+fmt(RENT[r])+' OCTO</td></tr>').join('')+'</tbody></table><p class="warning">家賃は4週間ごとに支払い。払えないと強制退去となり、育成が終了します。<br><b>お部屋の引き直しはできません。</b></p>'+roomGachaPriceUI()+'<button type="button" class="option gachaGo rgPaidGo" id="gachaGo">この条件でルーレットへ進む ▶</button><p class="hint">この段階ではOCTOは消費されません。</p>';
@@ -40,7 +222,7 @@ function showInfo(){
  const go=$('gachaGo'),sel=$('gachaPrice'),panel=$('rgPricePanel');
  function label(){chosen=Number(sel.value);go.innerHTML='<span>この条件でルーレットへ進む ▶</span><small>'+fmt(ROOM_PRICES[chosen])+' OCTO ・ まだ消費されません</small>';}
  panel.querySelectorAll('[data-room-price]').forEach(b=>{const original=b.onclick;b.onclick=()=>{original();label();};});
- label();go.onclick=()=>{if(state.octo<ROOM_PRICES[chosen])return;showRoulette();};top();
+ label();go.onclick=()=>{if(state.octo<ROOM_PRICES[chosen])return;showRoulette();};scrollToStart();
 }
 function showRoulette(){
  if(busy||finished)return;step(1);
@@ -52,7 +234,9 @@ function showRoulette(){
   let roll=Math.random()*100,rank='LR';for(let i=0;i<RANKS.length;i++){roll-=odds[i];if(roll<0){rank=RANKS[i];break;}}
   const pool=ROOMS.filter(r=>r.rarity===rank),picked=pool[Math.floor(Math.random()*pool.length)];
   playRoomRoulette($('rouletteWindow'),picked,()=>{state.octo-=cost;state.setup='ready';busy=false;finished=true;$('wallet').textContent=fmt(state.octo);$('gachaGo').remove();$('backPrice').remove();const result=document.createElement('div');result.innerHTML='<h2>決定したお部屋</h2><div class="resultGrid"><div><small>基本育成倍率</small><b>×'+picked.bonus.toFixed(2)+'</b></div><div><small>家賃 / 4週間</small><b>'+fmt(RENT[picked.rarity])+' OCTO</b></div></div><p class="warning">本編ではこのお部屋で育成が始まります。家賃の支払いに注意しましょう。</p><p class="hint">テスト終了。実際のOCTOは消費されていません。</p><button class="option" id="newTest">別のテストを始める（新規シミュレーション）</button>'; $('rouletteWindow').after(result);$('newTest').onclick=()=>{state.octo=200000;state.setup='room';finished=false;chosen=0;$('wallet').textContent=fmt(state.octo);showInfo();};});
- };top();
+ };scrollToStart();
 }
-showInfo();
+try{showInfo();}catch(error){console.error(error);const status=$('previewError');if(status)status.textContent='初期表示に失敗しました。ページを再読み込みしてください。';}
+
+})();
 </script></body></html>
