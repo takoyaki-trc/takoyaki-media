@@ -26,7 +26,7 @@ function dialog(title,detail,fn,card){if(pending)return;pending=true;const d=$('
 function resetFilters(){$('rank').value='all';$('search').value='';$('sort').value='new'}
 function go(next,owner=null){clearTimeout(walkTimer);walkToken++;tab=next;seller=owner;resetFilters();tell('');render();window.scrollTo(0,0)}
 function enterBooth(id){go(id==='me'?'mine':'buy',id)}
-const skins=new Map(window.MARKET_SKINS.map(s=>[s.id,s])),sampleSkins={a:'wood',b:'van',c:'tent',d:'truck',e:'wagon',f:'camper'};
+const skins=new Map(window.MARKET_SKINS.map(s=>[s.id,s])),sampleSkins={a:'wood',b:'wood',c:'wood',d:'wood',e:'wood',f:'wood'};
 function skinFor(id){return skins.get(id==='me'?m.skinState().equipped:sampleSkins[id])||skins.get('wood')}
 function setBoothSkin(shop,skin){shop.classList.add('skinnedBooth','skin-'+skin.type);shop.style.setProperty('--skin-color',skin.color);shop.style.setProperty('--skin-light',skin.light);shop.style.setProperty('--skin-dark',skin.dark);const pic=cardImage({img:skin.art,name:''},'boothSkinArt');pic.alt='';pic.setAttribute('aria-hidden','true');return pic}
 function drawSkinShop(){
@@ -59,9 +59,13 @@ function drawFair(){
    shop.classList.add('counterBooth');
    const wrap=el('div','counterWrap'),art=cardImage({img:skin.art,name:''},'counterArt');
    art.alt='';art.setAttribute('aria-hidden','true');
-   const shopName=m.account(stall.id).name+'のショップ',label=el('div','counterName',shopName);
-   label.style.fontSize='min(12px,'+(100/Math.max(8,Array.from(shopName).length)*.82).toFixed(2)+'cqw)';
-   label.title=shopName;
+   const shopName=m.account(stall.id).name+'のショップ',label=el('div','counterName');
+   const chars=Array.from(shopName),lines=chars.length<=10?[shopName]:[chars.slice(0,Math.ceil(chars.length/2)).join(''),chars.slice(Math.ceil(chars.length/2)).join('')];
+   const longest=Math.max(...lines.map(s=>Array.from(s).length));
+   label.style.fontSize='min(12px,'+(54/Math.max(1,longest)).toFixed(2)+'cqw)';
+   label.className='counterName'+(lines.length>1?' counterNameTwo':'');
+   label.title=shopName;label.setAttribute('aria-label',shopName);
+   for(const line of lines)label.append(el('span','counterNameLine',line));
    display.className='counterCards';wrap.append(art,display,label);shop.append(person,wrap,stock);
   }else{table.append(display);shop.append(sign,setBoothSkin(shop,skin),person,table,stock)}
   ground.append(shop);
