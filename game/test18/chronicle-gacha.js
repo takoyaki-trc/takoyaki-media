@@ -83,7 +83,7 @@ function prepareRoomRoulette(stage){
   const name=document.createElement('span');name.textContent=room.name+' 【'+room.rarity+'】';card.append(img,name);track.append(card);
  }
  track.style.setProperty('--rg-start',start+'px');
- status.textContent='料金を選んで、お部屋を探しに出発！';
+ status.textContent='どんなお部屋に出会えるかな？';
 }
 
 function playRoomRoulette(stage,picked,onFinish){
@@ -128,8 +128,8 @@ function playRoomRoulette(stage,picked,onFinish){
 
 function roomGachaPriceUI(){
  const opts=ROOM_PRICES.map((n,i)=>'<option value="'+i+'">'+n.toLocaleString()+' OCTO</option>').join('');
- const buttons=ROOM_PRICES.map((n,i)=>'<button type="button" class="rgPriceOption" data-room-price="'+i+'" aria-pressed="'+(i===0)+'"><b>'+n.toLocaleString()+'</b><small>OCTO</small></button>').join('');
- return '<fieldset class="rgPricePanel" id="rgPricePanel"><legend>ガチャ料金を選択</legend><select id="gachaPrice" hidden aria-hidden="true" tabindex="-1">'+opts+'</select><div class="rgPriceGrid">'+buttons+'</div><div class="rgChance"><div class="rgChanceHead"><b>UR・LR獲得チャンス</b><strong id="rgHighChance"></strong></div><div class="rgChanceBar" id="rgChanceBar" aria-hidden="true"><i></i></div><div class="rgOddsGrid" id="rgOddsGrid">'+RANKS.map(rank=>'<div data-rank="'+rank+'"><b>'+rank+'</b><strong data-room-odds="'+rank+'"></strong><small>育成 ×'+ROOM_BONUS[rank].toFixed(2)+'</small></div>').join('')+'</div></div><div class="rgPriceBalance" id="rgPriceBalance" aria-live="polite"></div></fieldset>';
+ const buttons=ROOM_PRICES.map((n,i)=>'<button type="button" class="rgPriceOption" data-room-price="'+i+'" aria-pressed="'+(i===0)+'"><b>'+n.toLocaleString()+'</b></button>').join('');
+ return '<fieldset class="rgPricePanel" id="rgPricePanel"><legend>ガチャ料金 <small>OCTO</small></legend><select id="gachaPrice" hidden aria-hidden="true" tabindex="-1">'+opts+'</select><div class="rgPriceGrid">'+buttons+'</div><div class="rgChance"><div class="rgChanceHead"><b>UR・LR獲得チャンス</b><strong id="rgHighChance"></strong></div><table class="rgOddsTable"><thead><tr><th scope="col">レア度</th>'+RANKS.map(rank=>'<th scope="col" data-rank="'+rank+'">'+rank+'</th>').join('')+'</tr></thead><tbody><tr><th scope="row">排出率</th>'+RANKS.map(rank=>'<td><strong data-room-odds="'+rank+'"></strong></td>').join('')+'</tr><tr><th scope="row">育成</th>'+RANKS.map(rank=>'<td>×'+ROOM_BONUS[rank].toFixed(2)+'</td>').join('')+'</tr><tr><th scope="row">家賃/4週</th>'+RANKS.map(rank=>'<td>'+RENT[rank].toLocaleString()+'</td>').join('')+'</tr></tbody></table></div><div class="rgPriceBalance" id="rgPriceBalance" aria-live="polite"></div><p class="rgRule">引き直し不可・家賃未払いで育成終了</p></fieldset>';
 }
 function bindRoomGachaPrice(){
  const select=$('gachaPrice'),panel=$('rgPricePanel'),go=$('gachaGo');
@@ -138,7 +138,6 @@ function bindRoomGachaPrice(){
   const idx=Number(select.value),cost=ROOM_PRICES[idx],odds=ODDS[idx],high=odds[2]+odds[3];
   for(const button of panel.querySelectorAll('[data-room-price]'))button.setAttribute('aria-pressed',String(Number(button.dataset.roomPrice)===idx));
   $('rgHighChance').textContent=fmt(high)+'%';
-  $('rgChanceBar').firstElementChild.style.width=high+'%';
   for(const item of panel.querySelectorAll('[data-room-odds]'))item.textContent=fmt(odds[RANKS.indexOf(item.dataset.roomOdds)])+'%';
   const balance=state.octo-cost;
   $('rgPriceBalance').textContent=balance>=0?'残り '+fmt(balance)+' OCTO':'あと '+fmt(-balance)+' OCTO 必要';
@@ -158,8 +157,8 @@ function roulette(kind){
  const opts=prices.map((n,i)=>'<option value="'+i+'">'+n.toLocaleString()+' OCTO</option>').join('');
  const balance='<p class="notice">所持 '+state.octo.toLocaleString()+' OCTO（ゲームの街と共通）</p>';
  const characterPrice='<label>ガチャ料金</label><select id="gachaPrice" class="gachaSelect">'+opts+'</select>';
- const content=isChar?characterPrice+takominGachaStage()+'<button class="option gachaGo" id="gachaGo">ゲートを開く！</button><p class="radarNote">全21種（通常18種＋シークレット3種）・初期能力合計200。<br>'+CHARACTER_ODDS_TEXT+'<br>同じレア度の中では均等確率。育成・覚醒の基本条件は全員共通。</p>':'<div class="rgScene" id="rouletteWindow" data-phase="idle"></div>'+roomGachaPriceUI()+'<button class="option gachaGo rgPaidGo" id="gachaGo">🎰 ルーレットを回す！</button><p class="radarNote rgRule">獲得した部屋で72週間育成します。引き直しはできません。</p>';
- open('🎰 '+title,balance+content);
+ const content=isChar?characterPrice+takominGachaStage()+'<button class="option gachaGo" id="gachaGo">ゲートを開く！</button><p class="radarNote">全21種（通常18種＋シークレット3種）・初期能力合計200。<br>'+CHARACTER_ODDS_TEXT+'<br>同じレア度の中では均等確率。育成・覚醒の基本条件は全員共通。</p>':'<div class="rgRoomBody">'+balance+'<div class="rgScene" id="rouletteWindow" data-phase="idle"></div>'+roomGachaPriceUI()+'</div><div class="rgRoomActions"><button class="option gachaGo rgPaidGo" id="gachaGo">🎰 ルーレットを回す！</button></div>';
+ open('🎰 '+title,isChar?balance+content:content);
  $('closePanel').style.display='none';
  if(!isChar){prepareRoomRoulette($('rouletteWindow'));bindRoomGachaPrice();}
  $('gachaGo').onclick=()=>{
@@ -176,7 +175,7 @@ function roulette(kind){
  state.octo-=cost;
  state.roomId=picked.id;state.roomCost=cost;state.setup='ready';roomBookRecord(state,true);
  save();render();
- const desc='育成効果 ×'+roomGrowth(picked,state.characterId).toFixed(2)+(picked.characterId===state.characterId?' ／ PERFECT MATCH!!':'');
+ const desc='育成効果 ×'+roomGrowth(picked,state.characterId).toFixed(2)+(picked.characterId===state.characterId?' ／ PERFECT MATCH!!':'')+' ／ 家賃 '+RENT[picked.rarity].toLocaleString()+' OCTO / 4週';
  const btn=document.createElement('button');btn.className='option gachaGo';btn.textContent='🎮 72週間の育成を始める！';
  btn.onclick=()=>{close();render();msg('育成スタート！');sponsorInit();sponsorOffer()};
  $('rgPricePanel').remove();$('gachaGo').replaceWith(btn);
