@@ -60,6 +60,32 @@ function playTakominGacha(cost){
  later(openAt+5850,finish);
 }
 
+function prepareRoomRoulette(stage){
+ stage.className='rgScene';stage.dataset.phase='idle';stage.replaceChildren();
+ const heading=document.createElement('div');heading.className='rgHeading';heading.textContent='TAKOMIN ROOM ／ お部屋探し';
+ const viewport=document.createElement('div');viewport.className='rgViewport';
+ const track=document.createElement('div');track.className='rgTrack';viewport.append(track);
+ const pointer=document.createElement('div');pointer.className='rgPointer';pointer.setAttribute('aria-hidden','true');pointer.textContent='▼';viewport.append(pointer);
+ const road=document.createElement('div');road.className='rgRoad';road.setAttribute('aria-hidden','true');
+ const runner=document.createElement('div');runner.className='rgRunner';const sprite=document.createElement('img');sprite.alt='';
+ const ch=CHARACTERS.find(c=>c.id===state.characterId);
+ let ride='';try{ride=jetBookAssets()[ch?.name]?.ride||''}catch(e){}
+ if(ride){sprite.src=ride;sprite.onerror=()=>{sprite.onerror=null;sprite.src=portrait();runner.classList.remove('rgJet')};runner.classList.add('rgJet')}else sprite.src=portrait();
+ runner.append(sprite);road.append(runner);
+ for(let n=0;n<5;n++){const dust=document.createElement('i');dust.className='rgDust';dust.style.setProperty('--d',n);road.append(dust)}
+ const status=document.createElement('div');status.className='rgStatus';status.setAttribute('aria-live','polite');status.textContent='どんなお部屋があるかな？';
+ stage.append(heading,viewport,road,status);
+ const width=Math.max(1,viewport.clientWidth),cardWidth=Math.max(1,Math.round(width*.44)),start=(width-cardWidth)/2;
+ const cardCount=15;
+ for(let n=0;n<cardCount;n++){
+  const room=ROOMS[n%ROOMS.length],card=document.createElement('div');card.className='rgCard';card.style.width=cardWidth+'px';
+  const img=document.createElement('img');img.src=room.url;img.alt='';img.decoding='async';
+  const name=document.createElement('span');name.textContent=room.name+' 【'+room.rarity+'】';card.append(img,name);track.append(card);
+ }
+ track.style.setProperty('--rg-start',start+'px');
+ status.textContent='料金を選んで、お部屋を探しに出発！';
+}
+
 function playRoomRoulette(stage,picked,onFinish){
  const owner=state,go=$('gachaGo'),price=$('gachaPrice');
  const valid=()=>state===owner&&owner.setup==='room'&&stage.isConnected;
@@ -71,33 +97,24 @@ function playRoomRoulette(stage,picked,onFinish){
  }
  skip.onclick=finish;go.textContent='お部屋を探しています…';
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){timers.push(setTimeout(finish,300));return;}
- stage.className='rgScene';stage.dataset.phase='run';stage.replaceChildren();
- const heading=document.createElement('div');heading.className='rgHeading';heading.textContent='TAKOMIN ROOM ／ お部屋探し';
- const viewport=document.createElement('div');viewport.className='rgViewport';
- const track=document.createElement('div');track.className='rgTrack';viewport.append(track);
- const pointer=document.createElement('div');pointer.className='rgPointer';pointer.setAttribute('aria-hidden','true');pointer.textContent='▼';viewport.append(pointer);
- const road=document.createElement('div');road.className='rgRoad';road.setAttribute('aria-hidden','true');
- const runner=document.createElement('div');runner.className='rgRunner';const sprite=document.createElement('img');sprite.alt='';
- const ch=CHARACTERS.find(c=>c.id===owner.characterId);
- let ride='';try{ride=jetBookAssets()[ch?.name]?.ride||''}catch(e){}
- if(ride){sprite.src=ride;sprite.onerror=()=>{sprite.onerror=null;sprite.src=portrait();runner.classList.remove('rgJet')};runner.classList.add('rgJet')}else sprite.src=portrait();
- runner.append(sprite);road.append(runner);
- for(let n=0;n<5;n++){const dust=document.createElement('i');dust.className='rgDust';dust.style.setProperty('--d',n);road.append(dust)}
- const status=document.createElement('div');status.className='rgStatus';status.setAttribute('aria-live','polite');status.textContent='どんなお部屋があるかな？';
- stage.append(heading,viewport,road,status);
+ const viewport=stage.querySelector('.rgViewport'),track=stage.querySelector('.rgTrack'),status=stage.querySelector('.rgStatus');
+ status.textContent='どんなお部屋があるかな？';
  const width=Math.max(1,viewport.clientWidth),cardWidth=Math.max(1,Math.round(width*.44)),gap=10,firstStop=8,step=cardWidth+gap;
  const ranks=['N','R','UR','LR'],lower=ROOMS.filter(r=>ranks.indexOf(r.rarity)>=0&&ranks.indexOf(r.rarity)<ranks.indexOf(picked.rarity));
  const reverse=lower.length>0&&Math.random()<.35;
  const fakeRoom=reverse?lower[Math.floor(Math.random()*lower.length)]:picked,target=firstStop+(reverse?4:0);
  const chosen=Math.max(0,ROOMS.indexOf(picked));
- for(let n=0;n<target+3;n++){
+ for(let n=0;n<track.children.length;n++){
+  const card=track.children[n];card.style.width=cardWidth+'px';card.classList.toggle('rgTarget',n===target);card.classList.toggle('rgFirst',n===firstStop);
+  // The initial visible cards stay exactly as they were before pressing the button.
+  if(n<3)continue;
   const room=n===target?picked:n===firstStop?fakeRoom:ROOMS[(chosen+n-target+ROOMS.length*10)%ROOMS.length];
-  const card=document.createElement('div');card.className='rgCard';card.style.width=cardWidth+'px';if(n===target)card.classList.add('rgTarget');if(n===firstStop)card.classList.add('rgFirst');
-  const img=document.createElement('img');img.src=room.url;img.alt='';img.decoding='async';
-  const name=document.createElement('span');name.textContent=room.name+' 【'+room.rarity+'】';card.append(img,name);track.append(card);
+  card.querySelector('img').src=room.url;card.querySelector('span').textContent=room.name+' 【'+room.rarity+'】';
  }
  const start=(width-cardWidth)/2,end=start-firstStop*step;
  track.style.setProperty('--rg-start',start+'px');track.style.setProperty('--rg-slow',(start+(end-start)*.10)+'px');track.style.setProperty('--rg-brake',(start+(end-start)*.84)+'px');track.style.setProperty('--rg-end',end+'px');
+ // Start the existing animations on the very same screen.
+ void track.offsetWidth;stage.dataset.phase='run';
  function later(ms,fn){timers.push(setTimeout(()=>{if(valid()&&!done)fn()},ms))}
  later(1050,()=>{stage.dataset.phase='dash';status.textContent='たこ焼きJET、全速前進！！';takominGachaChime('N','charge')});
  later(3900,()=>{stage.dataset.phase='brake';status.textContent='おっ！？ このお部屋は……！';takominGachaChime('N','omen')});
@@ -116,9 +133,9 @@ function roulette(kind){
  const isChar=kind==='character',prices=isChar?[1000]:ROOM_PRICES;
  const title=isChar?'STEP 1　タコ民ガチャ':'STEP 2　お部屋ガチャ';
  const opts=prices.map((n,i)=>'<option value="'+i+'">'+n.toLocaleString()+' OCTO</option>').join('');
- const pic=isChar?portrait():ROOMS[0].url;
- open('🎰 '+title,'<p class="notice">所持 '+state.octo.toLocaleString()+' OCTO（ゲームの街と共通）</p><label>ガチャ料金</label><select id="gachaPrice" class="gachaSelect">'+opts+'</select>'+(isChar?takominGachaStage():'<div class="rouletteWindow" id="rouletteWindow"><img src="'+pic+'" alt="ルーレット"><strong>🎰 ガチャを回そう！</strong></div>')+'<button class="option gachaGo" id="gachaGo">'+(isChar?'ゲートを開く！':'🎰 ルーレットを回す！')+'</button><p class="radarNote">'+(isChar?'全21種（通常18種＋シークレット3種）・初期能力合計200。<br>'+CHARACTER_ODDS_TEXT+'<br>同じレア度の中では均等確率。育成・覚醒の基本条件は全員共通。':'高額ほど高レアが出やすくなります。')+'</p>');
+ open('🎰 '+title,'<p class="notice">所持 '+state.octo.toLocaleString()+' OCTO（ゲームの街と共通）</p><label>ガチャ料金</label><select id="gachaPrice" class="gachaSelect">'+opts+'</select>'+(isChar?takominGachaStage():'<div class="rgScene" id="rouletteWindow" data-phase="idle"></div>')+'<button class="option gachaGo" id="gachaGo">'+(isChar?'ゲートを開く！':'🎰 ルーレットを回す！')+'</button><p class="radarNote">'+(isChar?'全21種（通常18種＋シークレット3種）・初期能力合計200。<br>'+CHARACTER_ODDS_TEXT+'<br>同じレア度の中では均等確率。育成・覚醒の基本条件は全員共通。':'高額ほど高レアが出やすくなります。')+'</p>');
  $('closePanel').style.display='none';
+ if(!isChar)prepareRoomRoulette($('rouletteWindow'));
  $('gachaGo').onclick=()=>{
  const idx=Number($('gachaPrice').value),cost=prices[idx];
  if(isChar && state.octo-cost<ROOM_PRICES[0]){alert('お部屋ガチャ用に最低500 OCTOを残してください。');return}
