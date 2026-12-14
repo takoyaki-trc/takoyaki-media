@@ -42,6 +42,45 @@ function playTakominGacha(cost){
  later(openAt+4350,()=>phase('land',picked.rarity,picked.rarity==='SCR'?'SECRET!!':picked.name+' がやってきた！'));
  later(openAt+5100,finish);
 }
+
+function playRoomRoulette(stage,picked,onFinish){
+ const owner=state,go=$('gachaGo'),price=$('gachaPrice');
+ const valid=()=>state===owner&&owner.setup==='room'&&stage.isConnected;
+ let done=false,timers=[];
+ const skip=document.createElement('button');skip.type='button';skip.className='option tgSkip';skip.textContent='演出をスキップ ▶';go.after(skip);
+ function finish(){if(done)return;done=true;timers.forEach(clearTimeout);skip.remove();if(!valid())return;
+  stage.className='rouletteWindow';stage.removeAttribute('data-phase');stage.replaceChildren();
+  const img=document.createElement('img'),label=document.createElement('strong');img.src=picked.url;img.alt=picked.name;label.textContent=picked.name+'　【'+picked.rarity+'】';stage.append(img,label);onFinish();
+ }
+ skip.onclick=finish;go.textContent='お部屋を探しています…';
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){timers.push(setTimeout(finish,300));return;}
+ stage.className='rgScene';stage.dataset.phase='run';stage.replaceChildren();
+ const heading=document.createElement('div');heading.className='rgHeading';heading.textContent='TAKOMIN ROOM ／ お部屋探し';
+ const viewport=document.createElement('div');viewport.className='rgViewport';
+ const track=document.createElement('div');track.className='rgTrack';viewport.append(track);
+ const pointer=document.createElement('div');pointer.className='rgPointer';pointer.setAttribute('aria-hidden','true');pointer.textContent='▼';viewport.append(pointer);
+ const road=document.createElement('div');road.className='rgRoad';road.setAttribute('aria-hidden','true');
+ const runner=document.createElement('div');runner.className='rgRunner';const sprite=document.createElement('img');sprite.src=portrait();sprite.alt='';runner.append(sprite);road.append(runner);
+ for(let n=0;n<5;n++){const dust=document.createElement('i');dust.className='rgDust';dust.style.setProperty('--d',n);road.append(dust)}
+ const status=document.createElement('div');status.className='rgStatus';status.setAttribute('aria-live','polite');status.textContent='どんなお部屋があるかな？';
+ stage.append(heading,viewport,road,status);
+ const width=Math.max(1,viewport.clientWidth),cardWidth=Math.max(1,Math.round(width*.44)),gap=10,target=8,step=cardWidth+gap;
+ const chosen=Math.max(0,ROOMS.indexOf(picked));
+ for(let n=0;n<target+3;n++){
+  const room=n===target?picked:ROOMS[(chosen+n-target+ROOMS.length*10)%ROOMS.length];
+  const card=document.createElement('div');card.className='rgCard';card.style.width=cardWidth+'px';if(n===target)card.classList.add('rgTarget');
+  const img=document.createElement('img');img.src=room.url;img.alt='';img.decoding='async';
+  const name=document.createElement('span');name.textContent=room.name;card.append(img,name);track.append(card);
+ }
+ const start=(width-cardWidth)/2,end=start-target*step;
+ track.style.setProperty('--rg-start',start+'px');track.style.setProperty('--rg-slow',(start+(end-start)*.10)+'px');track.style.setProperty('--rg-brake',(start+(end-start)*.84)+'px');track.style.setProperty('--rg-end',end+'px');
+ function later(ms,fn){timers.push(setTimeout(()=>{if(valid()&&!done)fn()},ms))}
+ later(1050,()=>{stage.dataset.phase='dash';status.textContent='タコ民、猛ダッシュ！！';takominGachaChime('N','charge')});
+ later(3900,()=>{stage.dataset.phase='brake';status.textContent='おっ！？ このお部屋は……！';takominGachaChime(picked.rarity,'omen')});
+ later(5400,()=>{stage.dataset.phase='stop';status.textContent='ここに決めた！！';takominGachaChime(picked.rarity,'reveal')});
+ later(6100,finish);
+}
+
 function roulette(kind){
  if(kind==='character'&&state.setup!=='character')return;
  if(kind==='room'&&state.setup!=='room')return;
@@ -58,32 +97,20 @@ function roulette(kind){
  if(state.octo<cost){alert('OCTOが足りません');return}
  if(isChar){playTakominGacha(cost);return;}
  $('gachaGo').disabled=true;$('gachaPrice').disabled=true;
- const pool=isChar?CHARACTERS:ROOMS;
- const spinPool=isChar?pool.filter(x=>x.rarity!=='SCR'):pool;
- const stage=$('rouletteWindow');stage.classList.add('spinning');
- let tick=0;
- const interval=setInterval(()=>{const obj=spinPool[tick++%spinPool.length];stage.querySelector('img').src=isChar?obj.url:obj.url;stage.querySelector('strong').textContent=obj.name},90);
- setTimeout(()=>{
- clearInterval(interval);stage.classList.remove('spinning');
- const rank=isChar?chooseCharacterRank():chooseRank(idx);
- const candidates=pool.filter(x=>x.rarity===rank);
+ const stage=$('rouletteWindow'),pool=ROOMS;
+ const rank=chooseRank(idx),candidates=pool.filter(x=>x.rarity===rank);
  const picked=candidates[Math.floor(Math.random()*candidates.length)]||pool[Math.floor(Math.random()*pool.length)];
+ prepareTrainingResultAudio();
+ playRoomRoulette(stage,picked,()=>{
  state.octo-=cost;
- stage.querySelector('img').src=picked.url;stage.querySelector('strong').textContent=picked.name+'　【'+picked.rarity+'】';if(isChar)stage.querySelector('strong').dataset.characterRarity=picked.rarity;
- if(isChar){
-  state.characterId=picked.id;state.characterName=picked.name;unlockSCR(picked.id);state.rarity=picked.rarity;state.growth=picked.growth;state.personality=picked.personality;state.characterCost=cost;state.setup='room';
-  state.stats=initialStats(picked.id);state.specialSkillLevel=1;state.jetBossOrder=[];state.jetAllies=[];
-  state.gachaPracticeResult=true;
- }else{state.roomId=picked.id;state.roomCost=cost;state.setup='ready';roomBookRecord(state,true)}
+ state.roomId=picked.id;state.roomCost=cost;state.setup='ready';roomBookRecord(state,true);
  save();render();
- if(isChar){if(picked.rarity==='SCR'){stage.classList.add('scrReveal');stage.querySelector('strong').textContent='SECRET!!';setTimeout(showGachaPracticeResult,1250);}else showGachaPracticeResult();return;}
- const desc=isChar?'成長：'+GROWTH_NAMES[picked.growth]+'／性格：'+PERSONALITIES[picked.personality].name:'育成効果 ×'+roomGrowth(picked,state.characterId).toFixed(2)+(picked.characterId===state.characterId?' ／ PERFECT MATCH!!':'');
- const next=isChar?'🏠 次はお部屋ガチャへ':'🎮 72週間の育成を始める！';
- const btn=document.createElement('button');btn.className='option gachaGo';btn.textContent=next;
- btn.onclick=()=>{close();if(isChar)roulette('room');else{render();msg('育成スタート！');sponsorInit();sponsorOffer()}};
+ const desc='育成効果 ×'+roomGrowth(picked,state.characterId).toFixed(2)+(picked.characterId===state.characterId?' ／ PERFECT MATCH!!':'');
+ const btn=document.createElement('button');btn.className='option gachaGo';btn.textContent='🎮 72週間の育成を始める！';
+ btn.onclick=()=>{close();render();msg('育成スタート！');sponsorInit();sponsorOffer()};
  $('gachaGo').replaceWith(btn);
  const d=document.createElement('p');d.className='notice';d.textContent=desc;stage.after(d);
- },1700);
+ });
  };
 }
 function drawCharacter(){if(state.setup==='character')roulette('character');else if(state.setup==='room'){if(state.gachaPracticeResult)showGachaPracticeResult();else roulette('room');}}

@@ -18,10 +18,10 @@
 .tgScene:is([data-phase=open],[data-phase=peek],[data-phase=inside],[data-phase=emerge],[data-phase=land]) .tgDoorL{transform:translateX(-104%)}
 .tgScene:is([data-phase=open],[data-phase=peek],[data-phase=inside],[data-phase=emerge],[data-phase=land]) .tgDoorR{transform:translateX(104%)}
 .tgScene:is([data-phase=open],[data-phase=peek],[data-phase=inside],[data-phase=emerge],[data-phase=land]) .tgSeam{opacity:0}
-.tgPeekClip{position:absolute;inset:7% 3% 2%;overflow:hidden;z-index:2;clip-path:inset(0 0 51% 0);opacity:0;transition:clip-path .6s ease-out}
+.tgPeekClip{position:absolute;inset:7% 3% 2%;overflow:hidden;z-index:2;opacity:0;transition:transform .6s ease-out}
 .tgPeek{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center top;image-rendering:pixelated;filter:drop-shadow(0 0 3px var(--glow))}
 .tgScene[data-phase=peek] .tgPeekClip{opacity:1;animation:tgPeek .85s cubic-bezier(.2,.8,.25,1) both}
-.tgScene[data-phase=inside] .tgPeekClip{opacity:1;clip-path:inset(0);transform:translateX(0)}
+.tgScene[data-phase=inside] .tgPeekClip{opacity:1;transform:translateX(0)}
 .tgScene[data-phase=hush] .tgGate,.tgScene[data-phase=hush] .tgParticles,.tgScene[data-phase=hush]:before{opacity:0}
 .tgBeam{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,var(--glow),transparent 68%);opacity:0;z-index:1}
 .tgScene:is([data-phase=ascend],[data-phase=open],[data-phase=emerge]) .tgBeam{animation:tgGlow 1s ease-out both}
@@ -36,5 +36,39 @@
 .tgSkip{display:block;width:100%;text-align:center!important;font-size:13px!important;min-height:42px}
 .tgResult{--glow:#a5b7c7;position:relative;background:radial-gradient(ellipse at 50% 40%,#354b69,#131c37 75%)!important;color:#fff3cc;border-radius:4px!important;border:3px solid var(--glow)!important;box-shadow:inset 0 0 0 3px #212139;min-height:285px!important;padding:14px 8px!important}
 .tgResult img{height:clamp(150px,30vh,230px);max-width:88%;filter:drop-shadow(0 0 12px var(--glow))}.tgResultLabel{font-size:11px;letter-spacing:.18em;color:var(--glow);font-weight:bold}.tgNew{position:absolute;top:12px;left:12px;background:#f8d17d;color:#4e2b1b;padding:4px 7px;border:2px solid #fbe7ae;font-size:11px;font-weight:900;box-shadow:2px 2px #785025;z-index:2}.tgVoice{background:#fff6df;border:2px solid #c5a66d;border-radius:4px;padding:10px;text-align:center;line-height:1.5;font-weight:700}
-@keyframes tgKnock{0%,100%{transform:translate(-50%,-50%)}18%{transform:translate(-52%,-50%) rotate(-1deg)}35%{transform:translate(-48%,-50%) rotate(1deg)}65%{transform:translate(-50%,-50%)}}@keyframes tgSeam{0%,100%{opacity:.25}55%{opacity:.95}}@keyframes tgGlow{0%{opacity:.72}100%{opacity:0}}@keyframes tgPeek{0%{transform:translateX(-104%) rotate(-8deg)}65%{transform:translateX(5%) rotate(3deg)}100%{transform:translateX(0) rotate(0)}}@keyframes tgEmerge{0%{opacity:.85;transform:translate(-50%,-45%) scale(.28)}45%{opacity:1;transform:translate(-50%,-62%) scale(.63)}80%{opacity:1;transform:translate(-50%,-48%) scale(1.06)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}@keyframes tgSettle{0%,100%{transform:translate(-50%,-50%)}45%{transform:translate(-50%,-53%)}}@keyframes tgStar{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@keyframes tgKnock{0%,100%{transform:translate(-50%,-50%)}18%{transform:translate(-52%,-50%) rotate(-1deg)}35%{transform:translate(-48%,-50%) rotate(1deg)}65%{transform:translate(-50%,-50%)}}@keyframes tgSeam{0%,100%{opacity:.25}55%{opacity:.95}}@keyframes tgGlow{0%{opacity:.72}100%{opacity:0}}@keyframes tgPeek{0%{transform:translateX(108%)}70%{transform:translateX(39%)}100%{transform:translateX(45%)}}@keyframes tgEmerge{0%{opacity:.85;transform:translate(-50%,-45%) scale(.28)}45%{opacity:1;transform:translate(-50%,-62%) scale(.63)}80%{opacity:1;transform:translate(-50%,-48%) scale(1.06)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}@keyframes tgSettle{0%,100%{transform:translate(-50%,-50%)}45%{transform:translate(-50%,-53%)}}@keyframes tgStar{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 @media(prefers-reduced-motion:reduce){.tgScene *{animation:none!important;transition:none!important}.tgScene:is([data-phase=emerge],[data-phase=land]) .tgArrival{opacity:1}}
+
+/* v3.53: a full-body sprite slides behind the right gate jamb; the aperture clips it horizontally. */
+.tgPeekClip{inset:7% 0 2%;overflow:visible;transform:translateX(100%)}
+.tgScene[data-phase=inside] .tgPeekClip{animation:none;transition:transform .6s ease-out}
+.tgScene[data-phase=peek] .tgPeekClip{animation:tgPeek .85s cubic-bezier(.2,.8,.25,1) both}
+.tgScene:is([data-phase=emerge],[data-phase=land]) .tgPeekClip{opacity:0}
+/* Room roulette: visual-only track, deterministic final card. */
+.rgScene{position:relative;isolation:isolate;box-sizing:border-box;overflow:hidden;margin:10px 0;padding:12px 0 9px;min-height:300px;background:linear-gradient(#20294a,#303e59 59%,#775536 60%,#392e37);border:3px solid #ad8b51;border-radius:4px;box-shadow:inset 0 0 0 3px #302b42;color:#fff1cf;text-align:center}
+.rgHeading{font-size:11px;letter-spacing:.15em;color:#f0d193;font-weight:800;margin-bottom:8px}
+.rgViewport{position:relative;width:100%;height:clamp(120px,24vh,165px);overflow:hidden;padding-top:13px;box-sizing:content-box}
+.rgViewport:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 14px 0 18px -9px #161e37,inset -14px 0 18px -9px #161e37}
+.rgTrack{display:flex;align-items:stretch;gap:10px;width:max-content;height:100%;transform:translate3d(var(--rg-start,0px),0,0);animation:rgScroll 5.4s linear both;will-change:transform}
+.rgCard{flex:none;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;height:100%;background:#181f35;border:2px solid #b99b64;box-shadow:inset 0 0 0 2px #473b40;overflow:hidden;padding:3px}
+.rgCard img{display:block;width:100%;min-height:0;flex:1;object-fit:contain;image-rendering:pixelated}
+.rgCard span{font-size:10px;line-height:1.25;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 1px;color:#fff1cf}
+.rgPointer{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:2;color:#ffda76;font-size:19px;line-height:1;text-shadow:0 2px #714423}
+.rgRoad{position:relative;height:106px;margin-top:5px;background:repeating-linear-gradient(90deg,transparent 0 35px,#c3a274 35px 52px,transparent 52px 75px) bottom 8px left/100% 3px no-repeat;border-bottom:3px solid #ad8b51;overflow:hidden}
+.rgRunner{position:absolute;left:12%;bottom:3px;width:clamp(72px,27%,112px);height:100px;transform:translateX(-50%);z-index:2;animation:rgTravel 5.4s ease-out both}
+.rgRunner img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;transform-origin:center bottom}
+.rgScene[data-phase=dash] .rgRunner img{animation:rgRun .19s steps(2,end) infinite}
+.rgScene[data-phase=brake] .rgRunner img{animation:rgBrake .42s steps(3,end) infinite}
+.rgDust{position:absolute;left:38%;bottom:11px;width:7px;height:7px;background:#e1c496;opacity:0;z-index:1}
+.rgScene:is([data-phase=dash],[data-phase=brake]) .rgDust{animation:rgDust .48s steps(4,end) infinite;animation-delay:calc(var(--d)*.09s)}
+.rgStatus{min-height:24px;padding:5px 8px 0;font-size:clamp(13px,4vw,17px);font-weight:800;text-shadow:0 2px #291b28;line-height:1.4}
+.rgScene[data-phase=stop] .rgTarget{border-color:#ffe08a;box-shadow:0 0 12px #ffcf68,inset 0 0 0 2px #ffe08a;animation:rgHit .55s ease-out both}
+.rgScene[data-phase=stop] .rgRunner img{animation:rgStop .45s ease-out both}
+@keyframes rgScroll{0%{transform:translate3d(var(--rg-start),0,0);animation-timing-function:ease-in}20%{transform:translate3d(var(--rg-slow),0,0);animation-timing-function:linear}72%{transform:translate3d(var(--rg-brake),0,0);animation-timing-function:cubic-bezier(.1,.65,.2,1)}100%{transform:translate3d(var(--rg-end),0,0)}}
+@keyframes rgTravel{0%{left:12%}19%{left:12%}45%{left:54%}72%{left:58%}88%{left:54%}100%{left:50%}}
+@keyframes rgRun{0%,100%{transform:translateY(0) rotate(12deg)}50%{transform:translateY(-8px) rotate(6deg)}}
+@keyframes rgBrake{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-3px) rotate(-5deg)}}
+@keyframes rgDust{0%{opacity:.9;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(-64px,-18px) scale(.25)}}
+@keyframes rgHit{0%{filter:brightness(1.6)}100%{filter:brightness(1)}}
+@keyframes rgStop{0%{transform:rotate(-12deg)}45%{transform:translateY(-5px) rotate(5deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.rgScene *{animation:none!important}}
