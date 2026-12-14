@@ -1,4 +1,4 @@
-(()=>{'use strict';const m=createMarketTest(window.MARKET_CARDS),cards=new Map(m.catalog.map(c=>[c.id,c])),$=id=>document.getElementById(id),f=n=>n.toLocaleString('ja-JP');let tab='buy',pending=false;
+(()=>{'use strict';const m=createMarketTest(window.MARKET_CARDS),cards=new Map(m.catalog.map(c=>[c.id,c])),$=id=>document.getElementById(id),f=n=>n.toLocaleString('ja-JP');let tab='fair',pending=false,seller=null,walkTimer=0,walkToken=0;const booths=[{"id":"a","name":"まるさん","url":"https://ul.h3z.jp/6Oah7Clt.png","x":24,"y":27,"color":"rust"},{"id":"b","name":"こむぎさん","url":"https://ul.h3z.jp/VD8XA3M5.png","x":76,"y":27,"color":"blue"},{"id":"c","name":"ななさん","url":"https://ul.h3z.jp/rgQAaYlN.png","x":24,"y":68,"color":"green"},{"id":"me","name":"あなた","url":"https://ul.h3z.jp/bnmEBuVy.png","x":76,"y":68,"color":"gold"}];
 const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x},btn=(txt,cls,fn)=>{const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b},tell=s=>$('status').textContent=s;
 function match(c){const r=$('rank').value,q=$('search').value.trim().toLowerCase();return(r==='all'||c.rarity===r)&&(!q||(c.id+' '+c.name).toLowerCase().includes(q))}
 function historyRow(c,lines,buttons){const row=el('article','cardRow'),img=el('img','cardArt'),info=el('div','info'),actions=el('div','actions');img.src=c.img;img.alt=c.name;img.loading='lazy';info.append(el('small','rank rank-'+c.rarity,c.id+'　'+c.rarity),el('h3','',c.name));lines.forEach(([cls,txt])=>info.append(el('p',cls,txt)));actions.append(...buttons);info.append(actions);row.append(img,info);return row}
@@ -8,7 +8,7 @@ function showCard(c,lines,buttons){
  d.replaceChildren();
  const top=el('div','detailTop');top.append(el('small','rank rank-'+c.rarity,c.id+'　'+c.rarity),btn('×','detailClose',()=>d.close()));d.append(top,cardImage(c,'detailArt'),el('h2','detailName',c.name));
  lines.forEach(([cls,txt])=>d.append(el('p',cls,txt)));
- const actions=el('div','actions');for(const b of buttons){const run=b.onclick;b.onclick=()=>{d.close();run()};actions.append(b)}
+ const actions=el('div','actions');for(const b of buttons){const copy=btn(b.textContent,b.className,()=>{d.close();b.onclick()});copy.disabled=b.disabled;actions.append(copy)}
  if(actions.children.length)d.append(actions);d.append(btn('ショーケースに戻る','secondary detailBack',()=>d.close()));d.showModal()
 }
 function rowCard(c,lines,buttons){
@@ -23,11 +23,35 @@ function rowCard(c,lines,buttons){
  row.append(tile);return row
 }
 function dialog(title,detail,fn,card){if(pending)return;pending=true;const d=$('confirm');d.replaceChildren(el('h2','',title),el('p','meta',detail));let qty,price;if(card){qty=el('input');price=el('input');qty.type=price.type='number';qty.min=price.min='1';qty.max=String(Math.min(99,m.account('me').stock[card.id]));qty.value='1';price.step='1';price.placeholder='1枚あたりのOCTO';const q=el('label','','枚数'),p=el('label','','価格（OCTO / 枚）');q.append(qty);p.append(price);d.append(q,p)}const err=el('p','meta',''),actions=el('div','actions');function close(){pending=false;d.close()}actions.append(btn('やめる','secondary',close),btn('確定する','primary',()=>{if(!pending)return;try{const result=fn(qty?.value,price?.value);close();render();tell(result)}catch(e){err.textContent=e.message}}));d.append(err,actions);d.oncancel=()=>{pending=false};d.showModal()}
-function render(){const me=m.account('me'),list=$('list');$('wallet').textContent=f(me.wallet)+' OCTO';list.replaceChildren();list.classList.toggle('showcase',tab!=='history');$('shelfTitle').textContent=({buy:'カードショーケース',sell:'所持カード',mine:'出品中のカード',history:'取引履歴'})[tab];document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));$('filters').hidden=tab==='history';$('sort').hidden=tab!=='buy';
-if(tab==='buy'){let offers=m.list().filter(l=>l.seller!=='me'&&match(cards.get(l.id)));if($('sort').value==='cheap')offers.sort((a,b)=>a.price-b.price);else if($('sort').value==='expensive')offers.sort((a,b)=>b.price-a.price);else offers.reverse();for(const l of offers){const c=cards.get(l.id),b=btn('購入する','primary',()=>dialog('購入しますか？',c.name+' 1枚 ／ '+f(l.price)+' OCTO',()=>{m.buy('me',l.key);return '購入完了！ '+c.name+' を1枚獲得しました'}));b.disabled=me.wallet<l.price;list.append(rowCard(c,[['meta',m.account(l.seller).name+' ・ 残り '+l.qty+'枚'],['price',f(l.price)+' OCTO']], [b]))}}
+function resetFilters(){$('rank').value='all';$('search').value='';$('sort').value='new'}
+function go(next,owner=null){clearTimeout(walkTimer);walkToken++;tab=next;seller=owner;resetFilters();tell('');render();window.scrollTo(0,0)}
+function enterBooth(id){go(id==='me'?'mine':'buy',id)}
+function drawFair(){
+ const ground=$('fairGround');ground.replaceChildren();
+ const player=el('div','fairPlayer');player.append(cardImage({img:booths[3].url,name:'自分のタコ民'},'fairPlayerArt'),el('span','','あなた'));player.style.left='50%';player.style.top='91%';
+ const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
+ for(const stall of booths){
+  const offers=m.list().filter(l=>l.seller===stall.id),shop=btn('','fairBooth booth-'+stall.color,()=>{
+   clearTimeout(walkTimer);const token=++walkToken;
+   step(stall.x<50?43:57,stall.y+12);
+   const finish=()=>{if(token===walkToken&&tab==='fair')enterBooth(stall.id)};
+   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else walkTimer=setTimeout(finish,560);
+  });
+  shop.style.left=stall.x+'%';shop.style.top=stall.y+'%';shop.setAttribute('aria-label',stall.id==='me'?'自分のカード棚':stall.name+'のカード棚');
+  const sign=el('div','boothSign',stall.id==='me'?'自分の棚':stall.name+'の棚');
+  const person=cardImage({img:stall.url,name:stall.name},'boothPerson'),table=el('div','boothTable'),display=el('div','boothDisplay');
+  for(const l of offers.slice(0,3))display.append(cardImage(cards.get(l.id),'boothCard'));
+  if(!offers.length)display.append(el('span','boothEmpty',stall.id==='me'?'＋ カードを並べる':'売り切れ'));
+  table.append(display);shop.append(sign,person,table,el('div','boothStock',offers.length?offers.length+'種のカード':stall.id==='me'?'出店準備中':'また来てね'));ground.append(shop);
+ }
+ ground.append(player);ground.onclick=e=>{if(e.target.closest?.('button'))return;clearTimeout(walkTimer);walkToken++;const r=ground.getBoundingClientRect();step(Math.max(43,Math.min(57,(e.clientX-r.left)/r.width*100)),Math.max(15,Math.min(94,(e.clientY-r.top)/r.height*100)))};
+}
+function render(){const me=m.account('me'),list=$('list');$('wallet').textContent=f(me.wallet)+' OCTO';$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){drawFair();return}
+list.replaceChildren();list.classList.toggle('showcase',tab!=='history');$('shopOwner').textContent=tab==='buy'?(seller?m.account(seller).name+'の棚':'みんなのカード'):'自分の棚';$('ownerTools').hidden=tab==='buy';$('addStock').hidden=tab==='sell';$('showHistory').hidden=tab==='history';$('backShelf').hidden=tab==='mine';$('shelfTitle').textContent=({buy:'陳列カード',sell:'棚に並べるカードを選ぶ',mine:'自分の陳列カード',history:'取引履歴'})[tab];$('filters').hidden=tab==='history';$('sort').hidden=tab!=='buy';
+if(tab==='buy'){let offers=m.list().filter(l=>l.seller!=='me'&&(!seller||l.seller===seller)&&match(cards.get(l.id)));if($('sort').value==='cheap')offers.sort((a,b)=>a.price-b.price);else if($('sort').value==='expensive')offers.sort((a,b)=>b.price-a.price);else offers.reverse();for(const l of offers){const c=cards.get(l.id),b=btn('購入する','primary',()=>dialog('購入しますか？',c.name+' 1枚 ／ '+f(l.price)+' OCTO',()=>{m.buy('me',l.key);return '購入完了！ '+c.name+' を1枚獲得しました'}));b.disabled=me.wallet<l.price;list.append(rowCard(c,[['meta',m.account(l.seller).name+' ・ 残り '+l.qty+'枚'],['price',f(l.price)+' OCTO']], [b]))}}
 else if(tab==='sell'){for(const c of m.catalog.filter(c=>me.stock[c.id]>0&&match(c)))list.append(rowCard(c,[['meta','所持 '+me.stock[c.id]+'枚']],[btn('出品する','primary',()=>dialog(c.name+' を出品','所持 '+me.stock[c.id]+'枚 ／ 出品中はカードを取り置きします。',(q,p)=>{if(!q||!p)throw Error('枚数と価格を入力してください');m.add('me',c.id,Number(p),Number(q));tab='mine';return '出品しました'},c))]))}
 else if(tab==='mine'){for(const l of m.list().filter(l=>l.seller==='me'&&match(cards.get(l.id)))){const c=cards.get(l.id);list.append(rowCard(c,[['meta','出品中 '+l.qty+'枚'],['price',f(l.price)+' OCTO / 枚']],[btn('取り消す','secondary',()=>dialog('出品を取り消しますか？','残り '+l.qty+'枚を所持カードに戻します。',()=>{m.cancel('me',l.key);return '取り消しました'})),btn('テスト購入','primary',()=>dialog('テスト購入者が購入します','仮の購入者が1枚購入します。',()=>{m.buy('buyer',l.key);return '売れました！ '+f(l.price)+' OCTO を受け取りました'}))]))}}
 else for(const h of m.history().filter(h=>h.buyer==='me'||h.seller==='me'))list.append(rowCard(cards.get(h.id),[['meta',h.buyer==='me'?'購入済み ／ '+m.account(h.seller).name:'販売済み ／ '+m.account(h.buyer).name],['price',(h.buyer==='me'?'−':'+')+f(h.cost)+' OCTO']],[]));
 $('shelfCount').textContent=list.children.length+' 件';if(!list.children.length)list.append(el('p','empty','該当するカードはありません。'))}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;render();
+$('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>go('buy');$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;render();
 })();
