@@ -1,4 +1,4 @@
-(()=>{'use strict';const m=createMarketTest(window.MARKET_CARDS),cards=new Map(m.catalog.map(c=>[c.id,c])),$=id=>document.getElementById(id),f=n=>n.toLocaleString('ja-JP');let tab='fair',pending=false,seller=null,walkTimer=0,walkToken=0;const booths=[{"id":"a","name":"まるさん","url":"https://ul.h3z.jp/6Oah7Clt.png","x":24,"y":27,"color":"rust"},{"id":"b","name":"こむぎさん","url":"https://ul.h3z.jp/VD8XA3M5.png","x":76,"y":27,"color":"blue"},{"id":"c","name":"ななさん","url":"https://ul.h3z.jp/rgQAaYlN.png","x":24,"y":68,"color":"green"},{"id":"me","name":"あなた","url":"https://ul.h3z.jp/bnmEBuVy.png","x":76,"y":68,"color":"gold"}];
+(()=>{'use strict';const m=createMarketTest(window.MARKET_CARDS),cards=new Map(m.catalog.map(c=>[c.id,c])),$=id=>document.getElementById(id),f=n=>n.toLocaleString('ja-JP');let tab='fair',pending=false,seller=null,walkTimer=0,walkToken=0;const booths=[{"id":"a","name":"まるさん","url":"https://ul.h3z.jp/6Oah7Clt.png","x":24,"y":27,"color":"rust"},{"id":"b","name":"こむぎさん","url":"https://ul.h3z.jp/VD8XA3M5.png","x":76,"y":27,"color":"blue"},{"id":"c","name":"ななさん","url":"https://ul.h3z.jp/rgQAaYlN.png","x":24,"y":68,"color":"green"},{"id":"d","name":"ぽんさん","url":"https://ul.h3z.jp/ATPXGlod.png","color":"blue"},{"id":"e","name":"おもちさん","url":"https://ul.h3z.jp/Tc3YjFfX.png","color":"green"},{"id":"f","name":"そらさん","url":"https://ul.h3z.jp/S7HLjlUL.png","color":"rust"},{"id":"me","name":"あなた","url":"https://ul.h3z.jp/bnmEBuVy.png","x":76,"y":68,"color":"gold"}];let zone=0;const PER_ZONE=3,zoneCount=()=>Math.max(1,Math.ceil(booths.filter(s=>s.id!=='me').length/PER_ZONE));
 const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x},btn=(txt,cls,fn)=>{const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b},tell=s=>$('status').textContent=s;
 function match(c){const r=$('rank').value,q=$('search').value.trim().toLowerCase();return(r==='all'||c.rarity===r)&&(!q||(c.id+' '+c.name).toLowerCase().includes(q))}
 function historyRow(c,lines,buttons){const row=el('article','cardRow'),img=el('img','cardArt'),info=el('div','info'),actions=el('div','actions');img.src=c.img;img.alt=c.name;img.loading='lazy';info.append(el('small','rank rank-'+c.rarity,c.id+'　'+c.rarity),el('h3','',c.name));lines.forEach(([cls,txt])=>info.append(el('p',cls,txt)));actions.append(...buttons);info.append(actions);row.append(img,info);return row}
@@ -27,17 +27,18 @@ function resetFilters(){$('rank').value='all';$('search').value='';$('sort').val
 function go(next,owner=null){clearTimeout(walkTimer);walkToken++;tab=next;seller=owner;resetFilters();tell('');render();window.scrollTo(0,0)}
 function enterBooth(id){go(id==='me'?'mine':'buy',id)}
 function drawFair(){
- const ground=$('fairGround');ground.replaceChildren();
- const player=el('div','fairPlayer');player.append(cardImage({img:booths[3].url,name:'自分のタコ民'},'fairPlayerArt'),el('span','','あなた'));player.style.left='50%';player.style.top='91%';
+ const ground=$('fairGround');ground.replaceChildren();zone=Math.max(0,Math.min(zone,zoneCount()-1));$('zoneLabel').textContent='第'+(zone+1)+'区画 / 全'+zoneCount()+'区画';$('zonePrev').disabled=zone===0;$('zoneNext').disabled=zone>=zoneCount()-1;
+ const player=el('div','fairPlayer');player.append(cardImage({img:booths.find(s=>s.id==='me').url,name:'自分のタコ民'},'fairPlayerArt'),el('span','','あなた'));player.style.left='50%';player.style.top='91%';
  const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
- for(const stall of booths){
+ const visible=booths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(booths.find(s=>s.id==='me'));
+ for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:i,x=slot%2?76:24,y=slot<2?26:68;
   const offers=m.list().filter(l=>l.seller===stall.id),shop=btn('','fairBooth booth-'+stall.color,()=>{
    clearTimeout(walkTimer);const token=++walkToken;
-   step(stall.x<50?43:57,stall.y+12);
+   step(x<50?43:57,y+15);
    const finish=()=>{if(token===walkToken&&tab==='fair')enterBooth(stall.id)};
    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else walkTimer=setTimeout(finish,560);
   });
-  shop.style.left=stall.x+'%';shop.style.top=stall.y+'%';shop.setAttribute('aria-label',stall.id==='me'?'自分のカード棚':stall.name+'のカード棚');
+  shop.style.left=x+'%';shop.style.top=y+'%';shop.setAttribute('aria-label',stall.id==='me'?'自分のカード棚':stall.name+'のカード棚');
   const sign=el('div','boothSign',stall.id==='me'?'自分の棚':stall.name+'の棚');
   const person=cardImage({img:stall.url,name:stall.name},'boothPerson'),table=el('div','boothTable'),display=el('div','boothDisplay');
   for(const l of offers.slice(0,3))display.append(cardImage(cards.get(l.id),'boothCard'));
@@ -53,5 +54,7 @@ else if(tab==='sell'){for(const c of m.catalog.filter(c=>me.stock[c.id]>0&&match
 else if(tab==='mine'){for(const l of m.list().filter(l=>l.seller==='me'&&match(cards.get(l.id)))){const c=cards.get(l.id);list.append(rowCard(c,[['meta','出品中 '+l.qty+'枚'],['price',f(l.price)+' OCTO / 枚']],[btn('取り消す','secondary',()=>dialog('出品を取り消しますか？','残り '+l.qty+'枚を所持カードに戻します。',()=>{m.cancel('me',l.key);return '取り消しました'})),btn('テスト購入','primary',()=>dialog('テスト購入者が購入します','仮の購入者が1枚購入します。',()=>{m.buy('buyer',l.key);return '売れました！ '+f(l.price)+' OCTO を受け取りました'}))]))}}
 else for(const h of m.history().filter(h=>h.buyer==='me'||h.seller==='me'))list.append(rowCard(cards.get(h.id),[['meta',h.buyer==='me'?'購入済み ／ '+m.account(h.seller).name:'販売済み ／ '+m.account(h.buyer).name],['price',(h.buyer==='me'?'−':'+')+f(h.cost)+' OCTO']],[]));
 $('shelfCount').textContent=list.children.length+' 件';if(!list.children.length)list.append(el('p','empty','該当するカードはありません。'))}
+function changeZone(n){if(tab!=='fair'||n<0||n>=zoneCount())return;clearTimeout(walkTimer);walkToken++;zone=n;drawFair()}
+$('zonePrev').onclick=()=>changeZone(zone-1);$('zoneNext').onclick=()=>changeZone(zone+1);
 $('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>go('buy');$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;render();
 })();
