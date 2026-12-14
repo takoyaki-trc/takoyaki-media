@@ -1,6 +1,7 @@
 (()=>{'use strict';const players=[{"name":"タコにゃん","id":"TN-054","room":"https://ul.h3z.jp/HYd0Zk12.png","url":"https://ul.h3z.jp/bnmEBuVy.png","player":"あなた","key":0},{"name":"人生寄り道タコ民","id":"TN-057","room":"https://ul.h3z.jp/qJ8aMc9l.png","url":"https://ul.h3z.jp/6Oah7Clt.png","player":"まるさん","key":1},{"name":"返し職人タコ民","id":"TN-066","room":"https://ul.h3z.jp/hFvwC4mn.png","url":"https://ul.h3z.jp/VD8XA3M5.png","player":"こむぎさん","key":2},{"name":"防水タコ民","id":"TN-063","room":"https://ul.h3z.jp/HS4caHhd.png","url":"https://ul.h3z.jp/rgQAaYlN.png","player":"ななさん","key":3},{"name":"ナビタコ民","id":"TN-056","room":"https://ul.h3z.jp/gj6Y4sja.png","url":"https://ul.h3z.jp/ATPXGlod.png","player":"ぽんさん","key":4},{"name":"せばだばタコ民","id":"TN-060","room":"https://ul.h3z.jp/Dt3uIlbJ.png","url":"https://ul.h3z.jp/Tc3YjFfX.png","player":"おもちさん","key":5},{"name":"踏破タコ民","id":"TN-055","room":"https://ul.h3z.jp/L45w08Dk.png","url":"https://ul.h3z.jp/S7HLjlUL.png","player":"そらさん","key":6}];
 const $=id=>document.getElementById(id),scene=$('scene'),body=$('body'),title=$('title'),notice=$('toast');let mode='plaza',selected=null,guest=null,timer=0,toastTimer=0;const records=[],stamped=new Set(),gifted=new Set();
-const spots=[[26,48],[73,48],[25,69],[73,70],[43,31],[55,87],[49,58],[30,87],[70,30],[20,59],[80,58],[48,77]];
+const spots=[[29,42],[71,43],[23,58],[75,59],[49,48],[52,71],[39,61],[30,72],[66,70],[18,48],[83,48],[51,57]];
+let localPlazaURL='';
 const points=[spots[7],spots[0],spots[1],spots[2],spots[3],spots[4],spots[5]];
 const make=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const action=(label,cls,fn)=>{const e=make('button',cls,label);e.type='button';e.onclick=fn;return e};
@@ -8,13 +9,21 @@ function toast(t){notice.textContent=t;notice.classList.remove('hidden');clearTi
 function heading(t,sub){body.replaceChildren(make('h2','',t),make('p','',sub))}
 function tabs(){for(const el of document.querySelectorAll('[data-tab]'))el.setAttribute('aria-current',String(el.dataset.tab===(mode==='visit'?'plaza':mode)))}
 function actor(p,cls,x,y){const b=make('button','actor '+cls+(p.key===0?' mine':''));b.type='button';b.setAttribute('aria-label',p.player+'の'+p.name);b.style.left=x+'%';if(y!==null)b.style.top=y+'%';const im=make('img');im.alt=p.name;im.src=p.url;im.draggable=false;im.onerror=()=>{im.alt=p.name};b.append(im,make('span','',p.player));return b}
-function clear(){clearInterval(timer);scene.replaceChildren();body.replaceChildren();selected=null;guest=null}
+function clear(){clearInterval(timer);scene.replaceChildren();body.replaceChildren();$('socialMain').classList.remove('plazaMode');scene.classList.remove('plazaScene');selected=null;guest=null}
 function label(t){scene.append(make('div','sceneLabel',t))}
-function plaza(){clear();mode='plaza';title.textContent='タコ民交流広場';tabs();const a=make('div','art plaza-art');a.innerHTML=$('plazaArt').innerHTML;const svg=a.querySelector('svg');svg.setAttribute('preserveAspectRatio','none');scene.append(a);label('交流テスト・サンプル住民');
-const nodes=players.map((p,i)=>{const b=actor(p,'',...points[i]);b.onclick=e=>{e.stopPropagation();choose(p,b,nodes)};scene.append(b);return b});
-scene.onclick=e=>{if(mode!=='plaza')return;const r=scene.getBoundingClientRect(),x=Math.max(12,Math.min(88,(e.clientX-r.left)/r.width*100)),y=Math.max(30,Math.min(94,(e.clientY-r.top)/r.height*100));if(Math.abs(x-50)<13&&Math.abs(y-49)<11)return;nodes[0].style.left=x+'%';nodes[0].style.top=y+'%'};
-heading('誰かに会いに行こう','タコ民をタップしてお部屋へ。空いている場所をタップすると自分が移動します。');
-let tick=0;timer=setInterval(()=>{if(mode!=='plaza')return;tick++;const i=1+tick%6;if(selected?.key===i)return;const [x,y]=spots[(tick*3+i)%spots.length];nodes[i].style.left=x+'%';nodes[i].style.top=y+'%'},3300)
+function plaza(){
+ clear();mode='plaza';title.textContent='タコ民交流広場';tabs();$('socialMain').classList.add('plazaMode');scene.classList.add('plazaScene');
+ const map=make('div','plazaMap'),art=make('img','plazaImage');art.alt='交流広場の背景';art.draggable=false;map.append(art);scene.append(map);
+ const missing=make('div','plazaMissing hidden'),message=make('p','','背景画像のアップロード待ち'),picker=make('input','');picker.type='file';picker.accept='image/png,image/webp,image/jpeg';picker.setAttribute('aria-label','背景画像を選択');missing.append(message,picker);map.append(missing);
+ art.onload=()=>{missing.classList.add('hidden');art.classList.remove('hidden');map.classList.add('plazaReady')};
+ art.onerror=()=>{art.classList.add('hidden');map.classList.remove('plazaReady');missing.classList.remove('hidden')};
+ picker.onchange=()=>{const f=picker.files?.[0];if(!f||!/^image\//.test(f.type))return;if(localPlazaURL)URL.revokeObjectURL(localPlazaURL);localPlazaURL=URL.createObjectURL(f);art.src=localPlazaURL};
+ art.src=localPlazaURL||'./social-plaza-v11.webp';
+ const shop=make('button','plazaShop','トレカ販売所');shop.type='button';shop.onclick=e=>{e.stopPropagation();toast('トレカ販売所は準備中です')};map.append(shop);
+ const nodes=players.map((p,i)=>{const node=actor(p,'',...points[i]);node.onclick=e=>{e.stopPropagation();choose(p,node,nodes)};map.append(node);return node});
+ scene.onclick=e=>{if(mode!=='plaza'||e.target.closest?.('.plazaMissing,button,input'))return;const r=map.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(x<16||x>84||y<40||y>74)return;nodes[0].style.left=x+'%';nodes[0].style.top=y+'%'};
+ heading('誰かに会いに行こう','タコ民をタップしてお部屋へ。');
+ let tick=0;timer=setInterval(()=>{if(mode!=='plaza')return;tick++;const i=1+tick%6;if(selected?.key===i)return;const [x,y]=spots[(tick*3+i)%spots.length];nodes[i].style.left=x+'%';nodes[i].style.top=y+'%'},3300)
 }
 function choose(p,node,nodes){selected=p;nodes.forEach(n=>n.classList.toggle('selected',n===node));heading(p.player,p.name+(p.key===0?' ／ 自分のタコ民':' ／ サンプルプレイヤー'));const row=make('div','row');row.append(action(p.key===0?'自分のお部屋へ':'お部屋に遊びに行く','primary',()=>room(p)),action('閉じる','secondary',()=>{selected=null;nodes.forEach(n=>n.classList.remove('selected'));heading('誰かに会いに行こう','気になるタコ民をタップ。')}));body.append(row)}
 function room(p){clear();mode=p.key===0?'home':'visit';guest=p;title.textContent=p.key===0?'自分のお部屋':p.player+'のお部屋';tabs();scene.onclick=null;const a=make('div','art room-art'),im=make('img');im.src=p.room;im.alt='お部屋';a.append(im);scene.append(a);label('交流テスト');
