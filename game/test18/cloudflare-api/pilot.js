@@ -1,0 +1,59 @@
+import {validate as validateCard} from "./vault.js";
+const SITE="https://takoyaki-card.com",MAX=999999999999,PID=/^pilot-player-[a-f0-9-]{36}$/,CID=/^pilot-card-[a-f0-9]{64}$/,LID=/^pilot-list-[a-f0-9-]{36}$/;
+const hdr={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
+const json=(data,status=200)=>Response.json(data,{status,headers:hdr});
+const enc=new TextEncoder(),hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
+const digest=async v=>hex(await crypto.subtle.digest("SHA-256",typeof v==="string"?enc.encode(v):v));
+const sql=(env,q,...a)=>env.DB.prepare(q).bind(...a);
+const price=n=>Number.isSafeInteger(n)&&n>0&&n<=MAX;
+async function read(req,max){const r=req.body?.getReader();if(!r)throw Error("body");let n=0,s="";const d=new TextDecoder("utf-8",{fatal:true});try{for(;;){const {done,value}=await r.read();if(done)break;n+=value.byteLength;if(n>max){await r.cancel();throw Error("size");}s+=d.decode(value,{stream:true});}return s+d.decode();}finally{r.releaseLock();}}
+async function data(req,max=4096){if(!req.headers.get("Content-Type")?.startsWith("application/json"))throw Error("media");return JSON.parse(await read(req,max));}
+async function admin(key,env){if(!env.ADMIN_KEY||!key||key.length>256)return false;return crypto.subtle.timingSafeEqual(await crypto.subtle.digest("SHA-256",enc.encode(key)),await crypto.subtle.digest("SHA-256",enc.encode(env.ADMIN_KEY)));}
+async function account(req,env){const t=req.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!t)return null;const p=await sql(env,"SELECT p.player_id,p.username,p.octo FROM player_sessions s JOIN players p ON p.player_id=s.player_id WHERE s.token_hash=? AND datetime(s.expires_at)>CURRENT_TIMESTAMP AND p.player_id GLOB 'pilot-player-*'",await digest(t)).first();return p&&PID.test(p.player_id)?p:null;}
+const fields="c.card_id,c.title,c.rarity,c.score,c.creator_name,c.created_at,c.owner_id";
+function adminPage(){return new Response('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><h1>青空フリマ 試験アカウント発行</h1><p>管理者専用・最大10名・各10,000試験OCTO。実際のゲーム残高とは無関係。発行キーは本人にだけ渡してください。</p><form method="POST" action="/pilot-admin" autocomplete="off"><label>ADMIN_KEY <input type="password" name="key" maxlength="256" required></label><p><label>ユーザー名 <input name="name" maxlength="16" required></label></p><button>発行</button></form><a href="/">保存診断</a></html>',{headers:{...hdr,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});}
+async function issue(env,name){if(typeof name!=="string"||!name.trim()||Array.from(name.trim()).length>16||/[\u0000-\u001f\u007f]/.test(name))return json({error:"名前は1〜16文字"},400);const id="pilot-player-"+crypto.randomUUID(),t=hex(crypto.getRandomValues(new Uint8Array(32))),exp=new Date(Date.now()+90*86400000).toISOString();const q=await env.DB.batch([sql(env,"INSERT INTO players(player_id,username,octo) SELECT ?,?,10000 WHERE (SELECT COUNT(*) FROM players WHERE player_id GLOB 'pilot-player-*')<10",id,name.trim()),sql(env,"INSERT INTO player_sessions(token_hash,player_id,expires_at) SELECT ?,player_id,? FROM players WHERE player_id=?",await digest(t),exp,id)]);return q[0].meta.changes===1&&q[1].meta.changes===1?json({username:name.trim(),player_id:id,login_key:t,expires_at:exp,test_octo:10000},201):json({error:"試験アカウント上限"},409);}
+async function route(req,env,url){const path=url.pathname,method=req.method;
+ if(path==="/pilot-admin"){
+  if(method==="GET")return adminPage();
+  if(method!=="POST"||req.headers.get("Origin")!==url.origin)return json({error:"Forbidden"},403);
+  if(!req.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded"))return json({error:"Invalid request"},400);
+  const f=new URLSearchParams(await read(req,4096));if(!await admin(f.get("key"),env))return json({error:"Unauthorized"},401);return issue(env,f.get("name"));
+ }
+ const me=await account(req,env);if(!me)return json({error:"招待キーが無効または期限切れ"},401);const id=me.player_id;
+ if(path==="/pilot/me"&&method==="GET")return json({player:me,test:true});
+ if(path==="/pilot/cards"&&method==="GET"){const q=await sql(env,"SELECT "+fields+",l.listing_id,l.price FROM custom_cards c LEFT JOIN market_listings l ON l.card_id=c.card_id WHERE c.owner_id=? AND c.card_id GLOB 'pilot-card-*' ORDER BY c.created_at DESC",id).all();return json({cards:q.results});}
+ if(path==="/pilot/cards"&&method==="POST"){
+  const d=validateCard(await data(req,1450000));if(!d)return json({error:"カード形式が不正"},400);
+  const cid="pilot-card-"+await digest(id+":"+await digest(d.bytes)),key="online-pilot/"+cid+".jpg";
+  const old=await sql(env,"SELECT owner_id FROM custom_cards WHERE card_id=? AND creator_id=?",cid,id).first();
+  if(old&&old.owner_id!==id)return json({card_id:cid,already_imported:true,transferred:true});
+  if(!old){const q=await sql(env,"INSERT OR IGNORE INTO custom_cards(card_id,creator_id,owner_id,creator_name,title,rarity,score,image_key,card_data) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM custom_cards WHERE creator_id=?)<100",cid,id,id,me.username,d.title,d.rarity,d.score,key,JSON.stringify({source:"unverified-pilot",cardMeta:JSON.parse(d.data).cardMeta}),id).run();if(q.meta.changes!==1){const found=await sql(env,"SELECT owner_id FROM custom_cards WHERE card_id=? AND creator_id=?",cid,id).first();if(!found)return json({error:"カード上限100枚"},409);if(found.owner_id!==id)return json({card_id:cid,already_imported:true,transferred:true});}}
+  await env.CARD_IMAGES.put(key,d.bytes,{httpMetadata:{contentType:"image/jpeg"}});return json({card_id:cid,already_imported:!!old},old?200:201);
+ }
+ if(path==="/pilot/listings"&&method==="GET"){const q=await sql(env,"SELECT "+fields+",l.listing_id,l.seller_id,l.price,p.username AS seller_name FROM market_listings l JOIN custom_cards c ON c.card_id=l.card_id JOIN players p ON p.player_id=l.seller_id WHERE c.card_id GLOB 'pilot-card-*' AND l.seller_id GLOB 'pilot-player-*' AND c.owner_id=l.seller_id ORDER BY l.created_at DESC LIMIT 1000").all();return json({listings:q.results});}
+ if(path==="/pilot/listings"&&method==="POST"){const d=await data(req);if(!CID.test(d?.card_id||"")||!price(d.price))return json({error:"カード・価格が不正"},400);const c=await sql(env,"SELECT image_key FROM custom_cards WHERE card_id=? AND owner_id=?",d.card_id,id).first();if(!c||c.image_key!=="online-pilot/"+d.card_id+".jpg"||!await env.CARD_IMAGES.head(c.image_key))return json({error:"所有カードまたは画像を確認できません"},409);const lid="pilot-list-"+crypto.randomUUID();const q=await sql(env,"INSERT OR IGNORE INTO market_listings(listing_id,card_id,seller_id,price) SELECT ?,card_id,owner_id,? FROM custom_cards WHERE card_id=? AND owner_id=?",lid,d.price,d.card_id,id).run();return q.meta.changes===1?json({listing_id:lid},201):json({error:"出品済みまたは所有権変更"},409);}
+ const cancel=path.match(/^\/pilot\/listings\/([^/]+)$/);
+ if(cancel&&LID.test(cancel[1])&&method==="DELETE"){const q=await sql(env,"DELETE FROM market_listings WHERE listing_id=? AND seller_id=?",cancel[1],id).run();return q.meta.changes===1?json({cancelled:true}):json({error:"出品なし"},409);}
+ const buy=path.match(/^\/pilot\/listings\/([^/]+)\/buy$/);
+ if(buy&&LID.test(buy[1])&&method==="POST"){
+  const d=await data(req);if(!price(d?.price))return json({error:"価格が不正"},400);const tx="pilot-tx-"+crypto.randomUUID();
+  const q=await env.DB.batch([
+   sql(env,"INSERT OR IGNORE INTO market_transactions(transaction_id,listing_id,card_id,seller_id,buyer_id,price) SELECT ?,l.listing_id,l.card_id,l.seller_id,b.player_id,l.price FROM market_listings l JOIN custom_cards c ON c.card_id=l.card_id JOIN players b ON b.player_id=? JOIN players s ON s.player_id=l.seller_id WHERE l.listing_id=? AND l.price=? AND c.owner_id=l.seller_id AND c.card_id GLOB 'pilot-card-*' AND s.player_id GLOB 'pilot-player-*' AND b.player_id<>s.player_id AND b.octo>=l.price AND s.octo<=?-l.price",tx,id,buy[1],d.price,MAX),
+   sql(env,"UPDATE players SET octo=octo-(SELECT price FROM market_transactions WHERE transaction_id=?),updated_at=CURRENT_TIMESTAMP WHERE player_id=(SELECT buyer_id FROM market_transactions WHERE transaction_id=?)",tx,tx),
+   sql(env,"UPDATE players SET octo=octo+(SELECT price FROM market_transactions WHERE transaction_id=?),updated_at=CURRENT_TIMESTAMP WHERE player_id=(SELECT seller_id FROM market_transactions WHERE transaction_id=?)",tx,tx),
+   sql(env,"UPDATE custom_cards SET owner_id=(SELECT buyer_id FROM market_transactions WHERE transaction_id=?) WHERE card_id=(SELECT card_id FROM market_transactions WHERE transaction_id=?)",tx,tx),
+   sql(env,"DELETE FROM market_listings WHERE listing_id=(SELECT listing_id FROM market_transactions WHERE transaction_id=?)",tx)
+  ]);return q[0].meta.changes===1?json({purchased:true,transaction_id:tx}):json({error:"売り切れ・価格変更・残高不足・自分の出品"},409);
+ }
+ if(path==="/pilot/history"&&method==="GET"){const q=await sql(env,"SELECT t.transaction_id,t.card_id,t.seller_id,t.buyer_id,t.price,t.created_at,c.title FROM market_transactions t JOIN custom_cards c ON c.card_id=t.card_id WHERE t.transaction_id GLOB 'pilot-tx-*' AND (t.buyer_id=? OR t.seller_id=?) ORDER BY t.created_at DESC LIMIT 100",id,id).all();return json({transactions:q.results});}
+ const image=path.match(/^\/pilot\/cards\/([^/]+)\/image$/);
+ if(image&&CID.test(image[1])&&method==="GET"){const row=await sql(env,"SELECT c.image_key FROM custom_cards c WHERE c.card_id=? AND (c.owner_id=? OR EXISTS (SELECT 1 FROM market_listings l WHERE l.card_id=c.card_id AND l.seller_id=c.owner_id))",image[1],id).first();if(!row||row.image_key!=="online-pilot/"+image[1]+".jpg")return json({error:"Not Found"},404);const obj=await env.CARD_IMAGES.get(row.image_key);return obj?new Response(obj.body,{headers:{...hdr,"Content-Type":"image/jpeg","Content-Security-Policy":"default-src 'none'"}}):json({error:"画像未保存"},404);}
+ return json({error:"Not Found"},404);
+}
+export async function handlePilot(req,env,url){
+ if(url.pathname!=="/pilot-admin"&&!url.pathname.startsWith("/pilot/"))return null;const origin=req.headers.get("Origin");if(origin&&origin!==SITE&&origin!==url.origin)return json({error:"Forbidden"},403);if(url.pathname==="/pilot-admin"&&origin&&origin!==url.origin)return json({error:"Forbidden"},403);
+ const cors=origin===SITE&&url.pathname.startsWith("/pilot/")?{"Access-Control-Allow-Origin":SITE,"Vary":"Origin","Access-Control-Allow-Methods":"GET,POST,DELETE,OPTIONS","Access-Control-Allow-Headers":"Authorization,Content-Type"}:{};
+ let response;try{response=req.method==="OPTIONS"&&origin===SITE&&url.pathname.startsWith("/pilot/")?new Response(null,{status:204}):await route(req,env,url);}catch{return new Response(JSON.stringify({error:"処理できませんでした。接続または入力を確認して再試行してください"}),{status:503,headers:{...hdr,...cors,"Content-Type":"application/json"}});}
+ const out=new Headers(response.headers);for(const [k,v] of Object.entries(cors))out.set(k,v);return new Response(response.body,{status:response.status,headers:out});
+}

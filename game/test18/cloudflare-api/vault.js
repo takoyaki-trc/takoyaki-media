@@ -41,7 +41,7 @@ function jpegDimensions(b) {
   }
   return null;
 }
-function validate(d) {
+export function validate(d) {
   if(!d||typeof d!=="object"||typeof d.title!=="string"||typeof d.image!=="string")return null;
   const title=d.title.trim();
   if(!title||Array.from(title).length>80||/[\u0000-\u001f\u007f]/.test(title))return null;
