@@ -59,7 +59,7 @@ function drawFair(){
  scaleMarketSprite(walkingArt,avatar.id);player.append(walkingArt,el('span','','あなた'));player.style.left='50%';player.style.top='91%';
  const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
  const visible=booths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(booths.find(s=>s.id==='me'));
- for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:i,x=slot%2?76:24,y=slot<2?26:68;
+ for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:i,x=slot%2?76:24,y=slot<2?26:74;
   const offers=m.list().filter(l=>l.seller===stall.id),shop=btn('','fairBooth booth-'+stall.color,()=>{
    clearTimeout(walkTimer);const token=++walkToken;
    step(x<50?43:57,y+15);
