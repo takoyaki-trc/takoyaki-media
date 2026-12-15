@@ -81,8 +81,8 @@
   try{await call("/pilot/listings","POST",{card_id:id,price});}catch(e){await refresh().catch(()=>{});throw e;}
   await refresh();notify("出品しました！");$("marketOnlineStatus").textContent="自分の屋台に並べました";
  }
- async function cancel(l){if(!await gameConfirm("出品を取り消す？",l.title,"カードを所持カードに戻します。","取り消す ▶"))return;if(l.official_id)await window.OfficialMarket.cancel(key,l.listing_id);else await call("/pilot/listings/"+l.listing_id,"DELETE");await refresh();notify("出品を取り消しました");}
- async function buy(l){if(!await gameConfirm("購入しますか？",l.title+" ／ "+money(l.price)+" OCTO","購入したカードは共通トレカ図鑑に追加されます。","購入する ▶"))return;const result=await window.CommonOcto.buy(key,l.listing_id,l.price);await refresh();notify(l.official_id&&!state.officialReady?"購入成立済み・カード受取のため更新してください":result.syncPending?"購入済み・残高を再同期してください":"購入しました！ トレカ図鑑に追加されました");}
+ async function cancel(l){if(!await gameConfirm("出品を取り消す？",asCard(l).name,"カードを所持カードに戻します。","取り消す ▶"))return;if(l.official_id)await window.OfficialMarket.cancel(key,l.listing_id);else await call("/pilot/listings/"+l.listing_id,"DELETE");await refresh();notify("出品を取り消しました");}
+ async function buy(l){if(!await gameConfirm("購入しますか？",asCard(l).name+" ／ "+money(l.price)+" OCTO","購入したカードは共通トレカ図鑑に追加されます。","購入する ▶"))return;const result=await window.CommonOcto.buy(key,l.listing_id,l.price);await refresh();notify(l.official_id&&!state.officialReady?"購入成立済み・カード受取のため更新してください":result.syncPending?"購入済み・残高を再同期してください":"購入しました！ トレカ図鑑に追加されました");}
  async function sellOfficial(c){
   if(!state.enabled||!state.officialReady||!state.walletReady)throw Error(state.officialError||"オンライン同期が必要です");
   const price=await priceDialog(c.name);if(price===null)return;
