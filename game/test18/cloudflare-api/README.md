@@ -24,3 +24,6 @@ v0.3.5: authenticated POST /pilot/shop-profile stores the selected catalog avata
 
 
 v0.3.6: common OCTO compatibility settlement. Separate common_octo_wallets and common_octo_syncs tables, no import of pilot balances. One initial import per existing device credential, subsequent legacy wallet deltas idempotent per operation, local journal and Web Locks; market purchase reserve locally before request, D1 atomic debit/credit/ownership/listing/history. Sellers can be offline; credit applied when browser next synchronizes. Legacy gameplay earnings/spending still browser-trusted and can be forged or restored from old backup; not a fully authoritative economy, device migration/recovery not supported. Use for development with known players only. Old official card and skin payments remain disabled.
+
+
+v0.3.7: deployment retry, no settlement logic change. Local SQLite verification of the settlement statements passed first import, duplicate operation, replay, competing buyer after purchase, offline seller credit, card ownership and listing removal. Mock browser tests passed initial migration, local earnings, seller credit, purchase, rejected purchase refund and lost response recovery. These are not production D1 tests. Previous Workers Builds for v0.3.6 returned failure without a diagnostic in GitHub; Cloudflare logs required if retry fails.
