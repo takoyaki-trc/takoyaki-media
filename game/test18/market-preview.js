@@ -59,10 +59,12 @@ function drawFair(){
  scaleMarketSprite(walkingArt,avatar.id);player.append(walkingArt,el('span','','あなた'));player.style.left='50%';player.style.top='91%';
  const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
  const visible=allBooths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(meBooth);
- for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:i,x=slot%2?76:24,y=slot<2?26:74;
+ // Slightly stagger the four stalls, keeping the middle passage and page edges clear.
+ const positions=[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77}];
+ for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:i,{x,y}=positions[slot];
   const offers=[...(!remote(stall.id)?m.list().filter(l=>l.seller===stall.id).map(l=>({card:cards.get(l.id)})):[]),...(online.state.enabled&&(stall.id==='me'||remote(stall.id))?online.offers(stall.id):[])],shop=btn('','fairBooth booth-'+stall.color,()=>{
    clearTimeout(walkTimer);const token=++walkToken;
-   step(x<50?43:57,y+15);
+   step(x<50?43:57,Math.min(94,y+15));
    const finish=()=>{if(token===walkToken&&tab==='fair')enterBooth(stall.id)};
    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else walkTimer=setTimeout(finish,560);
   });
