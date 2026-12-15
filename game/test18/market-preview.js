@@ -59,9 +59,12 @@ function drawFair(){
    shop.classList.add('counterBooth');
    const wrap=el('div','counterWrap'),art=cardImage({img:skin.art,name:''},'counterArt');
    art.alt='';art.setAttribute('aria-hidden','true');
-   const shopName=m.account(stall.id).name+'のショップ',label=el('div','counterName');
-   const chars=Array.from(shopName),lines=chars.length<=10?[shopName]:[chars.slice(0,Math.ceil(chars.length/2)).join(''),chars.slice(Math.ceil(chars.length/2)).join('')];
-   const longest=Math.max(...lines.map(s=>Array.from(s).length));
+   const ownerName=m.account(stall.id).name,suffix='のショップ',shopName=ownerName+suffix,label=el('div','counterName');
+   const chars=Array.from(ownerName),suffixWidth=Array.from(suffix).length*.68;
+   const twoLines=chars.length+suffixWidth>10;
+   const split=twoLines?Math.min(chars.length,Math.ceil((chars.length+suffixWidth)/2)):chars.length;
+   const lines=twoLines?[{name:chars.slice(0,split).join(''),suffix:''},{name:chars.slice(split).join(''),suffix}]:[{name:ownerName,suffix}];
+   const longest=Math.max(...lines.map(line=>Array.from(line.name).length+Array.from(line.suffix).length*.68));
    const layout=skin.layout;
    if(layout){
     wrap.style.aspectRatio='80 / '+layout.h;
@@ -69,11 +72,17 @@ function drawFair(){
     wrap.style.setProperty('--counter-name-top',layout.nameY+'%');
     wrap.style.setProperty('--counter-name-side',((100-layout.nameWidth)/2)+'%');
    }
-   const fitWidth=layout?layout.nameWidth-3:56;
-   label.style.fontSize='min(13px,'+(fitWidth/Math.max(1,longest)).toFixed(2)+'cqw)';
-   label.className='counterName'+(lines.length>1?' counterNameTwo':'');
+   const fitWidth=layout?layout.nameWidth-5:54;
+   const size=Math.min(twoLines?6.8:11,fitWidth/Math.max(1,longest));
+   label.style.fontSize='min('+(twoLines?12:16)+'px,'+size.toFixed(2)+'cqw)';
+   label.className='counterName'+(twoLines?' counterNameTwo':'');
    label.title=shopName;label.setAttribute('aria-label',shopName);
-   for(const line of lines)label.append(el('span','counterNameLine',line));
+   for(const line of lines){
+    const row=el('span','counterNameLine');
+    if(line.name)row.append(el('span','counterOwnerName',line.name));
+    if(line.suffix)row.append(el('span','counterNameSuffix',line.suffix));
+    label.append(row);
+   }
    display.className='counterCards';wrap.append(art,display,label);shop.append(person,wrap,stock);
   }else{table.append(display);shop.append(sign,setBoothSkin(shop,skin),person,table,stock)}
   ground.append(shop);
