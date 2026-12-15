@@ -25,6 +25,7 @@ function sharedOctoRead(){const n=Number(localStorage.getItem(SHARED_OCTO_KEY)??
 function sharedOctoWrite(v){localStorage.setItem(SHARED_OCTO_KEY,String(Math.max(0,Math.floor(Number(v)||0))))}
 function attachSharedOcto(s){Object.defineProperty(s,'octo',{configurable:true,enumerable:false,get:sharedOctoRead,set:sharedOctoWrite});return s}
 attachSharedOcto(state);
+void window.TakominCollection?.capture(state.madeCards).catch(()=>{});
 if(state.fatigueWeek===undefined)state.fatigueWeek=0;delete state.gender;delete state.ageGroup;if(state.eventPending==null)state.eventPending=false;if(!state.setup)state.setup=state.roomId?'ready':'character';if(!Array.isArray(state.rentPaidWeeks))state.rentPaidWeeks=[];if(state.evicted==null)state.evicted=false;if(state.raceWins==null)state.raceWins=0;if(state.raceRuns==null)state.raceRuns=0;if(!Array.isArray(state.madeCards))state.madeCards=[];if(!Array.isArray(state.raceResults))state.raceResults=[];if(state.careerEnded==null)state.careerEnded=false;
 
 // Demo balancing values: per-character original starting-stat table has not been supplied.
@@ -654,9 +655,11 @@ function judgeDrawing(){
   state.eventDone=true;state.eventPending=false;
   if(!Array.isArray(state.madeCards))state.madeCards=[];
   state.madeCards.push({week:state.day,title:cardTitle,topic:topic.name,effect,tier,score,reward,salePrice:reward,review:payload.review,image:cardImage,cardMeta:meta,mode:'オリジナルトレカ',createdAt:new Date().toISOString()});
+  const archivePending=window.TakominCollection?.capture(state.madeCards.slice());
   if(state.madeCards.length>12)state.madeCards.shift();
   state.log.unshift('WEEK '+state.day+' 自作トレカ：'+meta.rarity+' / OCTO +'+reward);
   try{save()}catch(e){}
+  if(archivePending)archivePending.then(failed=>{if(failed)console.warn('自作カードの端末保管に失敗：元の育成保存は維持')}).catch(()=>{});
   showCustomCardResult({...payload,meta,image:cardImage});jrAttachCardPublish({...payload,meta,image:cardImage});
  });});
 }
@@ -1790,7 +1793,7 @@ function stats(){
  open('📊 ステータス','<div class="overallRank"><small>総合ランク</small><strong>'+rank+'</strong><span>平均能力 '+overall+' ／ 999</span><span>必殺技 LV'+specialLevel(state.stats)+' ／ 合計 '+ABILITY_KEYS.reduce((n,k)=>n+state.stats[k],0)+'</span></div><div class="rankStats">'+rows+'</div><p class="rankFooter">WEEK '+state.day+' / 72　❤️ '+state.hp+' / '+maxTrainingHP()+'<br>キャラ '+state.rarity+' ／ '+GROWTH_NAMES[state.growth]+'型 ／ '+PERSONALITIES[state.personality].name+'<br>覚醒 '+state.awakeCount+'回 ／ レース '+state.raceWins+'勝 '+state.raceRuns+'戦</p>');
 }
 function escapeCardText(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function book(){const owned=Object.entries(state.cards);open('📚 獲得カード','<button class="option" id="imageSettings">🖼️ カード画像の表示設定</button>'+((state.madeCards||[]).length?'<h3>🎨 自作トレカ</h3><div class="myCardGrid">'+state.madeCards.map(c=>'<div><img src="'+c.image+'" alt="自作カード"><b>'+c.tier+'</b><small>'+ (c.title?escapeCardText(c.title):'無題のトレカ') +'</small><small>🪙 '+Number(c.reward||0).toLocaleString()+' OCTO</small></div>').join('')+'</div>':'')+(owned.length?owned.map(([id,count])=>{const c=CARDS.find(x=>x.id===id);return '<div class="statrow"><span style="display:flex;align-items:center;gap:8px">'+(c?'<img src="'+cardActualImage(c)+'" style="width:48px;height:65px;object-fit:contain" alt="">':'')+'<span>'+id+' '+(c?.name||'')+'</span></span><b>×'+count+'</b></div>'}).join(''):'まだ購入カードを持っていません。すごろくの購入イベントで集めよう！') );$('imageSettings').onclick=registerCardImages;}
+function book(){const owned=Object.entries(state.cards);open('📚 獲得カード','<button class="option" id="imageSettings">🖼️ カード画像の表示設定</button><a class="option" href="./card-collection.html?v=1">🎨 自作トレカコレクションへ</a>'+((state.madeCards||[]).length?'<h3>🎨 自作トレカ</h3><div class="myCardGrid">'+state.madeCards.map(c=>'<div><img src="'+c.image+'" alt="自作カード"><b>'+c.tier+'</b><small>'+ (c.title?escapeCardText(c.title):'無題のトレカ') +'</small><small>🪙 '+Number(c.reward||0).toLocaleString()+' OCTO</small></div>').join('')+'</div>':'')+(owned.length?owned.map(([id,count])=>{const c=CARDS.find(x=>x.id===id);return '<div class="statrow"><span style="display:flex;align-items:center;gap:8px">'+(c?'<img src="'+cardActualImage(c)+'" style="width:48px;height:65px;object-fit:contain" alt="">':'')+'<span>'+id+' '+(c?.name||'')+'</span></span><b>×'+count+'</b></div>'}).join(''):'まだ購入カードを持っていません。すごろくの購入イベントで集めよう！') );$('imageSettings').onclick=registerCardImages;}
 const fixed={7:['初めての給料日','お店の手伝いをしたお礼にオクトをもらった！',[['ありがとう！',200,0],['もっと働きたい！',300,-10]]],13:['第1の試練','24枚の神経衰弱で勝負！',[['集中して挑戦する',0,12],['落ち着いて挑戦する',0,7]]],18:['タコ民交流会','仲間が遊びに来た！',[['一緒に遊ぶ',0,8],['お菓子を分ける',0,5]]],25:['第2の試練','ハイ＆ローの勝負だ！',[['HIGHを選ぶ',150,5],['LOWを選ぶ',150,5]]],30:['トレカ即売会','会場が大にぎわい！',[['売り子を手伝う',250,-8],['展示を見学する',0,10]]],38:['第3の試練','運命のルーレット！',[['勇気を出して挑む',0,14],['慎重に挑む',0,9]]],42:['最終調整','育成もいよいよ終盤！',[['走り込み',0,10],['ゆっくり整える',0,5]]],50:['新しい目標','世界大会を目指そう！',[['がんばる',0,5],['準備する',0,5]]]};
 function playEventBlackout(){
  const veil=document.createElement('div');veil.className='eventBlackout';veil.innerHTML='<div class="eventBlackoutLabel">！ EVENT ！</div>';
