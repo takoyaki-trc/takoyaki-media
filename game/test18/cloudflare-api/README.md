@@ -21,3 +21,6 @@ v0.3.4: retire test-balance purchase execution; the old buy route returns 409 wi
 
 
 v0.3.5: authenticated POST /pilot/shop-profile stores the selected catalog avatar ID and optional 16-grapheme shop speech in a lazily created market_shop_profiles table. GET /pilot/listings left-joins public avatar/speech fields. No arbitrary image URLs, no wallet changes. Existing shops without a published profile use the default until the owner revisits the updated market or changes avatar in the updated plaza. Purchase remains disabled pending authoritative common OCTO settlement.
+
+
+v0.3.6: common OCTO compatibility settlement. Separate common_octo_wallets and common_octo_syncs tables, no import of pilot balances. One initial import per existing device credential, subsequent legacy wallet deltas idempotent per operation, local journal and Web Locks; market purchase reserve locally before request, D1 atomic debit/credit/ownership/listing/history. Sellers can be offline; credit applied when browser next synchronizes. Legacy gameplay earnings/spending still browser-trusted and can be forged or restored from old backup; not a fully authoritative economy, device migration/recovery not supported. Use for development with known players only. Old official card and skin payments remain disabled.

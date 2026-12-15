@@ -1,4 +1,5 @@
 import {validate as validateCard} from "./vault.js";
+import {syncWallet,buyCreator} from "./common-octo.js";
 const SITE="https://takoyaki-card.com",MAX=999999999999,PID=/^pilot-player-[a-f0-9-]{36}$/,CID=/^pilot-card-[a-f0-9]{64}$/,LID=/^pilot-list-[a-f0-9-]{36}$/;
 const hdr={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json=(data,status=200)=>Response.json(data,{status,headers:hdr});
@@ -51,12 +52,13 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   await sql(env,"INSERT INTO market_shop_profiles(player_id,avatar_id,speech) VALUES (?,?,?) ON CONFLICT(player_id) DO UPDATE SET avatar_id=COALESCE(excluded.avatar_id,market_shop_profiles.avatar_id),speech=COALESCE(excluded.speech,market_shop_profiles.speech),updated_at=CURRENT_TIMESTAMP",id,avatar,speech).run();
   return json({saved:true});
  }
+ if(path==="/pilot/wallet/sync"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return syncWallet(env,id,await data(req));}
  if(path==="/pilot/me"&&method==="GET")return json({player:me,test:true});
  if(path==="/pilot/collection"&&method==="GET"){
   const q=await env.DB.batch([
    sql(env,"SELECT "+fields+",p.username AS owner_name,l.listing_id,l.price FROM custom_cards c JOIN players p ON p.player_id=c.owner_id LEFT JOIN market_listings l ON l.card_id=c.card_id WHERE c.owner_id=? AND c.card_id GLOB 'pilot-card-*' ORDER BY c.created_at DESC",id),
    sql(env,"SELECT card_id,owner_id FROM custom_cards WHERE creator_id=? AND card_id GLOB 'pilot-card-*'",id),
-   sql(env,"SELECT t.card_id,t.price,t.created_at,s.username AS seller_name,b.username AS buyer_name FROM market_transactions t JOIN custom_cards c ON c.card_id=t.card_id JOIN players s ON s.player_id=t.seller_id JOIN players b ON b.player_id=t.buyer_id WHERE c.owner_id=? AND c.card_id GLOB 'pilot-card-*' AND t.transaction_id GLOB 'pilot-tx-*' ORDER BY t.created_at DESC LIMIT 500",id)
+   sql(env,"SELECT t.card_id,t.price,t.created_at,s.username AS seller_name,b.username AS buyer_name FROM market_transactions t JOIN custom_cards c ON c.card_id=t.card_id JOIN players s ON s.player_id=t.seller_id JOIN players b ON b.player_id=t.buyer_id WHERE c.owner_id=? AND c.card_id GLOB 'pilot-card-*' AND (t.transaction_id GLOB 'pilot-tx-*' OR t.transaction_id GLOB 'live-tx-*') ORDER BY t.created_at DESC LIMIT 500",id)
   ]);return json({player:me,owned:q[0].results,created:q[1].results,history:q[2].results});
  }
  if(path==="/pilot/cards"&&method==="GET"){const q=await sql(env,"SELECT "+fields+",l.listing_id,l.price FROM custom_cards c LEFT JOIN market_listings l ON l.card_id=c.card_id WHERE c.owner_id=? AND c.card_id GLOB 'pilot-card-*' ORDER BY c.created_at DESC",id).all();return json({cards:q.results});}
@@ -80,8 +82,8 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
  const cancel=path.match(/^\/pilot\/listings\/([^/]+)$/);
  if(cancel&&LID.test(cancel[1])&&method==="DELETE"){const q=await sql(env,"DELETE FROM market_listings WHERE listing_id=? AND seller_id=?",cancel[1],id).run();return q.meta.changes===1?json({cancelled:true}):json({error:"出品なし"},409);}
  const buy=path.match(/^\/pilot\/listings\/([^/]+)\/buy$/);
- if(buy&&LID.test(buy[1])&&method==="POST")return json({error:"共通OCTOの決済準備中です"},409);
- if(path==="/pilot/history"&&method==="GET"){const q=await sql(env,"SELECT t.transaction_id,t.card_id,t.seller_id,t.buyer_id,t.price,t.created_at,c.title FROM market_transactions t JOIN custom_cards c ON c.card_id=t.card_id WHERE t.transaction_id GLOB 'pilot-tx-*' AND (t.buyer_id=? OR t.seller_id=?) ORDER BY t.created_at DESC LIMIT 100",id,id).all();return json({transactions:q.results});}
+ if(buy&&LID.test(buy[1])&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return buyCreator(env,id,buy[1],await data(req));}
+ if(path==="/pilot/history"&&method==="GET"){const q=await sql(env,"SELECT t.transaction_id,t.card_id,t.seller_id,t.buyer_id,t.price,t.created_at,c.title FROM market_transactions t JOIN custom_cards c ON c.card_id=t.card_id WHERE (t.transaction_id GLOB 'pilot-tx-*' OR t.transaction_id GLOB 'live-tx-*') AND (t.buyer_id=? OR t.seller_id=?) ORDER BY t.created_at DESC LIMIT 100",id,id).all();return json({transactions:q.results});}
  const image=path.match(/^\/pilot\/cards\/([^/]+)\/image$/);
  if(image&&CID.test(image[1])&&method==="GET"){const row=await sql(env,"SELECT c.image_key FROM custom_cards c WHERE c.card_id=? AND (c.owner_id=? OR EXISTS (SELECT 1 FROM market_listings l WHERE l.card_id=c.card_id AND l.seller_id=c.owner_id))",image[1],id).first();if(!row||row.image_key!=="online-pilot/"+image[1]+".jpg")return json({error:"Not Found"},404);const obj=await env.CARD_IMAGES.get(row.image_key);return obj?new Response(obj.body,{headers:{...hdr,"Content-Type":"image/jpeg","Content-Security-Policy":"default-src 'none'"}}):json({error:"画像未保存"},404);}
  return json({error:"Not Found"},404);

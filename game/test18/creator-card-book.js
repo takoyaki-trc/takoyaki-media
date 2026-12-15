@@ -43,7 +43,7 @@
   node("p","", "現在の所有者："+(local?"未登録・端末作品":(c.owner_name||me?.username||"不明")),d);
   node("p","", "制作日："+(cardDate(c)||"不明（旧カード）"),d);
   if(!cardDate(c)&&c.created_at)node("p","","クラウド登録日："+String(c.created_at).slice(0,10),d);
-  if(c.listing_id)node("p","","出品中："+Number(c.price).toLocaleString()+" 試験OCTO",d);
+  if(c.listing_id)node("p","","出品中："+Number(c.price).toLocaleString()+" OCTO",d);
   if(!local){node("b","","取引履歴",d);const rows=history.filter(t=>t.card_id===c.card_id);if(!rows.length)node("p","","取引記録なし",d);for(const t of rows)node("p","",String(t.created_at||"").slice(0,10)+" ／ "+(t.buyer_name||"購入者")+" ← "+(t.seller_name||"販売者")+" ／ "+Number(t.price).toLocaleString()+" OCTO",d);}
  }
  async function mount(root,career){
