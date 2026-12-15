@@ -22,6 +22,13 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
  }
  const me=await account(req,env);if(!me)return json({error:"招待キーが無効または期限切れ"},401);const id=me.player_id;
  if(path==="/pilot/me"&&method==="GET")return json({player:me,test:true});
+ if(path==="/pilot/collection"&&method==="GET"){
+  const q=await env.DB.batch([
+   sql(env,"SELECT "+fields+",p.username AS owner_name,l.listing_id,l.price FROM custom_cards c JOIN players p ON p.player_id=c.owner_id LEFT JOIN market_listings l ON l.card_id=c.card_id WHERE c.owner_id=? AND c.card_id GLOB 'pilot-card-*' ORDER BY c.created_at DESC",id),
+   sql(env,"SELECT card_id,owner_id FROM custom_cards WHERE creator_id=? AND card_id GLOB 'pilot-card-*'",id),
+   sql(env,"SELECT t.card_id,t.price,t.created_at,s.username AS seller_name,b.username AS buyer_name FROM market_transactions t JOIN custom_cards c ON c.card_id=t.card_id JOIN players s ON s.player_id=t.seller_id JOIN players b ON b.player_id=t.buyer_id WHERE c.owner_id=? AND c.card_id GLOB 'pilot-card-*' AND t.transaction_id GLOB 'pilot-tx-*' ORDER BY t.created_at DESC LIMIT 500",id)
+  ]);return json({player:me,owned:q[0].results,created:q[1].results,history:q[2].results});
+ }
  if(path==="/pilot/cards"&&method==="GET"){const q=await sql(env,"SELECT "+fields+",l.listing_id,l.price FROM custom_cards c LEFT JOIN market_listings l ON l.card_id=c.card_id WHERE c.owner_id=? AND c.card_id GLOB 'pilot-card-*' ORDER BY c.created_at DESC",id).all();return json({cards:q.results});}
  if(path==="/pilot/cards"&&method==="POST"){
   const d=validateCard(await data(req,1450000));if(!d)return json({error:"カード形式が不正"},400);

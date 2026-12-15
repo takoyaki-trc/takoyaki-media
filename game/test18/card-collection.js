@@ -25,8 +25,8 @@
   for(const t of h.transactions)node("p",(t.buyer_id===me.player_id?"購入":"販売")+"："+t.title+" ／ "+Number(t.price).toLocaleString()+" OCTO ／ "+t.created_at,$("history"));
   for(const id of ["owned","listings","history"])if(!$(id).children.length)node("p","まだありません。",$(id));
  }
- function clear(){key="";me=null;wipe();$("online").hidden=true;$("account").textContent="";}
+ function clear(){window.CreatorCardSession.clear();key="";me=null;wipe();$("online").hidden=true;$("account").textContent="";}
  $("refresh").onclick=()=>run(local);$("reload").onclick=()=>run(online);
- $("login").onclick=()=>run(async()=>{if(!/^[a-f0-9]{64}$/.test($("key").value.trim()))throw Error("64文字の招待キーを入力してください");clear();key=$("key").value.trim();$("key").value="";try{await online();await local();status("試験アカウントに接続しました");}catch(e){clear();await local().catch(()=>{});throw e;}});
- $("logout").onclick=()=>run(async()=>{clear();await local();status("ログアウトしました");});run(local);
+ $("login").onclick=()=>run(async()=>{if(!/^[a-f0-9]{64}$/.test($("key").value.trim()))throw Error("64文字の招待キーを入力してください");clear();key=$("key").value.trim();$("key").value="";try{await online();window.CreatorCardSession.set(key);await local();status("試験アカウントに接続しました");}catch(e){clear();await local().catch(()=>{});throw e;}});
+ $("logout").onclick=()=>run(async()=>{clear();await local();status("ログアウトしました");});const remembered=window.CreatorCardSession.get();if(remembered){key=remembered;run(async()=>{try{await online();await local();}catch(e){clear();await local();throw e;}});}else run(local);
 })();

@@ -19,27 +19,27 @@
   return {me:m.player,owned:c.cards,listings:l.listings,history:h.transactions};
  }
  async function readLocal(){
-  localError=false;try{const failed=await window.TakominCollection.migrate();state.local=await window.TakominCollection.all();localError=!!failed;}catch{localError=true;state.local=[];}
+  localError=false;try{const failed=await window.TakominCollection.migrate();state.local=await window.TakominCollection.all();if(state.me){const owned=await window.CreatorCardSession.request("/pilot/collection",key);state.local=await window.CreatorCardSession.unregistered(state.local,state.me.player_id,owned.created);}localError=!!failed;}catch{localError=true;state.local=[];}
  }
  function banner(){
-  $("marketMode").textContent=state.enabled?"オンライン自作トレカ区画（招待制）":"通常カード・ローカル試遊区画";
-  $("marketModeToggle").textContent=state.enabled?"通常の試遊区画へ":"自作トレカ・オンライン区画へ";
+  $("marketMode").textContent=state.enabled?"オンラインクリエイターズカード区画（招待制）":"通常カード・ローカル試遊区画";
+  $("marketModeToggle").textContent=state.enabled?"通常の試遊区画へ":"クリエイターズカード・オンライン区画へ";
   $("marketOnlineRefresh").hidden=!state.enabled;
-  $("marketTestNote").textContent=state.enabled?"招待制TEST・クラウドの試験OCTOで取引します。実ゲームのOCTO・通常カードとは別です。採点・レア度は未検証。":"TEST 3.4・仮の通常カードと残高を使用。売買の仮データは再読み込みで初期化。アバターとひと言は保存されます。";
+  $("marketTestNote").textContent=state.enabled?"招待制TEST・クラウドの試験OCTOで取引します。実ゲームのOCTO・通常カードとは別です。採点・レア度は未検証。":"TEST 3.5・仮の通常カードと残高を使用。売買の仮データは再読み込みで初期化。アバターとひと言は保存されます。";
   $("marketWalletLabel").textContent=state.enabled?"オンライン試験残高":"テスト所持金";
  }
  async function refresh(){Object.assign(state,await snapshot());clearImages();await readLocal();banner();redraw();}
  async function run(action){if(busy)return;busy=true;$("marketModeToggle").disabled=true;$("marketOnlineRefresh").disabled=true;try{await action();}catch(e){notify(e.message||"処理できませんでした");$("marketOnlineStatus").textContent=e.message||"処理できませんでした";}finally{busy=false;$("marketModeToggle").disabled=false;$("marketOnlineRefresh").disabled=false;}}
- function reset(){key="";state.enabled=false;state.me=null;state.owned=[];state.listings=[];state.history=[];state.local=[];clearImages();$("marketOnlineStatus").textContent="";banner();enter();}
+ function reset(){window.CreatorCardSession.clear();key="";state.enabled=false;state.me=null;state.owned=[];state.listings=[];state.history=[];state.local=[];clearImages();$("marketOnlineStatus").textContent="";banner();enter();}
  function bind(callbacks){
   redraw=callbacks.redraw;notify=callbacks.notify;enter=callbacks.enter;
   const login=$("marketOnlineLogin"),input=$("marketOnlineKey"),err=$("marketOnlineError");
-  $("marketModeToggle").onclick=()=>{if(busy)return;if(state.enabled){reset();return;}err.textContent="";input.value="";if(!login.open)login.showModal();};
+  $("marketModeToggle").onclick=()=>{if(busy)return;if(state.enabled){reset();return;}err.textContent="";input.value=window.CreatorCardSession.get();if(!login.open)login.showModal();};
   $("marketOnlineCancel").onclick=()=>{if(!busy)login.close();};
   login.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
   $("marketOnlineForm").onsubmit=e=>{e.preventDefault();if(busy)return;const candidate=input.value.trim();if(!/^[a-f0-9]{64}$/.test(candidate)){err.textContent="64文字の招待キーを入力してください";return;}
    input.value="";err.textContent="接続中…";$("marketOnlineConnect").disabled=true;
-   void run(async()=>{try{const next=await snapshot(candidate);key=candidate;Object.assign(state,next);await readLocal();state.enabled=true;clearImages();banner();$("marketOnlineStatus").textContent=state.me.username+" として接続中";login.close();enter();}catch(ex){err.textContent=ex.message||"接続できません";}finally{$("marketOnlineConnect").disabled=false;}});
+   void run(async()=>{try{const next=await snapshot(candidate);key=candidate;window.CreatorCardSession.set(key);Object.assign(state,next);await readLocal();state.enabled=true;clearImages();banner();$("marketOnlineStatus").textContent=state.me.username+" として接続中";login.close();enter();}catch(ex){err.textContent=ex.message||"接続できません";}finally{$("marketOnlineConnect").disabled=false;}});
   };
   $("marketOnlineRefresh").onclick=()=>run(async()=>{await refresh();$("marketOnlineStatus").textContent="オンラインの棚を更新しました";});
   banner();
@@ -83,11 +83,11 @@
   await refresh();notify("出品しました！ "+money(price)+" 試験OCTO");$("marketOnlineStatus").textContent="自分の屋台に出品しました";
  }
  async function cancel(l){if(!confirm(l.title+" の出品を取り消しますか？"))return;await call("/pilot/listings/"+l.listing_id,"DELETE");await refresh();notify("出品を取り消しました");}
- async function buy(l){if(!confirm(l.title+" を "+money(l.price)+" 試験OCTOで購入しますか？"))return;await call("/pilot/listings/"+l.listing_id+"/buy","POST",{price:l.price});await refresh();notify("購入しました！ 所有カードに追加されました");}
+ async function buy(l){if(!confirm(l.title+" を "+money(l.price)+" 試験OCTOで購入しますか？"))return;await call("/pilot/listings/"+l.listing_id+"/buy","POST",{price:l.price});await refresh();notify("購入しました！ トレカ図鑑のクリエイターズカードに追加されました");}
  function renderShelf(tab,seller,ui){
   const {list,rowCard,btn,match}=ui;
   const add=(c,lines,actions)=>{const card=asCard(c);if(tab!=="history"&&!match(card))return;list.append(rowCard(card,lines,actions));};
-  const score=c=>["meta","自作トレカ ／ "+c.score+"点 ／ 制作者："+(c.creator_name||"自分")];
+  const score=c=>["meta","クリエイターズカード ／ "+c.score+"点 ／ 制作者："+(c.creator_name||"自分")];
   const action=(title,cls,fn)=>btn(title,cls,()=>run(fn));
   if(tab==="buy"){
    let rows=state.listings.filter(x=>x.seller_id!==state.me.player_id&&(!seller||x.seller_id===canonicalId(seller)));
