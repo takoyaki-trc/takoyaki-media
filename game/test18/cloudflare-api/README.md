@@ -18,3 +18,6 @@ v0.3.3: card metadata read returns creation_number and produced_at. New CC-YYYYM
 
 
 v0.3.4: retire test-balance purchase execution; the old buy route returns 409 without any mutation. New automatic device records have zero legacy test balance. Existing test balances, cards, listings and transaction history are preserved but not migrated into real OCTO. Production-facing market reads the actual shared local wallet roten_v1_octo and official card inventory tf_v1_book; no synthetic vendors/stock. Creator listings are preparation only until a shared authoritative settlement service is implemented across town/farm/chronicle. No real OCTO is debited or credited by this release.
+
+
+v0.3.5: authenticated POST /pilot/shop-profile stores the selected catalog avatar ID and optional 16-grapheme shop speech in a lazily created market_shop_profiles table. GET /pilot/listings left-joins public avatar/speech fields. No arbitrary image URLs, no wallet changes. Existing shops without a published profile use the default until the owner revisits the updated market or changes avatar in the updated plaza. Purchase remains disabled pending authoritative common OCTO settlement.

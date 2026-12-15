@@ -25,7 +25,7 @@
   $("marketOnlineStatus").textContent=state.enabled?"オンライン接続済み・出品準備ができます":"オンライン接続中（端末作品は表示できます）";
  }
  async function refresh(){Object.assign(state,await snapshot());state.enabled=true;clearImages();await readLocal();banner();redraw();}
- async function connect(){const x=await window.CreatorCardSession.ensure();key=x.token;await refresh();}
+ async function connect(){const x=await window.CreatorCardSession.ensure();key=x.token;let syncError=null;try{await window.MarketShopProfile.market();}catch(e){syncError=e;}await refresh();if(syncError)throw syncError;}
  async function run(action){if(busy)return;busy=true;$("marketOnlineRefresh").disabled=true;try{await action();}catch(e){notify(e.message||"処理できませんでした");$("marketOnlineStatus").textContent=e.message||"処理できませんでした";}finally{busy=false;$("marketOnlineRefresh").disabled=false;}}
  function bind(callbacks){
   redraw=callbacks.redraw;notify=callbacks.notify;enter=callbacks.enter;
@@ -35,10 +35,9 @@
  function canonicalId(id){return id==="me"?state.me?.player_id:id;}
  function name(id){const pid=canonicalId(id);return pid===state.me?.player_id?state.me.username:(state.listings.find(l=>l.seller_id===pid)?.seller_name||"出店者");}
  function booths(avatar){
-  const unique=new Map();for(const l of state.listings)if(l.seller_id!==state.me.player_id&&!unique.has(l.seller_id))unique.set(l.seller_id,l.seller_name);
-  // Remote avatar/skin metadata is not synchronized yet; use a standard mascot.
-  const neutral=window.SOCIAL_AVATAR.catalog().find(x=>x.id==="TN-054")||avatar;
-  return [...unique].map(([id,n])=>({id,name:n,url:neutral.url,characterId:neutral.id,color:"rust"})).concat([{id:"me",name:state.me.username,url:avatar.url,characterId:avatar.id,compact:["TN-055","TN-056"].includes(avatar.id),color:"gold"}]);
+  const unique=new Map();for(const l of state.listings)if(l.seller_id!==state.me.player_id&&!unique.has(l.seller_id))unique.set(l.seller_id,l);
+  const catalog=window.SOCIAL_AVATAR.catalog(),neutral=catalog.find(x=>x.id==="TN-054")||avatar;
+  return [...unique].map(([id,l])=>{const chosen=catalog.find(x=>x.id===l.seller_avatar_id&&x.url)||neutral;return {id,name:l.seller_name,url:chosen.url,characterId:chosen.id,compact:["TN-055","TN-056"].includes(chosen.id),speech:l.seller_speech??"",color:"rust"};}).concat([{id:"me",name:state.me.username,url:avatar.url,characterId:avatar.id,compact:["TN-055","TN-056"].includes(avatar.id),color:"gold"}]);
  }
  function profileName(){try{return String(JSON.parse(localStorage.getItem("test18_jet_profile_v1")||"null")?.name||"タコ民");}catch{return "タコ民";}}
  function cardNumber(c){const n=c.creation_number||c.cardMeta?.number||"";return /^(?:CC-\d{8}-(?:\d{3,8}|T\d{13})|OC-\d{5})$/.test(n)?n:"";}

@@ -108,7 +108,7 @@ function drawFair(){
    }
    display.className='counterCards';wrap.append(art,display,label);shop.append(person,wrap,stock);
   }else{table.append(display);shop.append(sign,setBoothSkin(shop,skin),person,table,stock)}
-  const message=stall.id==='me'?window.MARKET_VENDOR_SPEECH.read():remote(stall.id)?'':sampleVendorSpeech[stall.id];
+  const message=stall.id==='me'?window.MARKET_VENDOR_SPEECH.read():remote(stall.id)?stall.speech||'':sampleVendorSpeech[stall.id];
   if(message){
    const bubble=el('span','vendorSpeech',message);
    shop.append(bubble);shop.setAttribute('aria-label',(stall.id==='me'?'自分のカード棚':stall.name+'のカード棚')+'。'+message);
@@ -129,8 +129,8 @@ online.renderShelf(tab,seller,{list,rowCard,btn,match});$('shelfCount').textCont
 function changeZone(n){if(tab!=='fair'||n<0||n>=zoneCount())return;clearTimeout(walkTimer);walkToken++;zone=n;drawFair()}
 window.addEventListener('storage',e=>{if(e.key==='roten_v1_octo'||e.key==='tf_v1_book'||e.key===null)render();});window.addEventListener('pageshow',()=>render());document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
 $('zonePrev').onclick=()=>changeZone(zone-1);$('zoneNext').onclick=()=>changeZone(zone+1);
-$('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>{if(tab==='fair'){clearTimeout(walkTimer);walkToken++;drawFair()}});
-$('vendorSpeechButton').onclick=()=>window.MARKET_VENDOR_SPEECH.open(()=>{tell('ひと言を保存しました')});
+$('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>{if(tab==='fair'){clearTimeout(walkTimer);walkToken++;drawFair()}window.MarketShopProfile.avatar().then(()=>tell('アバターをオンラインに反映しました')).catch(e=>tell(e.message+'。更新ボタンで再試行できます。'));});
+$('vendorSpeechButton').onclick=()=>window.MARKET_VENDOR_SPEECH.open(value=>{tell('ひと言を保存しました');window.MarketShopProfile.save({speech:value}).then(()=>tell('ひと言をオンラインに反映しました')).catch(e=>tell(e.message+'。更新ボタンで再試行できます。'));});
 window.addEventListener('resize',()=>{if(tab==='fair')$('fairGround').positionVendorSpeech?.()});
 $('skinButton').onclick=openSkinShop;$('skinClose').onclick=()=>$('skinShop').close();$('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>go('buy');$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('cardKind').onchange=render;$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;online.bind({redraw:render,notify:tell,enter:()=>{zone=0;go('fair')}});render();
 })();
