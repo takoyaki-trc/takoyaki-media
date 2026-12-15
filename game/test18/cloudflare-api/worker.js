@@ -1,12 +1,12 @@
-// Bootstrap v0.1.0. No player data or game economy endpoints.
-const VERSION = "0.1.0";
+// Bootstrap v0.1.1. First deployment trigger after enabling Workers Builds. No player data or game economy endpoints.
+const VERSION = "0.1.1";
 const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json = (data,status=200) => Response.json(data,{status,headers});
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
     if(request.method==="GET" && url.pathname==="/version") return json({service:"Takomin Chronicle",version:VERSION,stage:"bootstrap"});
-    if(request.method==="GET" && url.pathname==="/") return new Response('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Takomin Chronicle</title><h2>タコ民クロニクル 保存テスト</h2><p>API v0.1.0</p><form method="POST" action="/test" autocomplete="off"><label>ADMIN_KEY <input type="password" name="key" maxlength="256" required></label><button type="submit">テスト開始</button></form></html>',{headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
+    if(request.method==="GET" && url.pathname==="/") return new Response('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Takomin Chronicle</title><h2>タコ民クロニクル 保存テスト</h2><p>API v0.1.1</p><form method="POST" action="/test" autocomplete="off"><label>ADMIN_KEY <input type="password" name="key" maxlength="256" required></label><button type="submit">テスト開始</button></form></html>',{headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
     if(request.method!=="POST" || url.pathname!=="/test") return json({error:"Not Found"},404);
     if(request.headers.get("Origin")!==url.origin) return json({error:"Forbidden"},403);
     if(!env.ADMIN_KEY) return json({error:"Unavailable"},503);

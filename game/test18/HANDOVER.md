@@ -251,3 +251,6 @@
 - GitHub連携先は既存 Worker `takomin-chronicle-api`、main、ルート `game/test18/cloudflare-api`。画面上でリポジトリ接続確認済み、自動ビルドは一時停止中。ルート設定は有効化前に再確認する。
 - 同フォルダに `wrangler.json`・`worker.js`・`README.md` を追加。既存D1 `takomin-chronicle`（DB）、R2 `takomin-custom-cards`（CARD_IMAGES）を指定。ADMIN_KEY はCloudflareの実行時シークレットのみ、GitHubには値を保存しない。
 - API独立版v0.1.0：GET /version はデプロイ識別のみ、GET / は管理者テスト画面、認証付きPOST /test は一時データの保存・読取・削除。既存ゲーム本体・版v3.61・セーブ・ランキング・GASは変更しない。プレイヤー向けオンライン取引未実装。Cloudflareデプロイと実書き込み確認は未実施。
+
+### Cloudflare API v0.1.1（2026-12-16 JST）
+- ユーザーが自動ビルドを有効化。初回コミットは停止中だったため旧Workerの応答が残っていた。専用フォルダのAPI版を0.1.1に更新して新規pushによるビルドを起動する。処理・バインディング・本編v3.61・セーブは変更なし。Cloudflare配信と実書き込みは未確認。
