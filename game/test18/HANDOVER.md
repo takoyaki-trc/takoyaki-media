@@ -246,3 +246,8 @@
 - 2026-12-15: 販売所 TEST 3.1・交流 TEST 3.3（フリマへのリンク更新のみ）。承認された「ピクセルアートの市場広場背景.png」941×1672pxを同寸法の高品質WebP（quality 95、88,638 bytes）に変換して market-fair-ground.webp に格納、Git blob SHA e592e567dd47e2b384ef2c16630abc7c028072f0 を転送元と照合。フリマ背景参照のみ変更。既存の背景100% 100%表示を維持して全体を枠内に収める。旧SVGも残す。上段26%・下段74%・各店番・吹き出し・カード・外観・売買・セーブ・交流広場背景・育成本編v3.61は変更なし。実機の表示は未確認。
 
 - 2026-12-16: Cloudflare API bootstrap v0.1.0（育成本編v3.61・販売所TEST3.1・交流TEST3.3は変更なし）。ユーザーが既存Worker takomin-chronicle-api、D1 takomin-chronicle（5テーブル）、非公開R2 takomin-custom-cards、DB/CARD_IMAGES、暗号化ADMIN_KEYをダッシュボードで作成済み。接続テストのD1/R2 OKを画面で確認。GitHub自動デプロイ用の独立ディレクトリ cloudflare/takomin-chronicle-api/ を追加。wrangler.jsoncに既存バインディングのID・名前を設定、keep_vars=true、秘密値は格納しない。管理者限定の保存診断・読み取り専用のバインディング確認のみ。JavaScript構文検証済み。実際のGitHub連携、Cloudflareデプロイ・書込テストは未確認。ゲーム側のセーブ/OCTO・ランキングや売買本体は変更していない。今後はGitHubをソースとする。設定はREADME参照。
+
+### Cloudflare API v0.1.0（2026-12-16 JST）
+- GitHub連携先は既存 Worker `takomin-chronicle-api`、main、ルート `game/test18/cloudflare-api`。画面上でリポジトリ接続確認済み、自動ビルドは一時停止中。ルート設定は有効化前に再確認する。
+- 同フォルダに `wrangler.json`・`worker.js`・`README.md` を追加。既存D1 `takomin-chronicle`（DB）、R2 `takomin-custom-cards`（CARD_IMAGES）を指定。ADMIN_KEY はCloudflareの実行時シークレットのみ、GitHubには値を保存しない。
+- API独立版v0.1.0：GET /version はデプロイ識別のみ、GET / は管理者テスト画面、認証付きPOST /test は一時データの保存・読取・削除。既存ゲーム本体・版v3.61・セーブ・ランキング・GASは変更しない。プレイヤー向けオンライン取引未実装。Cloudflareデプロイと実書き込み確認は未実施。
