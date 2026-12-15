@@ -37,7 +37,8 @@ function drawSkinShop(){
 }
 function openSkinShop(){drawSkinShop();$('skinShop').showModal()}
 /* Character scale relative to the existing market sprite size, not the card counter. */
-const marketAvatarScales=Object.freeze({'TN-063':1.15,'TN-060':1.15,'SCR-072':.75,'SCR-071':.80,'SCR-070':.85});
+const marketAvatarScales=Object.freeze({'TN-063':1.15,'TN-060':1.15,'TN-055':1.10,'SCR-072':.6375,'SCR-071':.68,'SCR-070':.7225});
+const marketRaisedVendors=new Set(['SCR-070','SCR-071','SCR-072']);
 function marketAvatarScale(id){return marketAvatarScales[id]??1}
 const marketCharacterByUrl=new Map(window.SOCIAL_AVATAR.catalog().map(c=>[c.url,c.id]));
 function scaleMarketSprite(sprite,id){const scale=marketAvatarScale(id);if(scale!==1)sprite.style.setProperty('--market-avatar-scale',String(scale))}
@@ -59,7 +60,9 @@ function drawFair(){
   const skin=skinFor(stall.id);
   const sign=el('div','boothSign',stall.id==='me'?'自分の棚':stall.name+'の棚');
   const person=cardImage({img:stall.url,name:stall.name},stall.compact?'boothPerson compactVendor':'boothPerson'),table=el('div','boothTable'),display=el('div','boothDisplay');
-  scaleMarketSprite(person,stall.characterId||marketCharacterByUrl.get(stall.url));
+  const vendorId=stall.characterId||marketCharacterByUrl.get(stall.url);
+  scaleMarketSprite(person,vendorId);
+  if(marketRaisedVendors.has(vendorId))person.classList.add('raisedVendor');
   for(const l of offers.slice(0,3))display.append(cardImage(cards.get(l.id),'boothCard'));
   if(!offers.length)display.append(el('span','boothEmpty',stall.id==='me'?'＋ カードを並べる':'売り切れ'));
   const stock=el('div','boothStock',offers.length?offers.length+'種のカード':stall.id==='me'?'出店準備中':'また来てね');
