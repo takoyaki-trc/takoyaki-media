@@ -37,6 +37,7 @@ function drawSkinShop(){
 }
 function openSkinShop(){drawSkinShop();$('skinShop').showModal()}
 function drawFair(){
+ const avatar=window.SOCIAL_AVATAR.current(),meBooth=booths.find(s=>s.id==='me');meBooth.url=avatar.url;meBooth.characterId=avatar.id;meBooth.compact=['TN-055','TN-056'].includes(avatar.id);
  const ground=$('fairGround');ground.replaceChildren();zone=Math.max(0,Math.min(zone,zoneCount()-1));$('zoneLabel').textContent='第'+(zone+1)+'区画 / 全'+zoneCount()+'区画';$('zonePrev').disabled=zone===0;$('zoneNext').disabled=zone>=zoneCount()-1;
  const player=el('div','fairPlayer');player.append(cardImage({img:booths.find(s=>s.id==='me').url,name:'自分のタコ民'},'fairPlayerArt'),el('span','','あなた'));player.style.left='50%';player.style.top='91%';
  const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
@@ -98,5 +99,6 @@ else for(const h of m.history().filter(h=>h.buyer==='me'||h.seller==='me'))list.
 $('shelfCount').textContent=list.children.length+' 件';if(!list.children.length)list.append(el('p','empty','該当するカードはありません。'))}
 function changeZone(n){if(tab!=='fair'||n<0||n>=zoneCount())return;clearTimeout(walkTimer);walkToken++;zone=n;drawFair()}
 $('zonePrev').onclick=()=>changeZone(zone-1);$('zoneNext').onclick=()=>changeZone(zone+1);
+$('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>{if(tab==='fair'){clearTimeout(walkTimer);walkToken++;drawFair()}});
 $('skinButton').onclick=openSkinShop;$('skinClose').onclick=()=>$('skinShop').close();$('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>go('buy');$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;render();
 })();
