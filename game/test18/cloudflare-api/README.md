@@ -15,3 +15,6 @@ v0.3.2: /pilot/device accepts the first-party site's client-generated 256-bit de
 
 
 v0.3.3: card metadata read returns creation_number and produced_at. New CC-YYYYMMDD-001 daily numbers are assigned at creation (JST) in a transactional per-device counter, embedded in the JPEG, and validated on import. Duplicate CC number for the same creator is rejected. Legacy OC numbers and images are preserved; original production date is unknown for already uploaded legacy cards lacking producedAt. No schema migration.
+
+
+v0.3.4: retire test-balance purchase execution; the old buy route returns 409 without any mutation. New automatic device records have zero legacy test balance. Existing test balances, cards, listings and transaction history are preserved but not migrated into real OCTO. Production-facing market reads the actual shared local wallet roten_v1_octo and official card inventory tf_v1_book; no synthetic vendors/stock. Creator listings are preparation only until a shared authoritative settlement service is implemented across town/farm/chronicle. No real OCTO is debited or credited by this release.

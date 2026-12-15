@@ -32,7 +32,7 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   // Bounded development accounts. Repeated requests with the same credential
   // do not create new balances. Do not attach to the legacy local wallet.
   await env.DB.batch([
-   sql(env,"INSERT OR IGNORE INTO players(player_id,username,octo) SELECT ?,?,10000 WHERE (SELECT COUNT(*) FROM players WHERE player_id GLOB 'pilot-player-*')<30",id,name),
+   sql(env,"INSERT OR IGNORE INTO players(player_id,username,octo) SELECT ?,?,0 WHERE (SELECT COUNT(*) FROM players WHERE player_id GLOB 'pilot-player-*')<30",id,name),
    sql(env,"INSERT OR IGNORE INTO player_sessions(token_hash,player_id,expires_at) SELECT ?,player_id,? FROM players WHERE player_id=? AND NOT EXISTS(SELECT 1 FROM player_sessions WHERE player_id=?)",th,exp,id,id)
   ]);
   const me=await account(req,env);return me?json({player:me,test:true}):json({error:"開発用アカウントの上限または接続エラー"},409);
@@ -67,16 +67,7 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
  const cancel=path.match(/^\/pilot\/listings\/([^/]+)$/);
  if(cancel&&LID.test(cancel[1])&&method==="DELETE"){const q=await sql(env,"DELETE FROM market_listings WHERE listing_id=? AND seller_id=?",cancel[1],id).run();return q.meta.changes===1?json({cancelled:true}):json({error:"出品なし"},409);}
  const buy=path.match(/^\/pilot\/listings\/([^/]+)\/buy$/);
- if(buy&&LID.test(buy[1])&&method==="POST"){
-  const d=await data(req);if(!price(d?.price))return json({error:"価格が不正"},400);const tx="pilot-tx-"+crypto.randomUUID();
-  const q=await env.DB.batch([
-   sql(env,"INSERT OR IGNORE INTO market_transactions(transaction_id,listing_id,card_id,seller_id,buyer_id,price) SELECT ?,l.listing_id,l.card_id,l.seller_id,b.player_id,l.price FROM market_listings l JOIN custom_cards c ON c.card_id=l.card_id JOIN players b ON b.player_id=? JOIN players s ON s.player_id=l.seller_id WHERE l.listing_id=? AND l.price=? AND c.owner_id=l.seller_id AND c.card_id GLOB 'pilot-card-*' AND s.player_id GLOB 'pilot-player-*' AND b.player_id<>s.player_id AND b.octo>=l.price AND s.octo<=?-l.price",tx,id,buy[1],d.price,MAX),
-   sql(env,"UPDATE players SET octo=octo-(SELECT price FROM market_transactions WHERE transaction_id=?),updated_at=CURRENT_TIMESTAMP WHERE player_id=(SELECT buyer_id FROM market_transactions WHERE transaction_id=?)",tx,tx),
-   sql(env,"UPDATE players SET octo=octo+(SELECT price FROM market_transactions WHERE transaction_id=?),updated_at=CURRENT_TIMESTAMP WHERE player_id=(SELECT seller_id FROM market_transactions WHERE transaction_id=?)",tx,tx),
-   sql(env,"UPDATE custom_cards SET owner_id=(SELECT buyer_id FROM market_transactions WHERE transaction_id=?) WHERE card_id=(SELECT card_id FROM market_transactions WHERE transaction_id=?)",tx,tx),
-   sql(env,"DELETE FROM market_listings WHERE listing_id=(SELECT listing_id FROM market_transactions WHERE transaction_id=?)",tx)
-  ]);return q[0].meta.changes===1?json({purchased:true,transaction_id:tx}):json({error:"売り切れ・価格変更・残高不足・自分の出品"},409);
- }
+ if(buy&&LID.test(buy[1])&&method==="POST")return json({error:"共通OCTOの決済準備中です"},409);
  if(path==="/pilot/history"&&method==="GET"){const q=await sql(env,"SELECT t.transaction_id,t.card_id,t.seller_id,t.buyer_id,t.price,t.created_at,c.title FROM market_transactions t JOIN custom_cards c ON c.card_id=t.card_id WHERE t.transaction_id GLOB 'pilot-tx-*' AND (t.buyer_id=? OR t.seller_id=?) ORDER BY t.created_at DESC LIMIT 100",id,id).all();return json({transactions:q.results});}
  const image=path.match(/^\/pilot\/cards\/([^/]+)\/image$/);
  if(image&&CID.test(image[1])&&method==="GET"){const row=await sql(env,"SELECT c.image_key FROM custom_cards c WHERE c.card_id=? AND (c.owner_id=? OR EXISTS (SELECT 1 FROM market_listings l WHERE l.card_id=c.card_id AND l.seller_id=c.owner_id))",image[1],id).first();if(!row||row.image_key!=="online-pilot/"+image[1]+".jpg")return json({error:"Not Found"},404);const obj=await env.CARD_IMAGES.get(row.image_key);return obj?new Response(obj.body,{headers:{...hdr,"Content-Type":"image/jpeg","Content-Security-Policy":"default-src 'none'"}}):json({error:"画像未保存"},404);}
