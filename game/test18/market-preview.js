@@ -69,8 +69,8 @@ function drawFair(){
     wrap.style.setProperty('--counter-name-top',layout.nameY+'%');
     wrap.style.setProperty('--counter-name-side',((100-layout.nameWidth)/2)+'%');
    }
-   const fitWidth=layout?layout.nameWidth-5:54;
-   label.style.fontSize='min(12px,'+(fitWidth/Math.max(1,longest)).toFixed(2)+'cqw)';
+   const fitWidth=layout?layout.nameWidth-3:56;
+   label.style.fontSize='min(13px,'+(fitWidth/Math.max(1,longest)).toFixed(2)+'cqw)';
    label.className='counterName'+(lines.length>1?' counterNameTwo':'');
    label.title=shopName;label.setAttribute('aria-label',shopName);
    for(const line of lines)label.append(el('span','counterNameLine',line));
