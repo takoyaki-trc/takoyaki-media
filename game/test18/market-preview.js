@@ -36,10 +36,16 @@ function drawSkinShop(){
  button.disabled=active||(!isOwned&&me.wallet<s.price);item.append(button);grid.append(item)}
 }
 function openSkinShop(){drawSkinShop();$('skinShop').showModal()}
+/* Character scale relative to the existing market sprite size, not the card counter. */
+const marketAvatarScales=Object.freeze({'TN-063':1.15,'TN-060':1.15,'SCR-072':.75,'SCR-071':.80,'SCR-070':.85});
+function marketAvatarScale(id){return marketAvatarScales[id]??1}
+const marketCharacterByUrl=new Map(window.SOCIAL_AVATAR.catalog().map(c=>[c.url,c.id]));
+function scaleMarketSprite(sprite,id){const scale=marketAvatarScale(id);if(scale!==1)sprite.style.setProperty('--market-avatar-scale',String(scale))}
 function drawFair(){
  const avatar=window.SOCIAL_AVATAR.current(),meBooth=booths.find(s=>s.id==='me');meBooth.url=avatar.url;meBooth.characterId=avatar.id;meBooth.compact=['TN-055','TN-056'].includes(avatar.id);
  const ground=$('fairGround');ground.replaceChildren();zone=Math.max(0,Math.min(zone,zoneCount()-1));$('zoneLabel').textContent='第'+(zone+1)+'区画 / 全'+zoneCount()+'区画';$('zonePrev').disabled=zone===0;$('zoneNext').disabled=zone>=zoneCount()-1;
- const player=el('div','fairPlayer');player.append(cardImage({img:booths.find(s=>s.id==='me').url,name:'自分のタコ民'},'fairPlayerArt'),el('span','','あなた'));player.style.left='50%';player.style.top='91%';
+ const player=el('div','fairPlayer'),walkingArt=cardImage({img:meBooth.url,name:'自分のタコ民'},'fairPlayerArt');
+ scaleMarketSprite(walkingArt,avatar.id);player.append(walkingArt,el('span','','あなた'));player.style.left='50%';player.style.top='91%';
  const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
  const visible=booths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(booths.find(s=>s.id==='me'));
  for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:i,x=slot%2?76:24,y=slot<2?26:68;
@@ -53,6 +59,7 @@ function drawFair(){
   const skin=skinFor(stall.id);
   const sign=el('div','boothSign',stall.id==='me'?'自分の棚':stall.name+'の棚');
   const person=cardImage({img:stall.url,name:stall.name},stall.compact?'boothPerson compactVendor':'boothPerson'),table=el('div','boothTable'),display=el('div','boothDisplay');
+  scaleMarketSprite(person,stall.characterId||marketCharacterByUrl.get(stall.url));
   for(const l of offers.slice(0,3))display.append(cardImage(cards.get(l.id),'boothCard'));
   if(!offers.length)display.append(el('span','boothEmpty',stall.id==='me'?'＋ カードを並べる':'売り切れ'));
   const stock=el('div','boothStock',offers.length?offers.length+'種のカード':stall.id==='me'?'出店準備中':'また来てね');
