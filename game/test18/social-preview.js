@@ -19,7 +19,7 @@ function plaza(){
  art.onerror=()=>{art.classList.add('hidden');map.classList.remove('plazaReady');missing.classList.remove('hidden')};
  picker.onchange=()=>{const f=picker.files?.[0];if(!f||!/^image\//.test(f.type))return;if(localPlazaURL)URL.revokeObjectURL(localPlazaURL);localPlazaURL=URL.createObjectURL(f);art.src=localPlazaURL};
  art.src=localPlazaURL||'./social-plaza-bg.webp?v=28';
- const shop=make('button','plazaShop','トレカ販売所');shop.type='button';shop.onclick=e=>{e.stopPropagation();location.href='./market-preview.html?v=28'};map.append(shop);
+ const shop=make('button','plazaShop','トレカ販売所');shop.type='button';shop.onclick=e=>{e.stopPropagation();location.href='./market-preview.html?v=29'};map.append(shop);
  const avatar=window.SOCIAL_AVATAR.current();
  const plazaPlayers=players.map(p=>p.key===0?{...p,name:avatar.name,id:avatar.id,url:avatar.url}:p);
  const nodes=plazaPlayers.map((p,i)=>{const node=actor(p,'',...points[i]);node.onclick=e=>{e.stopPropagation();choose(p,node,nodes)};map.append(node);return node});
@@ -38,6 +38,6 @@ const buttons=make('div','row');buttons.style.marginTop='7px';const gift=action(
 function history(){clear();mode='history';title.textContent='交流の記録';tabs();scene.onclick=null;const e=make('div','art room-art'),im=make('img');im.src=players[0].room;im.alt='自分のお部屋';e.append(im);scene.append(e);scene.append(actor(players[0],'roomActor',50,null));label('自分のお部屋');
 heading('今日の交流','このテストでの訪問・スタンプ・手土産の記録。');if(records.length){const l=make('ul','history');records.slice(0,6).forEach(t=>l.append(make('li','',t)));body.append(l)}else body.append(make('p','hint','まだ交流の記録はありません。'));body.append(make('p','hint','他の人からの訪問履歴はオンライン接続後に対応予定。'))}
 $('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>plaza());
-$('marketLink').onclick=()=>{location.href='./market-preview.html?v=28'};
+$('marketLink').onclick=()=>{location.href='./market-preview.html?v=29'};
 $('back').onclick=()=>{if(mode==='plaza')room(players[0]);else plaza()};for(const el of document.querySelectorAll('[data-tab]'))el.onclick=()=>{if(el.dataset.tab==='plaza')plaza();else if(el.dataset.tab==='home')room(players[0]);else history()};plaza();
 })();
