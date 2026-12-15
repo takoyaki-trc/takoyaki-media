@@ -12,3 +12,6 @@ API v0.3.1: GET /pilot/collection returns the authenticated account's current ow
 
 
 v0.3.2: /pilot/device accepts the first-party site's client-generated 256-bit device credential, creates at most 30 isolated pilot accounts (10,000 test OCTO), idempotent by credential hash, no invite step. Durable credential is local to browser; do not clear it or use as real player authentication. Existing pilot credentials still work. Public registration is development-only; no real wallet integration. Unified market UI mixes clearly labelled official mock cards and online creator cards without mode switching. Real official card ownership and shared OCTO remain separate.
+
+
+v0.3.3: card metadata read returns creation_number and produced_at. New CC-YYYYMMDD-001 daily numbers are assigned at creation (JST) in a transactional per-device counter, embedded in the JPEG, and validated on import. Duplicate CC number for the same creator is rejected. Legacy OC numbers and images are preserved; original production date is unknown for already uploaded legacy cards lacking producedAt. No schema migration.
