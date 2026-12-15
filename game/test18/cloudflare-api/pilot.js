@@ -20,6 +20,23 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   if(!req.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded"))return json({error:"Invalid request"},400);
   const f=new URLSearchParams(await read(req,4096));if(!await admin(f.get("key"),env))return json({error:"Unauthorized"},401);return issue(env,f.get("name"));
  }
+ if(path==="/pilot/device"&&method==="POST"){
+  if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);
+  const t=req.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  if(!t)return json({error:"Invalid device credential"},400);
+  const existing=await account(req,env);if(existing)return json({player:existing,test:true});
+  const d=await data(req),raw=typeof d?.name==="string"?d.name.trim().replace(/[\u0000-\u001f\u007f]/g,""):"";
+  const name=Array.from(raw).slice(0,16).join("")||"タコ民";
+  const th=await digest(t),id="pilot-player-"+th.slice(0,8)+"-"+th.slice(8,12)+"-"+th.slice(12,16)+"-"+th.slice(16,20)+"-"+th.slice(20,32);
+  const exp=new Date(Date.now()+3650*86400000).toISOString();
+  // Bounded development accounts. Repeated requests with the same credential
+  // do not create new balances. Do not attach to the legacy local wallet.
+  await env.DB.batch([
+   sql(env,"INSERT OR IGNORE INTO players(player_id,username,octo) SELECT ?,?,10000 WHERE (SELECT COUNT(*) FROM players WHERE player_id GLOB 'pilot-player-*')<30",id,name),
+   sql(env,"INSERT OR IGNORE INTO player_sessions(token_hash,player_id,expires_at) SELECT ?,player_id,? FROM players WHERE player_id=? AND NOT EXISTS(SELECT 1 FROM player_sessions WHERE player_id=?)",th,exp,id,id)
+  ]);
+  const me=await account(req,env);return me?json({player:me,test:true}):json({error:"開発用アカウントの上限または接続エラー"},409);
+ }
  const me=await account(req,env);if(!me)return json({error:"招待キーが無効または期限切れ"},401);const id=me.player_id;
  if(path==="/pilot/me"&&method==="GET")return json({player:me,test:true});
  if(path==="/pilot/collection"&&method==="GET"){
