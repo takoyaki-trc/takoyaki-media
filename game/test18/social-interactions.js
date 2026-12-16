@@ -40,7 +40,7 @@
    }catch(e){status.textContent=e.message+"。更新して再試行してください。";ready=false;}finally{busy=false;draw();}
   }
   for(const kind of stampKinds){const b=button("","stamp",()=>send(kind));buttons.set(kind,b);row.append(b);}
-  const gift=button("","primary",()=>{if(busy||!ready||today.has("gift"))return;const d=modal("bentoGiftPicker","手土産を選ぶ");if(!d)return;d.append(make("p","socialRoomHint","7種類から1個。どの味も体力＋20・育成週数消費なし。"));const grid=make("div","socialRoomGrid");for(const f of catalog){const tile=button("","socialRoomTile owned",()=>{d.close();void send("gift",f)});tile.append(foodImg(f),make("b","",f.name));grid.append(tile);}d.append(grid);});buttons.set("gift",gift);bottom.append(gift);
+  const gift=button("","primary",()=>{if(busy||!ready||today.has("gift"))return;const d=modal("bentoGiftPicker","手土産を選ぶ");if(!d)return;d.append(make("p","socialRoomHint","7種類から1個。体力＋20・味ごとの能力アップ。贈るのも食べるのも無料。"));const grid=make("div","socialRoomGrid");for(const f of catalog){const tile=button("","socialRoomTile owned",()=>{d.close();void send("gift",f)});tile.append(foodImg(f),make("b","",f.name),make("small","","体力＋20"),make("small","",window.SocialBentoBonusText(f)));grid.append(tile);}d.append(grid);});buttons.set("gift",gift);bottom.append(gift);
   const refresh=button("更新","secondary",load);bottom.append(refresh);box.append(row,bottom,status);root.append(box);
   async function load(){
    if(busy)return;busy=true;ready=false;draw();status.textContent="交流情報を確認中…";
@@ -69,7 +69,7 @@
     const msg=make("p","socialFeedback","");msg.setAttribute("role","status");
     const seen=new Set();for(const e of [...data.gifts,...data.inbox]){if(seen.has(e.event_id))continue;seen.add(e.event_id);
      const item=make("article","socialNotice"+(!e.read_at?" unread":""),undefined),text=make("div");text.append(make("b","",eventText(e)),make("small","",dateText(e.created_at)));item.append(text);
-     if(e.kind==="gift"){item.prepend(foodImg(flavor(e.flavor)));}
+     if(e.kind==="gift"){const f=flavor(e.flavor);item.prepend(foodImg(f));text.append(make("small","","体力＋20 ／ "+window.SocialBentoBonusText(f)));}
      if(e.kind==="gift"&&!e.claimed_at){const b=button("受け取る","primary",async()=>{if(busy)return;busy=true;b.disabled=true;try{const result=await call("/claim",{event_id:e.event_id});if(!result.claimed)throw Error("受け取りを確認できません");if(scene?.isConnected&&actor?.isConnected){animate(scene,actor,actor,"gift");}toast(flavor(e.flavor).name+"を受け取りました！ 育成で使用できます。");onChange?.();d.close();}catch(err){msg.textContent=err.message;b.disabled=false;}finally{busy=false;}});item.append(b);}
      else if(e.kind==="gift")item.append(make("small","socialReceived","受取済み"));
      root.append(item);
