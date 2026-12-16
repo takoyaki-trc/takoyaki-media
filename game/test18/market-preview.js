@@ -26,14 +26,21 @@ function dialog(title,detail,fn,card){if(pending)return;pending=true;const d=$('
 function resetFilters(){$('rank').value='all';$('search').value='';$('sort').value='new';$('cardKind').value='all'}
 function go(next,owner=null){clearTimeout(walkTimer);walkToken++;tab=next;seller=owner;resetFilters();tell('');render();window.scrollTo(0,0)}
 function enterBooth(id){go(id==='me'?'mine':'buy',id)}
-const skins=new Map(window.MARKET_SKINS.map(s=>[s.id,s])),sampleSkins={a:'takoyaki',b:'machine',c:'cheese',d:'gold',e:'ice',f:'rainbow'};
-function skinFor(id){return skins.get(id==='me'?m.skinState().equipped:sampleSkins[id])||skins.get('wood')}
+const skins=new Map(window.MARKET_SKINS.map(s=>[s.id,s]));
+function skinFor(id){return skins.get(online.skinFor(id))||skins.get('wood')}
 function setBoothSkin(shop,skin){shop.classList.add('skinnedBooth','skin-'+skin.type);shop.style.setProperty('--skin-color',skin.color);shop.style.setProperty('--skin-light',skin.light);shop.style.setProperty('--skin-dark',skin.dark);const pic=cardImage({img:skin.art,name:''},'boothSkinArt');pic.alt='';pic.setAttribute('aria-hidden','true');return pic}
 function drawSkinShop(){
- const d=$('skinShop'),owned=m.skinState(),me=m.account('me'),grid=$('skinGrid');$('skinWallet').textContent=f(me.wallet)+' OCTO';$('skinEquipped').textContent='使用中：'+skinFor('me').name;grid.replaceChildren();
- for(const s of window.MARKET_SKINS){const item=el('article','skinChoice'),isOwned=owned.owned.includes(s.id),active=owned.equipped===s.id;item.append(cardImage({img:s.art,name:s.name},'skinThumbnail'),el('h3','',s.name),el('p','skinPrice',s.price?f(s.price)+' OCTO':'初期装備・無料'));
- const button=btn(active?'使用中':isOwned?'着せ替える':'購入する',active?'secondary':'primary',()=>{if(isOwned){m.equipSkin(s.id);render();drawSkinShop();return}d.close();dialog('外観を購入しますか？',s.name+' ／ '+f(s.price)+' OCTO（購入後は何度でも無料で着せ替えできます）',()=>{m.buySkin(s.id);return s.name+' を購入して装備しました！'})});
- button.disabled=active||!isOwned;if(!isOwned)button.textContent='販売準備中';item.append(button);grid.append(item)}
+ const owned=online.state.skin,me=m.account('me'),grid=$('skinGrid'),ready=online.state.enabled&&online.state.skinReady;
+ $('skinWallet').textContent=f(me.wallet)+' OCTO';$('skinEquipped').textContent='使用中：'+skinFor('me').name;grid.replaceChildren();
+ for(const s of window.MARKET_SKINS){
+  const item=el('article','skinChoice'),isOwned=owned.owned.includes(s.id),active=owned.equipped===s.id,canBuy=ready&&online.state.walletReady&&me.wallet!==null&&me.wallet>=s.price;
+  item.classList.add(active?'skinActive':isOwned?'skinOwned':'skinUnowned');
+  item.append(cardImage({img:s.art,name:s.name},'skinThumbnail'),el('h3','',s.name),el('p','skinPrice',s.price?f(s.price)+' OCTO':'初期装備・無料'));
+  const label=active?'使用中':isOwned?'購入済み・使用する':!ready||!online.state.walletReady?'同期が必要':!canBuy?'OCTO不足':'購入する';
+  const button=btn(label,'skinAction '+(active?'skinActionActive':isOwned?'skinActionOwned':canBuy?'skinActionBuy':'skinActionUnavailable'),()=>online.changeSkin(s.id));
+  button.disabled=active||!ready||(!isOwned&&!canBuy);item.append(button);grid.append(item);
+ }
+ $('skinStatus').textContent=ready?'':(online.state.skinError||'カウンターの同期中');
 }
 function openSkinShop(){drawSkinShop();$('skinShop').showModal()}
 /* Character scale relative to the existing market sprite size, not the card counter. */
@@ -122,7 +129,7 @@ function drawFair(){
  ground.positionVendorSpeech=positionSpeech;requestAnimationFrame(positionSpeech);
  ground.onclick=e=>{if(e.target.closest?.('button'))return;clearTimeout(walkTimer);walkToken++;const r=ground.getBoundingClientRect();step(Math.max(43,Math.min(57,(e.clientX-r.left)/r.width*100)),Math.max(15,Math.min(94,(e.clientY-r.top)/r.height*100)))};
 }
-function render(){const me=m.account('me'),list=$('list');$('wallet').textContent=f(me.wallet)+' OCTO';if(me.error)$('marketWalletNotice').textContent=me.error;$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){drawFair();return}
+function render(){const me=m.account('me'),list=$('list');$('wallet').textContent=f(me.wallet)+' OCTO';$('marketWalletNotice').textContent=me.error||'';$('marketWalletNotice').hidden=!me.error;$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){drawFair();return}
 list.replaceChildren();list.classList.toggle('showcase',tab!=='history');$('shopOwner').textContent=tab==='buy'?(seller?ownerName(seller)+'の棚':'みんなのカード'):'自分の棚';$('ownerTools').hidden=tab==='buy';$('skinButton').hidden=tab!=='mine';$('vendorSpeechButton').hidden=tab!=='mine'&&tab!=='sell';$('skinButton').textContent='外観変更：'+skinFor('me').name;$('addStock').hidden=tab==='sell';$('showHistory').hidden=tab==='history';$('backShelf').hidden=tab==='mine';$('shelfTitle').textContent=({buy:'陳列カード',sell:'棚に並べるカードを選ぶ',mine:'自分の陳列カード',history:'取引履歴'})[tab];$('filters').hidden=tab==='history';$('sort').hidden=tab!=='buy';
 if(tab==='sell'){for(const c of m.catalog.filter(c=>me.stock[c.id]>0&&match(c))){const ready=online.state.enabled&&online.state.officialReady&&online.state.walletReady;const b=btn(ready?'出品する':'オンライン同期が必要',ready?'primary':'secondary',()=>online.sellOfficial(c));b.disabled=!ready;list.append(rowCard(c,[['meta','所持 '+me.stock[c.id]+'枚'],['meta',ready?'公式トレカ・1枚ずつ出品できます':(online.state.officialError||'公式カード取引の接続を確認してください。')]],[b]));}if(me.error)list.append(el('p','empty',me.error));}
 online.renderShelf(tab,seller,{list,rowCard,btn,match});$('shelfCount').textContent=list.children.length+' 件';if(!list.children.length)list.append(el('p','empty','該当するカードはありません。'))}
@@ -132,5 +139,5 @@ $('zonePrev').onclick=()=>changeZone(zone-1);$('zoneNext').onclick=()=>changeZon
 $('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>{if(tab==='fair'){clearTimeout(walkTimer);walkToken++;drawFair()}window.MarketShopProfile.avatar().then(()=>tell('アバターをオンラインに反映しました')).catch(e=>tell(e.message+'。更新ボタンで再試行できます。'));});
 $('vendorSpeechButton').onclick=()=>window.MARKET_VENDOR_SPEECH.open(value=>{tell('ひと言を保存しました');window.MarketShopProfile.save({speech:value}).then(()=>tell('ひと言をオンラインに反映しました')).catch(e=>tell(e.message+'。更新ボタンで再試行できます。'));});
 window.addEventListener('resize',()=>{if(tab==='fair')$('fairGround').positionVendorSpeech?.()});
-$('skinButton').onclick=openSkinShop;$('skinClose').onclick=()=>$('skinShop').close();$('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>go('buy');$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('cardKind').onchange=render;$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;online.bind({redraw:render,notify:tell,enter:()=>{zone=0;go('fair')}});render();
+$('skinButton').onclick=openSkinShop;$('skinClose').onclick=()=>$('skinShop').close();$('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>go('buy');$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('cardKind').onchange=render;$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;online.bind({redraw:()=>{render();if($('skinShop').open)drawSkinShop()},notify:tell,enter:()=>{zone=0;go('fair')}});render();
 })();
