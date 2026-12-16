@@ -1731,7 +1731,8 @@ const FOOD_MENU=[
  {name:'豪華海鮮丼',icon:'🍣',price:3000,heal:25,desc:'今日はちょっと贅沢に！'}
 ];
 /* Gift inventory is separate from the regular weekly meal. */
-function bentoEligible(){return state.setup==='ready'&&!state.done&&!state.eventPending&&!fatigueActive()&&!state.evicted&&!state.careerEnded&&state.day<=MAX_WEEKS&&state.bentoWeek!==state.day&&state.hp<maxTrainingHP();}
+function bentoEligible(){return state.setup==='ready'&&!state.done&&!state.eventPending&&!fatigueActive()&&!state.evicted&&!state.careerEnded&&state.day<=MAX_WEEKS&&state.bentoWeek!==state.day;}
+function bentoHasBenefit(f){return state.hp<maxTrainingHP()||Object.keys(f.bonus).some(k=>Number(state.stats[k])<MAX_ABILITY);}
 function bentoPending(){return !!state.pendingSocialBento;}
 async function bentoRequest(path,data){
  const {token}=await window.CreatorCardSession.ensure();
@@ -1743,21 +1744,27 @@ let bentoBusy=false;
 function bentoPersist(){localStorage.setItem(KEY,JSON.stringify(state));}
 async function finishBento(item){
  if(bentoBusy)return;
- if(!state.pendingSocialBento&&!bentoEligible())return;
+ if(!state.pendingSocialBento&&(!bentoEligible()||!item||!bentoHasBenefit(window.SocialBentoCatalog.find(f=>f.id===item.flavor)||window.SocialBentoCatalog.find(f=>f.id==="plain"))))return;
  const owner=state;let p=state.pendingSocialBento;
  if(!p){p={event_id:item.event_id,career_id:state.sponsorCareerId,week:state.day};if(!p.career_id){msg('育成データを確認できません');return;}state.pendingSocialBento=p;try{bentoPersist()}catch(e){delete state.pendingSocialBento;msg('保存できないため使用を中止しました');return;}}
  bentoBusy=true;render();open('🍱 お弁当','<p id="bentoStatus" class="notice">使用を確認中…</p>');$('closePanel').style.display='none';
  try{
   const x=await bentoRequest('use',p);
-  if(x.used!==true||x.committed!==true||x.event_id!==p.event_id||x.career_id!==p.career_id||x.week!==p.week||x.heal!==20)throw Error('使用結果を確認できません。');
+  if(x.used!==true||x.committed!==true||x.event_id!==p.event_id||x.career_id!==p.career_id||x.week!==p.week||x.heal!==20||x.bonus_version!==1)throw Error('使用結果を確認できません。');
   if(state!==owner||state.sponsorCareerId!==p.career_id||state.day!==p.week)throw Error('育成データが切り替わりました。元の育成に戻って確認してください。');
   const f=window.SocialBentoCatalog.find(v=>v.id===x.flavor)||window.SocialBentoCatalog.find(v=>v.id==='plain');
-  const before=state.hp,oldWeek=state.bentoWeek,oldLog=state.log.slice();
-  if(state.bentoWeek!==state.day){state.hp=Math.min(maxTrainingHP(),state.hp+20);state.bentoWeek=state.day;state.log.unshift('WEEK '+state.day+' お弁当：'+f.name+' / 体力 +'+(state.hp-before));}
+  if(!x.bonus||Object.keys(x.bonus).length!==Object.keys(f.bonus).length||Object.entries(f.bonus).some(([k,n])=>x.bonus[k]!==n))throw Error('お弁当の効果を確認できません。更新して再試行してください。');
+  const before=state.hp,oldWeek=state.bentoWeek,oldLog=state.log.slice(),oldStats={...state.stats},gains={};
+  if(state.bentoWeek!==state.day){
+   for(const [k,n] of Object.entries(f.bonus)){const old=Number(state.stats[k])||0;state.stats[k]=Math.min(MAX_ABILITY,old+n);gains[k]=state.stats[k]-old;}
+   state.hp=Math.min(maxTrainingHP(),state.hp+20);state.bentoWeek=state.day;
+   const detail=Object.entries(gains).map(([k,n])=>STAT_NAMES[k]+' +'+n).join(' / ');
+   state.log.unshift('WEEK '+state.day+' お弁当：'+f.name+' / 無料 / 体力 +'+(state.hp-before)+' / '+detail);
+  }
   delete state.pendingSocialBento;
-  try{bentoPersist()}catch(e){state.hp=before;state.bentoWeek=oldWeek;state.log=oldLog;state.pendingSocialBento=p;throw Error('端末への保存に失敗しました。再試行してください。');}
+  try{bentoPersist()}catch(e){state.hp=before;state.stats=oldStats;state.bentoWeek=oldWeek;state.log=oldLog;state.pendingSocialBento=p;throw Error('端末への保存に失敗しました。再試行してください。');}
   const after=state.hp;close();render();msg((x.sender_name||'仲間')+'さんのお弁当で体力が'+(after-before)+'回復！');
-  showFoodRecovery({name:f.name,icon:'🍱',img:f.img,donor:x.sender_name||'仲間'},before,after,maxTrainingHP());
+  showFoodRecovery({name:f.name,icon:'🍱',img:f.img,donor:x.sender_name||'仲間',bonusGains:gains},before,after,maxTrainingHP());
  }catch(e){
   if(state===owner&&e.definite){delete state.pendingSocialBento;try{bentoPersist()}catch{state.pendingSocialBento=p;}}
   render();open('🍱 お弁当','<p class="notice">'+escapeCardText(e.message)+'</p><button class="option" id="bentoRetry">もう一度確認する</button>');$('bentoRetry').onclick=showBento;
@@ -1770,11 +1777,11 @@ async function showBento(){
  open('🍱 たこ焼き弁当','<div id="bentoList" class="notice">所持お弁当を確認中…</div>');
  const root=$('bentoList'),owner=state,week=state.day;
  try{
-  const d=await bentoRequest('inventory');if(d.gift_version!==1||!Array.isArray(d.items))throw Error('お弁当の情報を確認できません');
+  const d=await bentoRequest('inventory');if(d.gift_version!==1||d.bonus_version!==1||!Array.isArray(d.items))throw Error('お弁当の情報を確認できません');
   if(!root.isConnected||state!==owner||state.day!==week)return;
-  root.replaceChildren();const info=document.createElement('p');info.textContent='所持 '+d.items.length+'個 ／ 体力＋20・週1個まで・週数消費なし';root.append(info);
+  root.replaceChildren();const info=document.createElement('p');info.textContent='所持 '+d.items.length+'個 ／ 無料・体力＋20・能力アップ・週1個まで・週数消費なし';root.append(info);
   if(!d.items.length){const p=document.createElement('p');p.textContent='まだお弁当がありません。交流広場で手土産を受け取れます。';root.append(p);}
-  for(const item of d.items){const f=window.SocialBentoCatalog.find(v=>v.id===item.flavor)||window.SocialBentoCatalog.find(v=>v.id==='plain');const btn=document.createElement('button');btn.type='button';btn.className='option foodChoice';const img=document.createElement('img');img.src=f.img;img.alt='';img.style.cssText='width:92px;height:64px;object-fit:contain;image-rendering:pixelated';const name=document.createElement('div'),b=document.createElement('b'),sub=document.createElement('span');b.textContent=f.name;sub.textContent=(item.sender_name||'仲間')+'さんから';name.append(b,sub);const heal=document.createElement('b');heal.textContent='+20 ❤️';btn.append(img,name,heal);btn.onclick=()=>{if(!bentoEligible()||state!==owner||state.day!==week)return;finishBento(item);};root.append(btn);}
+  for(const item of d.items){const f=window.SocialBentoCatalog.find(v=>v.id===item.flavor)||window.SocialBentoCatalog.find(v=>v.id==='plain');const btn=document.createElement('button');btn.type='button';btn.className='option foodChoice';const img=document.createElement('img');img.src=f.img;img.alt='';img.style.cssText='width:92px;height:64px;object-fit:contain;image-rendering:pixelated';const name=document.createElement('div'),b=document.createElement('b'),sub=document.createElement('span');b.textContent=f.name;sub.textContent=(item.sender_name||'仲間')+'さんから';const bonus=document.createElement('span');bonus.textContent=window.SocialBentoBonusText(f);bonus.style.color='#39734c';name.append(b,sub,bonus);const heal=document.createElement('div');const hp=document.createElement('b'),free=document.createElement('span');hp.textContent='+20 ❤️';free.textContent='無料';heal.append(hp,free);btn.append(img,name,heal);btn.disabled=!bentoHasBenefit(f);if(btn.disabled)free.textContent='体力・対象能力が上限';btn.onclick=()=>{if(!bentoEligible()||state!==owner||state.day!==week||!bentoHasBenefit(f))return;finishBento(item);};root.append(btn);}
  }catch(e){if(root.isConnected)root.textContent=e.message;}
 }
 function food(){
@@ -1794,7 +1801,7 @@ function food(){
 }
 function showFoodRecovery(f,before,after,maxHp){
  const gain=after-before,percent=v=>Math.max(0,Math.min(100,v/Math.max(1,maxHp)*100));
- open(f.icon+' 食事完了！','<div class="foodRecoveryResult" id="foodRecoveryResult"><div class="foodRecoveryIcon" aria-hidden="true">'+(f.img?'<img src="'+f.img+'" alt="" style="width:150px;height:90px;object-fit:contain;image-rendering:pixelated">':f.icon)+'</div><b class="foodRecoveryName">'+escapeCardText(f.name)+'を食べた！</b>'+(f.donor?'<p class="sub">'+escapeCardText(f.donor)+'さんからの手土産</p>':'')+'<div class="foodRecoveryGain">❤️ 体力 <strong id="foodRecoveryGain">+0</strong> 回復</div><div class="foodRecoveryNumbers"><div><small>食事前</small><b>'+before+'</b></div><span aria-hidden="true">→</span><div><small>食事後</small><b id="foodRecoveryValue">'+before+'</b></div></div><div class="foodRecoveryTrack" id="foodRecoveryTrack" role="progressbar" aria-label="現在の体力" aria-valuemin="0" aria-valuemax="'+maxHp+'" aria-valuenow="'+before+'"><i id="foodRecoveryFill" style="width:'+percent(before)+'%"></i><i class="foodRecoveryBefore" style="width:'+percent(before)+'%"></i></div><p class="foodRecoveryMax" id="foodRecoveryMax">現在の体力 '+before+' / '+maxHp+'</p></div><button class="option gachaGo" id="foodRecoveryOk">育成に戻る ▶</button>');
+ open(f.icon+' 食事完了！','<div class="foodRecoveryResult" id="foodRecoveryResult"><div class="foodRecoveryIcon" aria-hidden="true">'+(f.img?'<img src="'+f.img+'" alt="" style="width:150px;height:90px;object-fit:contain;image-rendering:pixelated">':f.icon)+'</div><b class="foodRecoveryName">'+escapeCardText(f.name)+'を食べた！</b>'+(f.donor?'<p class="sub">'+escapeCardText(f.donor)+'さんからの手土産</p>':'')+(f.bonusGains?'<div class="foodSummary" style="color:#39734c"><b>能力アップ ／ 無料</b><br>'+Object.entries(f.bonusGains).map(([k,n])=>escapeCardText(STAT_NAMES[k])+' ＋'+n+(n===0?'（上限）':'')).join('<br>')+'</div>':'')+'<div class="foodRecoveryGain">❤️ 体力 <strong id="foodRecoveryGain">+0</strong> 回復</div><div class="foodRecoveryNumbers"><div><small>食事前</small><b>'+before+'</b></div><span aria-hidden="true">→</span><div><small>食事後</small><b id="foodRecoveryValue">'+before+'</b></div></div><div class="foodRecoveryTrack" id="foodRecoveryTrack" role="progressbar" aria-label="現在の体力" aria-valuemin="0" aria-valuemax="'+maxHp+'" aria-valuenow="'+before+'"><i id="foodRecoveryFill" style="width:'+percent(before)+'%"></i><i class="foodRecoveryBefore" style="width:'+percent(before)+'%"></i></div><p class="foodRecoveryMax" id="foodRecoveryMax">現在の体力 '+before+' / '+maxHp+'</p></div><button class="option gachaGo" id="foodRecoveryOk">育成に戻る ▶</button>');
  $('closePanel').style.display='none';
  const panel=$('foodRecoveryResult'),value=$('foodRecoveryValue'),amount=$('foodRecoveryGain'),fill=$('foodRecoveryFill'),track=$('foodRecoveryTrack'),label=$('foodRecoveryMax'),ok=$('foodRecoveryOk');
  let frame=0,finished=false;
