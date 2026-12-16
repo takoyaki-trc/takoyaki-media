@@ -1,6 +1,7 @@
 import {validate as validateCard} from "./vault.js";
 import {syncWallet,buyCreator} from "./common-octo.js";
 import {officialSnapshot,officialList,officialCancel,officialAck,buyOfficial} from "./official-market.js";
+import {skinSnapshot,equipSkin,buySkin} from "./market-skins.js";
 const SITE="https://takoyaki-card.com",MAX=999999999999,PID=/^pilot-player-[a-f0-9-]{36}$/,CID=/^pilot-card-[a-f0-9]{64}$/,LID=/^pilot-list-[a-f0-9-]{36}$/;
 const hdr={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json=(data,status=200)=>Response.json(data,{status,headers:hdr});
@@ -43,6 +44,11 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   const me=await account(req,env);return me?json({player:me,test:true}):json({error:"開発用アカウントの上限または接続エラー"},409);
  }
  const me=await account(req,env);if(!me)return json({error:"招待キーが無効または期限切れ"},401);const id=me.player_id;
+ if(path==="/pilot/market-skins"&&method==="GET")return skinSnapshot(env,id);
+ if(path==="/pilot/market-skins/equip"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return equipSkin(env,id,await data(req));}
+ const skinBuyMatch=path.match(/^\/pilot\/listings\/skin-list-([a-z]+)\/buy$/);
+ if(skinBuyMatch&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return buySkin(env,id,skinBuyMatch[1],await data(req));}
+
  if(path==="/pilot/official-market"&&method==="GET"){await ensureShopProfiles(env);return officialSnapshot(env,id);}
  if(path==="/pilot/official-market"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return officialList(env,id,await data(req));}
  if(path==="/pilot/official-market/ack"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return officialAck(env,id,await data(req));}
