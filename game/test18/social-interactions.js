@@ -1,4 +1,4 @@
-/* Online social UI. Souvenirs are keepsakes, not spendable items. */
+/* Online social UI. Bento gifts can be used in training. */
 (function(){
  "use strict";
  const API="https://takomin-chronicle-api.japan47pixel.workers.dev/pilot/social-interactions";
@@ -6,6 +6,8 @@
  const button=(txt,cls,fn)=>{const b=make("button",cls,txt);b.type="button";b.onclick=fn;return b;};
  const stampKinds=["hello","like","bye"],labels={visit:"遊びに来ました",hello:"こんにちは！",like:"いいお部屋！",bye:"また来るね！",gift:"たこ焼きの手土産"},icons={visit:"🏠",hello:"😊",like:"❤️",bye:"👋",gift:"🎁"};
  const messages={visit:"遊びに来ました！",hello:"こんにちは！ 来てくれてありがとう！",like:"気に入ってくれてありがとう！",bye:"また遊びに来てね！",gift:"たこ焼きありがとう！"};
+ const catalog=window.SocialBentoCatalog,flavor=id=>catalog.find(f=>f.id===id)||catalog.find(f=>f.id==="plain");
+ function foodImg(f){const img=make("img","bentoSprite");img.src=f.img;img.alt=f.name;return img;}
  const fmt=n=>Number(n||0).toLocaleString("ja-JP");
  async function call(suffix="",data){
   const {token}=await window.CreatorCardSession.ensure();
@@ -27,18 +29,18 @@
    const stamped=stampKinds.find(k=>today.has(k));
    for(const [k,b] of buttons){b.disabled=busy||!ready||(k==="gift"?today.has("gift"):!!stamped);b.textContent=k==="gift"?(today.has("gift")?"🎁 手土産 済み":"🎁 手土産を渡す"):icons[k]+" "+(stamped===k?"送信済み":labels[k].replace(/！$/,""));}
   }
-  async function send(kind){
+  async function send(kind,chosen){
    if(busy||!ready)return;busy=true;draw();status.textContent="送信中…";
    try{
-    const d=await call("",{recipient_id:p.key,kind});
+    const d=await call("",{recipient_id:p.key,kind,...(chosen?{flavor:chosen.id}:{})});
     if(d.saved!==true)throw Error("送信結果を確認できません");
     today.add(d.kind);
-    if(d.created&&box.isConnected){bubble.textContent=messages[d.kind];animate(scene,mine,host,d.kind);toast(kind==="gift"?"手土産を届けました！":"スタンプを届けました！");}
+    if(d.created&&box.isConnected){bubble.textContent=messages[d.kind];animate(scene,mine,host,d.kind);toast(kind==="gift"?(chosen?.name||"たこ焼き")+"を届けました！":"スタンプを届けました！");if(kind==="gift"&&chosen){const mark=make("div","socialReaction");mark.append(foodImg(chosen));scene.append(mark);setTimeout(()=>mark.remove(),1700);}}
     status.textContent=d.created?"相手のお部屋に届きました！":"今日はすでに送信済みです。";
    }catch(e){status.textContent=e.message+"。更新して再試行してください。";ready=false;}finally{busy=false;draw();}
   }
   for(const kind of stampKinds){const b=button("","stamp",()=>send(kind));buttons.set(kind,b);row.append(b);}
-  const gift=button("","primary",()=>send("gift"));buttons.set("gift",gift);bottom.append(gift);
+  const gift=button("","primary",()=>{if(busy||!ready||today.has("gift"))return;const d=modal("bentoGiftPicker","手土産を選ぶ");if(!d)return;d.append(make("p","socialRoomHint","7種類から1個。どの味も体力＋20・育成週数消費なし。"));const grid=make("div","socialRoomGrid");for(const f of catalog){const tile=button("","socialRoomTile owned",()=>{d.close();void send("gift",f)});tile.append(foodImg(f),make("b","",f.name));grid.append(tile);}d.append(grid);});buttons.set("gift",gift);bottom.append(gift);
   const refresh=button("更新","secondary",load);bottom.append(refresh);box.append(row,bottom,status);root.append(box);
   async function load(){
    if(busy)return;busy=true;ready=false;draw();status.textContent="交流情報を確認中…";
@@ -50,7 +52,7 @@
   }
   draw();void load();
  }
- const eventText=e=>icons[e.kind]+" "+e.sender_name+"さんが"+({visit:"遊びに来ました！",hello:"挨拶してくれました！",like:"お部屋を気に入りました！",bye:"また来るね、と伝えてくれました！",gift:"手土産を届けてくれました！"}[e.kind]||"交流しました。");
+ const eventText=e=>icons[e.kind]+" "+e.sender_name+"さんが"+({visit:"遊びに来ました！",hello:"挨拶してくれました！",like:"お部屋を気に入りました！",bye:"また来るね、と伝えてくれました！",gift:flavor(e.flavor).name+"を届けてくれました！"}[e.kind]||"交流しました。");
  function dateText(v){const d=new Date(String(v||"").replace(" ","T")+"Z");return Number.isNaN(+d)?"":d.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});}
  function modal(id,title){
   const old=document.getElementById(id);if(old?.open)return null;if(old)old.remove();const d=make("dialog","socialRoomDialog");d.id=id;
@@ -63,11 +65,12 @@
    root.replaceChildren(make("p","socialRoomHint","読み込み中…"));
    try{
     const data=await snapshot();if(!d.open)return;
-    root.replaceChildren(make("p","socialRoomCount","新着 "+fmt(data.stats.unread)+"件 ／ 手土産 "+fmt(data.stats.pending_gifts)+"個"),make("p","socialRoomHint","受け取った手土産："+fmt(data.stats.received_gifts)+"パック（交流記念品）"));
+    root.replaceChildren(make("p","socialRoomCount","新着 "+fmt(data.stats.unread)+"件 ／ 手土産 "+fmt(data.stats.pending_gifts)+"個"),make("p","socialRoomHint","受け取った手土産："+fmt(data.stats.received_gifts)+"パック（育成用のお弁当）"));
     const msg=make("p","socialFeedback","");msg.setAttribute("role","status");
     const seen=new Set();for(const e of [...data.gifts,...data.inbox]){if(seen.has(e.event_id))continue;seen.add(e.event_id);
      const item=make("article","socialNotice"+(!e.read_at?" unread":""),undefined),text=make("div");text.append(make("b","",eventText(e)),make("small","",dateText(e.created_at)));item.append(text);
-     if(e.kind==="gift"&&!e.claimed_at){const b=button("受け取る","primary",async()=>{if(busy)return;busy=true;b.disabled=true;try{const result=await call("/claim",{event_id:e.event_id});if(!result.claimed)throw Error("受け取りを確認できません");if(scene?.isConnected&&actor?.isConnected){animate(scene,actor,actor,"gift");}toast("たこ焼き1パックを受け取りました！");onChange?.();d.close();}catch(err){msg.textContent=err.message;b.disabled=false;}finally{busy=false;}});item.append(b);}
+     if(e.kind==="gift"){item.prepend(foodImg(flavor(e.flavor)));}
+     if(e.kind==="gift"&&!e.claimed_at){const b=button("受け取る","primary",async()=>{if(busy)return;busy=true;b.disabled=true;try{const result=await call("/claim",{event_id:e.event_id});if(!result.claimed)throw Error("受け取りを確認できません");if(scene?.isConnected&&actor?.isConnected){animate(scene,actor,actor,"gift");}toast(flavor(e.flavor).name+"を受け取りました！ 育成で使用できます。");onChange?.();d.close();}catch(err){msg.textContent=err.message;b.disabled=false;}finally{busy=false;}});item.append(b);}
      else if(e.kind==="gift")item.append(make("small","socialReceived","受取済み"));
      root.append(item);
     }
@@ -101,7 +104,7 @@
  }
  function history(root,scene,actor,toast){
   const box=make("section","socialHomePanel"),row=make("div","row"),list=make("div");row.append(button("届いたお知らせ","primary",()=>inbox(scene,actor,toast,load)),button("月間ランキング","secondary",ranking),button("更新","secondary",load));box.append(row,list);root.append(box);
-  async function load(){list.replaceChildren(make("p","socialRoomHint","読み込み中…"));try{const d=await snapshot();if(!box.isConnected)return;list.replaceChildren(make("h3","","自分が行った交流"));if(!d.outgoing.length)list.append(make("p","socialRoomHint","まだ交流の記録はありません。"));for(const e of d.outgoing.slice(0,30)){const item=make("div","socialNotice");item.append(make("b","",icons[e.kind]+" "+e.recipient_name+"さんへ："+labels[e.kind]),make("small","",dateText(e.created_at)));list.append(item);}}catch(e){list.replaceChildren(make("p","socialFeedback",e.message));}}
+  async function load(){list.replaceChildren(make("p","socialRoomHint","読み込み中…"));try{const d=await snapshot();if(!box.isConnected)return;list.replaceChildren(make("h3","","自分が行った交流"));if(!d.outgoing.length)list.append(make("p","socialRoomHint","まだ交流の記録はありません。"));for(const e of d.outgoing.slice(0,30)){const item=make("div","socialNotice");item.append(make("b","",icons[e.kind]+" "+e.recipient_name+"さんへ："+(e.kind==="gift"?flavor(e.flavor).name:labels[e.kind])),make("small","",dateText(e.created_at)));list.append(item);}}catch(e){list.replaceChildren(make("p","socialFeedback",e.message));}}
   void load();
  }
  window.SocialInteractions={visit,home,history,ranking};
