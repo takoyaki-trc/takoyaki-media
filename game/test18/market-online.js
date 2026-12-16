@@ -2,7 +2,7 @@
 (function(){
  "use strict";
  const API="https://takomin-chronicle-api.japan47pixel.workers.dev",MAX=999999999999,$=id=>document.getElementById(id);
- const state={enabled:false,me:null,owned:[],listings:[],history:[],local:[],officialReady:false,officialError:""};
+ const state={enabled:false,me:null,owned:[],listings:[],history:[],local:[],officialReady:false,officialError:"",skinReady:false,skinError:"",skin:{owned:["wood"],equipped:"wood",public_equipped:{}}};
  let key="",busy=false,epoch=0,redraw=()=>{},notify=()=>{},enter=()=>{},localError=false;
  const cache=new Map(),urls=new Set();
  const money=n=>Number(n).toLocaleString("ja-JP");
@@ -20,13 +20,20 @@
   if(window.OfficialMarket){try{official=await window.OfficialMarket.sync(token);}catch(e){officialError=e.message||"公式カード取引を同期できません";}}
   const officialListings=(official?.listings||[]).filter(x=>window.MARKET_CARDS.some(c=>c.id===x.official_id));
   const history=h.transactions.concat((official?.transactions||[]).map(t=>({...t,title:window.MARKET_CARDS.find(c=>c.id===t.official_id)?.name||t.official_id}))).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
-  return {me:m.player,owned:c.cards,listings:l.listings.concat(officialListings),history,officialReady:!!official,officialError};
+  let skin=state.skin,skinReady=false,skinError="";
+  try{
+   const v=await call("/pilot/market-skins","GET",null,token);
+   if(v.skin_version!==1||!Array.isArray(v.owned)||!v.owned.includes("wood")||!v.owned.includes(v.equipped)||!v.public_equipped||typeof v.public_equipped!=="object"||Array.isArray(v.public_equipped))throw Error("カウンターの情報が不正です");
+   const ids=new Set(window.MARKET_SKINS.map(s=>s.id));if(!v.owned.every(id=>ids.has(id)))throw Error("カウンターの情報が不正です");
+   skin={owned:v.owned,equipped:v.equipped,public_equipped:v.public_equipped};skinReady=true;
+  }catch(e){skinError=e.message||"カウンターの情報を同期できません";}
+  return {me:m.player,owned:c.cards,listings:l.listings.concat(officialListings),history,officialReady:!!official,officialError,skin,skinReady,skinError};
  }
  async function readLocal(){
   localError=false;try{const failed=await window.TakominCollection.migrate();const local=await window.TakominCollection.all();if(state.me){const owned=await window.CreatorCardSession.request("/pilot/collection",key);state.local=await window.CreatorCardSession.unregistered(local,state.me.player_id,owned.created);}else state.local=local;localError=!!failed;}catch{localError=true;if(state.me)state.local=[];}
  }
  function banner(){
-  $("marketOnlineStatus").textContent=state.enabled?(state.walletReady?"オンライン接続済み・共通OCTOで取引できます":"オンライン接続済み・OCTO同期が必要です"):"オンライン接続中（端末作品は表示できます）";
+  $("marketOnlineStatus").textContent=state.enabled?(state.walletReady?"":"オンライン接続済み・OCTO同期が必要です"):"オンライン接続中（端末作品は表示できます）";
  }
  async function refresh(){Object.assign(state,await snapshot());state.enabled=true;clearImages();await readLocal();banner();redraw();}
  async function connect(){const x=await window.CreatorCardSession.ensure();key=x.token;state.walletReady=false;let syncError=null;try{await window.CommonOcto.sync(key);state.walletReady=true;}catch(e){syncError=e;}try{await window.MarketShopProfile.market();}catch(e){syncError=e;}await refresh();if(syncError)throw syncError;}
@@ -90,6 +97,26 @@
   try{await window.OfficialMarket.sell(key,c.id,price);}catch(e){await refresh().catch(()=>{});throw e;}
   await refresh();notify("公式カードを出品しました！");
  }
+ function skinFor(id){
+  if(id==="me")return state.skin.equipped;
+  const map=state.skin.public_equipped;return Object.hasOwn(map,id)?map[id]:"wood";
+ }
+ async function changeSkin(id){
+  const skin=window.MARKET_SKINS.find(s=>s.id===id);
+  if(!skin||!state.enabled||!state.skinReady)throw Error(state.skinError||"カウンターの同期が必要です");
+  if(state.skin.equipped===id)return;
+  if(state.skin.owned.includes(id)){
+   await call("/pilot/market-skins/equip","POST",{skin_id:id});
+   await refresh();if(!state.skinReady)throw Error("外観変更済み・更新して確認してください");
+   notify(skin.name+" に変更しました！");return;
+  }
+  if(!state.walletReady)throw Error("OCTOの同期が必要です");
+  if(!await gameConfirm("カウンターを購入しますか？",skin.name+" ／ "+money(skin.price)+" OCTO","購入後は何度でも無料で着せ替えできます。","購入する ▶"))return;
+  let result;try{result=await window.CommonOcto.buy(key,"skin-list-"+id,skin.price);}catch(e){state.walletReady=false;await refresh().catch(()=>{});redraw();throw e;}
+  if(result.syncPending)state.walletReady=false;
+  await refresh();
+  notify(!state.skinReady||result.syncPending?"購入成立済み・更新して確認してください":skin.name+" を購入しました！");
+ }
  function renderShelf(tab,seller,ui){
   const {list,rowCard,btn,match}=ui;
   const add=(c,lines,actions)=>{const card=asCard(c);if(tab!=="history"&&!match(card))return;list.append(rowCard(card,lines,actions));};
@@ -112,5 +139,5 @@
    for(const t of state.history){const row=create("article","cardRow"),info=create("div","info");info.append(create("h3","",t.title),create("p","meta",(t.buyer_id===state.me.player_id?"購入":"販売")+" ／ "+t.created_at),create("p","price",money(t.price)+" OCTO"+((t.official_id||t.transaction_id?.startsWith("live-tx-"))?"":"（旧試験取引）")));row.append(info);list.append(row);}
   }
  }
- window.MARKET_ONLINE={state,bind,booths,name,offers,fetchImage,renderShelf,sellOfficial:c=>run(()=>sellOfficial(c))};
+ window.MARKET_ONLINE={state,bind,booths,name,offers,fetchImage,renderShelf,sellOfficial:c=>run(()=>sellOfficial(c)),skinFor,changeSkin:id=>run(()=>changeSkin(id))};
 })();
