@@ -1,6 +1,7 @@
 /* Server-authoritative social events, with no economy or training mutations. */
 const PID=/^pilot-player-[a-f0-9-]{36}$/;
-const FLAVORS=new Set(["agedama","salt","spicy","oyster","mentai","teritama","plain"]);
+const BONUS=Object.freeze({"agedama":{"power":5},"salt":{"speed":5},"spicy":{"guts":5},"oyster":{"stamina":5},"mentai":{"tech":5},"teritama":{"power":3,"stamina":2},"plain":{"speed":1,"power":1,"tech":1,"stamina":1,"guts":1}});
+const FLAVORS=new Set(Object.keys(BONUS));
 const TYPES=new Set(["visit","hello","like","bye","gift"]);
 const q=(env,s,...a)=>env.DB.prepare(s).bind(...a);
 const json=(x,status=200)=>Response.json(x,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
@@ -59,7 +60,7 @@ export async function claimGift(env,id,d){
 export async function giftInventory(env,id){
  await schema(env);
  const a=await q(env,"SELECT e.event_id,p.username AS sender_name,COALESCE(f.flavor,'plain') AS flavor FROM social_room_events e JOIN players p ON p.player_id=e.sender_id LEFT JOIN social_gift_flavors f ON f.event_id=e.event_id WHERE e.recipient_id=? AND e.kind='gift' AND e.claimed_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM social_gift_uses u WHERE u.event_id=e.event_id) ORDER BY e.claimed_at,e.event_id LIMIT 100",id).all();
- return json({gift_version:1,items:a.results});
+ return json({gift_version:1,bonus_version:1,items:a.results.map(r=>({...r,bonus:BONUS[r.flavor]||BONUS.plain}))});
 }
 export async function useGift(env,id,d){
  const event=d?.event_id,career=d?.career_id,week=d?.week;
@@ -69,5 +70,5 @@ export async function useGift(env,id,d){
  q(env,"INSERT OR IGNORE INTO social_gift_uses(event_id,player_id,career_id,week) SELECT event_id,recipient_id,?,? FROM social_room_events WHERE event_id=? AND recipient_id=? AND kind='gift' AND claimed_at IS NOT NULL",career,week,event,id),
  q(env,"SELECT u.event_id,u.career_id,u.week,p.username AS sender_name,COALESCE(f.flavor,'plain') AS flavor FROM social_gift_uses u JOIN social_room_events e ON e.event_id=u.event_id JOIN players p ON p.player_id=e.sender_id LEFT JOIN social_gift_flavors f ON f.event_id=e.event_id WHERE u.event_id=? AND u.player_id=?",event,id)
  ]);
- const r=a[1].results[0];return r&&r.career_id===career&&r.week===week?json({used:true,committed:true,heal:20,...r}):json({error:"未所持・使用済み、または今週は使用済みです",committed:false},409);
+ const r=a[1].results[0];return r&&r.career_id===career&&r.week===week?json({used:true,committed:true,heal:20,bonus_version:1,bonus:BONUS[r.flavor]||BONUS.plain,...r}):json({error:"未所持・使用済み、または今週は使用済みです",committed:false},409);
 }
