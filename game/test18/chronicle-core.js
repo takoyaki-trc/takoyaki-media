@@ -1757,11 +1757,11 @@ async function finishBento(item){
   delete state.pendingSocialBento;
   try{bentoPersist()}catch(e){state.hp=before;state.bentoWeek=oldWeek;state.log=oldLog;state.pendingSocialBento=p;throw Error('端末への保存に失敗しました。再試行してください。');}
   const after=state.hp;close();render();msg((x.sender_name||'仲間')+'さんのお弁当で体力が'+(after-before)+'回復！');
-  showFoodRecovery({name:f.name,icon:'🍱',img:f.img},before,after,maxTrainingHP());
+  showFoodRecovery({name:f.name,icon:'🍱',img:f.img,donor:x.sender_name||'仲間'},before,after,maxTrainingHP());
  }catch(e){
   if(state===owner&&e.definite){delete state.pendingSocialBento;try{bentoPersist()}catch{state.pendingSocialBento=p;}}
   render();open('🍱 お弁当','<p class="notice">'+escapeCardText(e.message)+'</p><button class="option" id="bentoRetry">もう一度確認する</button>');$('bentoRetry').onclick=showBento;
- }finally{bentoBusy=false;}
+ }finally{bentoBusy=false;const button=$('bento');if(button)button.disabled=!bentoPending()&&!bentoEligible();}
 }
 async function showBento(){
  if(bentoBusy)return;
@@ -1794,7 +1794,7 @@ function food(){
 }
 function showFoodRecovery(f,before,after,maxHp){
  const gain=after-before,percent=v=>Math.max(0,Math.min(100,v/Math.max(1,maxHp)*100));
- open(f.icon+' 食事完了！','<div class="foodRecoveryResult" id="foodRecoveryResult"><div class="foodRecoveryIcon" aria-hidden="true">'+(f.img?'<img src="'+f.img+'" alt="" style="width:150px;height:90px;object-fit:contain;image-rendering:pixelated">':f.icon)+'</div><b class="foodRecoveryName">'+escapeCardText(f.name)+'を食べた！</b><div class="foodRecoveryGain">❤️ 体力 <strong id="foodRecoveryGain">+0</strong> 回復</div><div class="foodRecoveryNumbers"><div><small>食事前</small><b>'+before+'</b></div><span aria-hidden="true">→</span><div><small>食事後</small><b id="foodRecoveryValue">'+before+'</b></div></div><div class="foodRecoveryTrack" id="foodRecoveryTrack" role="progressbar" aria-label="現在の体力" aria-valuemin="0" aria-valuemax="'+maxHp+'" aria-valuenow="'+before+'"><i id="foodRecoveryFill" style="width:'+percent(before)+'%"></i><i class="foodRecoveryBefore" style="width:'+percent(before)+'%"></i></div><p class="foodRecoveryMax" id="foodRecoveryMax">現在の体力 '+before+' / '+maxHp+'</p></div><button class="option gachaGo" id="foodRecoveryOk">育成に戻る ▶</button>');
+ open(f.icon+' 食事完了！','<div class="foodRecoveryResult" id="foodRecoveryResult"><div class="foodRecoveryIcon" aria-hidden="true">'+(f.img?'<img src="'+f.img+'" alt="" style="width:150px;height:90px;object-fit:contain;image-rendering:pixelated">':f.icon)+'</div><b class="foodRecoveryName">'+escapeCardText(f.name)+'を食べた！</b>'+(f.donor?'<p class="sub">'+escapeCardText(f.donor)+'さんからの手土産</p>':'')+'<div class="foodRecoveryGain">❤️ 体力 <strong id="foodRecoveryGain">+0</strong> 回復</div><div class="foodRecoveryNumbers"><div><small>食事前</small><b>'+before+'</b></div><span aria-hidden="true">→</span><div><small>食事後</small><b id="foodRecoveryValue">'+before+'</b></div></div><div class="foodRecoveryTrack" id="foodRecoveryTrack" role="progressbar" aria-label="現在の体力" aria-valuemin="0" aria-valuemax="'+maxHp+'" aria-valuenow="'+before+'"><i id="foodRecoveryFill" style="width:'+percent(before)+'%"></i><i class="foodRecoveryBefore" style="width:'+percent(before)+'%"></i></div><p class="foodRecoveryMax" id="foodRecoveryMax">現在の体力 '+before+' / '+maxHp+'</p></div><button class="option gachaGo" id="foodRecoveryOk">育成に戻る ▶</button>');
  $('closePanel').style.display='none';
  const panel=$('foodRecoveryResult'),value=$('foodRecoveryValue'),amount=$('foodRecoveryGain'),fill=$('foodRecoveryFill'),track=$('foodRecoveryTrack'),label=$('foodRecoveryMax'),ok=$('foodRecoveryOk');
  let frame=0,finished=false;
