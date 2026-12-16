@@ -1725,10 +1725,10 @@ function resumeWeeklyEvents(){
  if(!state.eventDone&&!RENT_WEEKS.includes(state.day)&&(state.eventPending||fixed[state.day]))eventPopup();
 }
 const FOOD_MENU=[
- {name:'おにぎり',icon:'🍙',price:500,heal:10,desc:'手軽にエネルギー補給'},
- {name:'焼きそば',icon:'🍜',price:1000,heal:15,desc:'香ばしいソースで元気をチャージ'},
- {name:'特製お弁当',icon:'🍱',price:1800,heal:20,desc:'栄養バランスばっちり'},
- {name:'豪華海鮮丼',icon:'🍣',price:3000,heal:25,desc:'今日はちょっと贅沢に！'}
+ {name:'おにぎり',img:'./meal-onigiri-v372.png',icon:'🍙',price:500,heal:10,desc:'手軽にエネルギー補給'},
+ {name:'焼きそば',img:'./meal-yakisoba-v372.png',icon:'🍜',price:1000,heal:15,desc:'香ばしいソースで元気をチャージ'},
+ {name:'特製お弁当',img:'./meal-bento-v372.png',icon:'🍱',price:1800,heal:20,desc:'栄養バランスばっちり'},
+ {name:'豪華海鮮丼',img:'./meal-seafood-v372.png',icon:'🍣',price:3000,heal:25,desc:'今日はちょっと贅沢に！'}
 ];
 /* Gift inventory is separate from the regular weekly meal. */
 function bentoEligible(){return state.setup==='ready'&&!state.done&&!state.eventPending&&!fatigueActive()&&!state.evicted&&!state.careerEnded&&state.day<=MAX_WEEKS&&state.bentoWeek!==state.day;}
@@ -1773,10 +1773,33 @@ async function finishBento(item){
   render();open('🍱 お弁当','<p class="notice">'+escapeCardText(e.message)+'</p><button class="option" id="bentoRetry">もう一度確認する</button>');$('bentoRetry').onclick=showBento;
  }finally{bentoBusy=false;const button=$('food');if(button)button.disabled=!foodMenuAvailable();}
 }
+/* v3.72 retro RPG meal presentation. Existing consumption logic is unchanged. */
+function mealHUD(){
+ const hp=state.hp,max=maxTrainingHP(),pct=Math.max(0,Math.min(100,hp/Math.max(1,max)*100));
+ return '<div class="mealRpgHud"><div class="mealRpgHp"><b>♥ HP</b><strong>'+hp+' / '+max+'</strong></div><div class="mealRpgTrack" role="progressbar" aria-label="体力" aria-valuemin="0" aria-valuemax="'+max+'" aria-valuenow="'+hp+'"><i style="width:'+pct+'%"></i></div><div class="mealRpgWallet">◆ '+state.octo.toLocaleString()+' <small>OCTO</small></div></div>';
+}
+function mealOpen(title,body){open(title,'<div class="mealRpg">'+body+'</div>');}
+function confirmMeal(f,item){
+ const gift=!!item,owner=state,week=state.day,valid=()=>state===owner&&state.day===week&&(gift?bentoEligible()&&!bentoBusy&&bentoHasBenefit(f):normalFoodEligible()&&state.octo>=f.price);
+ if(!valid())return;
+ const next=Math.min(maxTrainingHP(),state.hp+f.heal);
+ const bonus=gift?Object.entries(f.bonus).map(([k,n])=>escapeCardText(STAT_NAMES[k])+' ＋'+Math.max(0,Math.min(n,MAX_ABILITY-(Number(state.stats[k])||0)))).join('・'):'';
+ mealOpen('食事の確認',mealHUD()+'<div class="mealRpgConfirm"><img src="'+f.img+'" alt=""><h3>'+escapeCardText(f.name)+'</h3>'+(gift?'<p class="mealRpgDonor">'+escapeCardText(item.sender_name||'仲間')+'さんからの手土産</p>':'')+'<div class="mealRpgGain">♥ HP '+state.hp+' → '+next+'</div>'+(gift?'<p class="mealRpgGain">'+bonus+'</p>':'')+'<div class="mealRpgCost">'+(gift?'消費 OCTO：0（無料）':'消費：'+f.price.toLocaleString()+' OCTO')+'</div><button class="option mealRpgYes" id="mealConfirmYes">▶ '+(gift?'無料で食べる':'食べる')+'</button><button class="option mealRpgBack" id="mealConfirmNo">← やめる</button></div>');
+ $('mealConfirmNo').onclick=gift?showBento:food;
+ $('mealConfirmYes').onclick=()=>{if(!valid())return;$('mealConfirmYes').disabled=true;if(gift){void finishBento(item);return;}eatNormalMeal(f);};
+}
+function eatNormalMeal(f){
+ if(!normalFoodEligible()||state.octo<f.price)return;
+ const before=state.hp;state.octo-=f.price;state.hp=Math.min(maxTrainingHP(),state.hp+f.heal);state.foodWeek=state.day;
+ state.log.unshift('WEEK '+state.day+' ごはん：'+f.name+' / -'+f.price+' OCTO / 体力 +'+(state.hp-before));
+ const after=state.hp,maxHp=maxTrainingHP(),gain=after-before;
+ save();close();render();msg(f.icon+' '+f.name+'を食べて、体力が'+gain+'回復！');
+ showFoodRecovery(f,before,after,maxHp);
+}
 async function showBento(){
  if(bentoBusy||!foodMenuAvailable())return;
  if(bentoPending()){await finishBento();return;}
- open('🎁 たこ焼き弁当','<div class="giftBentoIntro"><b>交流広場限定の手土産</b><p>仲間からもらった特別なたこ焼き。購入できない、無料の応援ごはんです。</p></div><div id="bentoList" aria-live="polite">所持お弁当を確認中…</div><button class="option" id="bentoBack">← ごはんメニューに戻る</button>');
+ mealOpen('－ お土産箱 －',mealHUD()+'<div class="mealRpgGiftIntro"><img src="./meal-gift-v372.png" alt=""><div><b>交流広場限定の手土産</b><p>仲間から届いた特別な応援ごはん。無料で体力と能力をアップ！</p></div></div><div id="bentoList" aria-live="polite">所持お弁当を確認中…</div><button class="option mealRpgBack" id="bentoBack">◀ 食事処に戻る</button>');
  $('bentoBack').onclick=food;
  const root=$('bentoList'),owner=state,week=state.day;
  try{
@@ -1793,7 +1816,7 @@ async function showBento(){
    const title=document.createElement('b');title.className='giftBentoName';title.textContent=f.name;const effect=document.createElement('div');effect.className='giftBentoEffect';effect.textContent='体力＋20 ／ '+window.SocialBentoBonusText(f);
    const donor=document.createElement('small');donor.className='giftBentoDonor';donor.textContent=item?(item.sender_name||'仲間')+'さんから（次に使う1個）':'未所持';
    const btn=document.createElement('button');btn.type='button';btn.className='option giftBentoEat';btn.disabled=!item||!bentoEligible()||!bentoHasBenefit(f);btn.textContent=!item?'所持なし':!bentoEligible()?'今は使用不可':!bentoHasBenefit(f)?'効果上限':'無料で食べる';
-   btn.onclick=()=>{if(!item||!bentoEligible()||state!==owner||state.day!==week||!bentoHasBenefit(f))return;finishBento(item);};
+   btn.onclick=()=>{if(!item||!bentoEligible()||state!==owner||state.day!==week||!bentoHasBenefit(f))return;confirmMeal(f,item);};
    tile.append(visual,title,effect,donor,btn);grid.append(tile);
   }
  }catch(e){if(root.isConnected){root.textContent=e.message;const retry=document.createElement('button');retry.className='option';retry.textContent='再読み込み';retry.onclick=showBento;root.append(retry);}}
@@ -1802,20 +1825,15 @@ async function showBento(){
 function food(){
  if(!foodMenuAvailable()||bentoBusy)return;
  if(bentoPending()){showBento();return;}
- const already=state.foodWeek===state.day;
- const choices=FOOD_MENU.map((f,i)=>'<button class="option foodChoice" data-food="'+i+'" '+(!normalFoodEligible()||state.octo<f.price?'disabled':'')+'><div><b>'+f.icon+' '+f.name+'</b><span>'+f.desc+'</span></div><div><b>+'+f.heal+' ❤️</b><span>'+f.price.toLocaleString()+' OCTO</span></div></button>').join('');
- open('🍱 ごはん','<div class="foodSummary">❤️ 現在の体力：<b>'+state.hp+' / '+maxTrainingHP()+'</b><br>🪙 所持：<b>'+state.octo.toLocaleString()+' OCTO</b><p class="sub">ごはんは1週間に1回まで。食べても今週のトレーニング・休養はできます。</p>'+(already?'<b>今週はもう通常の食事を済ませています。</b>':'')+'</div><button class="option giftBentoEntry" id="openGiftBento"><span class="giftBentoEntryIcon">🎁</span><span class="giftBentoEntryText"><small>交流広場限定・手土産</small><b>たこ焼き弁当</b><span>無料で体力回復＋能力アップ</span><span>通常のごはんとは別枠 ／ 7種類</span></span><b class="giftBentoArrow">›</b></button>'+choices);
+ const owner=state,week=state.day;
+ const choices=FOOD_MENU.map((f,i)=>'<button class="option mealRpgFood" type="button" data-food="'+i+'" '+(!normalFoodEligible()||state.octo<f.price?'disabled':'')+'><img src="'+f.img+'" alt=""><b>'+f.name+'</b><span class="mealRpgFoodDesc">'+f.desc+'</span><strong class="mealRpgGain">♥ HP ＋'+f.heal+'</strong><span class="mealRpgPrice">◆ '+f.price.toLocaleString()+' OCTO</span></button>').join('');
+ const normalStatus=state.foodWeek===state.day?'今週使用済み':state.done||fatigueActive()?'今は食べられません':state.hp>=maxTrainingHP()?'体力満タン':'今週あと1回';
+ mealOpen('－ 食事処 －',mealHUD()+'<div class="mealRpgSection"><span>特別アイテム</span><small>SPECIAL ITEM</small></div><button class="option mealRpgGift" id="openGiftBento" type="button"><img src="./meal-gift-v372.png" alt=""><span class="mealRpgGiftText"><small>交流広場限定・手土産</small><b>たこ焼き弁当</b><span>体力＋20 ／ 能力アップ</span><strong>無料　<span id="mealGiftCount" aria-live="polite">所持数確認中…</span></strong><span>'+ (state.bentoWeek===state.day?'今週使用済み':'通常ごはんとは別枠')+'</span></span><span class="mealRpgArrow">▶</span></button><div class="mealRpgSection"><span>通常のごはん</span><small>'+normalStatus+'</small></div><div class="mealRpgGrid">'+choices+'</div><p class="mealRpgFoot">通常の食事・手土産はそれぞれ週1回まで。<br>食べてもトレーニング・休養の行動回数は消費しません。</p>');
  $('openGiftBento').onclick=showBento;
- document.querySelectorAll('[data-food]').forEach(btn=>btn.onclick=()=>{
-  const f=FOOD_MENU[Number(btn.dataset.food)];
-  if(!f||!normalFoodEligible()||state.octo<f.price)return;
-  const before=state.hp;state.octo-=f.price;state.hp=Math.min(maxTrainingHP(),state.hp+f.heal);state.foodWeek=state.day;
-  state.log.unshift('WEEK '+state.day+' ごはん：'+f.name+' / -'+f.price+' OCTO / 体力 +'+(state.hp-before));
-  const after=state.hp,maxHp=maxTrainingHP(),gain=after-before;
-  save();close();render();msg(f.icon+' '+f.name+'を食べて、体力が'+gain+'回復！');
-  showFoodRecovery(f,before,after,maxHp);
- });
+ document.querySelectorAll('[data-food]').forEach(btn=>btn.onclick=()=>{const f=FOOD_MENU[Number(btn.dataset.food)];if(f&&state===owner&&state.day===week&&normalFoodEligible()&&state.octo>=f.price)confirmMeal(f,null);});
+ const count=$('mealGiftCount');bentoRequest('inventory').then(d=>{if(!count.isConnected||state!==owner||state.day!==week)return;if(d.gift_version!==1||d.bonus_version!==1||!Array.isArray(d.items))throw Error('inventory');const total=groupBentoInventory(d.items,window.SocialBentoCatalog).reduce((n,g)=>n+g.items.length,0);count.textContent='所持 '+total+'個';}).catch(()=>{if(count.isConnected)count.textContent='所持数は箱で確認';});
 }
+
 function showFoodRecovery(f,before,after,maxHp){
  const gain=after-before,percent=v=>Math.max(0,Math.min(100,v/Math.max(1,maxHp)*100));
  open(f.icon+' 食事完了！','<div class="foodRecoveryResult" id="foodRecoveryResult"><div class="foodRecoveryIcon" aria-hidden="true">'+(f.img?'<img src="'+f.img+'" alt="" style="width:150px;height:90px;object-fit:contain;image-rendering:pixelated">':f.icon)+'</div><b class="foodRecoveryName">'+escapeCardText(f.name)+'を食べた！</b>'+(f.donor?'<p class="sub">'+escapeCardText(f.donor)+'さんからの手土産</p>':'')+(f.bonusGains?'<div class="foodSummary" style="color:#39734c"><b>能力アップ ／ 無料</b><br>'+Object.entries(f.bonusGains).map(([k,n])=>escapeCardText(STAT_NAMES[k])+' ＋'+n+(n===0?'（上限）':'')).join('<br>')+'</div>':'')+'<div class="foodRecoveryGain">❤️ 体力 <strong id="foodRecoveryGain">+0</strong> 回復</div><div class="foodRecoveryNumbers"><div><small>食事前</small><b>'+before+'</b></div><span aria-hidden="true">→</span><div><small>食事後</small><b id="foodRecoveryValue">'+before+'</b></div></div><div class="foodRecoveryTrack" id="foodRecoveryTrack" role="progressbar" aria-label="現在の体力" aria-valuemin="0" aria-valuemax="'+maxHp+'" aria-valuenow="'+before+'"><i id="foodRecoveryFill" style="width:'+percent(before)+'%"></i><i class="foodRecoveryBefore" style="width:'+percent(before)+'%"></i></div><p class="foodRecoveryMax" id="foodRecoveryMax">現在の体力 '+before+' / '+maxHp+'</p></div><button class="option gachaGo" id="foodRecoveryOk">育成に戻る ▶</button>');
