@@ -43,7 +43,7 @@
  function lock(fn){if(!navigator.locks?.request)throw Error("このブラウザでは安全な残高同期を利用できません");return navigator.locks.request("takomin-common-octo",fn);}
  async function sync(t=token()){if(!/^[a-f0-9]{64}$/.test(t))throw Error("OCTOの端末識別がありません");return lock(()=>syncInside(t));}
  async function buy(t,listing,price){
-  if(!/^(?:pilot|official)-list-[a-f0-9-]{36}$/.test(listing)||!valid(price)||price<1)throw Error("出品情報が不正です");
+  if(!/^(?:(?:pilot|official)-list-[a-f0-9-]{36}|skin-list-[a-z]+)$/.test(listing)||!valid(price)||price<1)throw Error("出品情報が不正です");
   return lock(async()=>{
    await syncInside(t);let x=recover(record(t));const balance=current();if(balance<price||x.anchor<price)throw Error("OCTOが不足しています");
    // Keep the price reserved locally even if the connection is interrupted.
