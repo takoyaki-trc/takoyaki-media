@@ -26,7 +26,7 @@ export async function interactionSnapshot(env,id,target){
  await schema(env);const date=day(),month=date.slice(0,7),start=month+"-01";
  const fields="e.event_id,e.kind,e.created_at,e.read_at,e.claimed_at,p.username AS sender_name";
  const a=await env.DB.batch([
- q(env,"SELECT "+fields+" FROM social_room_events e JOIN players p ON p.player_id=e.sender_id WHERE e.recipient_id=? ORDER BY e.created_at DESC,e.event_id DESC LIMIT 80",id),
+ q(env,"SELECT "+fields+" FROM social_room_events e JOIN players p ON p.player_id=e.sender_id WHERE e.recipient_id=? ORDER BY (e.read_at IS NULL) DESC,e.created_at DESC,e.event_id DESC LIMIT 80",id),
  q(env,"SELECT "+fields+" FROM social_room_events e JOIN players p ON p.player_id=e.sender_id WHERE e.recipient_id=? AND e.kind='gift' AND e.claimed_at IS NULL ORDER BY e.created_at DESC,e.event_id DESC LIMIT 80",id),
  q(env,"SELECT COUNT(CASE WHEN read_at IS NULL THEN 1 END) AS unread,COUNT(CASE WHEN kind='gift' AND claimed_at IS NULL THEN 1 END) AS pending_gifts,COUNT(CASE WHEN kind='gift' AND claimed_at IS NOT NULL THEN 1 END) AS received_gifts,COUNT(CASE WHEN kind='like' THEN 1 END) AS likes FROM social_room_events WHERE recipient_id=?",id),
  q(env,"SELECT e.event_id,e.kind,e.created_at,p.username AS recipient_name FROM social_room_events e JOIN players p ON p.player_id=e.recipient_id WHERE e.sender_id=? ORDER BY e.created_at DESC,e.event_id DESC LIMIT 80",id),
@@ -38,7 +38,7 @@ export async function interactionSnapshot(env,id,target){
 export async function readInteractions(env,id,d){
  const ids=d?.event_ids;
  if(!Array.isArray(ids)||ids.length>80||!ids.every(x=>typeof x==="string"&&/^social-[a-f0-9-]{36}$/.test(x)))return json({error:"通知番号が不正です"},400);
- await schema(env);if(ids.length)await env.DB.batch([...new Set(ids)].map(event=>q(env,"UPDATE social_room_events SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE event_id=? AND recipient_id=?",event,id)));
+ await schema(env);const unique=[...new Set(ids)];if(unique.length)await q(env,"UPDATE social_room_events SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE recipient_id=? AND event_id IN ("+unique.map(()=>"?").join(",")+")",id,...unique).run();
  return json({read:true});
 }
 export async function claimGift(env,id,d){
