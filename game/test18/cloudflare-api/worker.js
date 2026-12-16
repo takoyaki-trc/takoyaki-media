@@ -1,7 +1,7 @@
 import { handleVault } from "./vault.js";
 import { handlePilot } from "./pilot.js";
-// v0.3.12: seven flavor bento gifts and training consumption.
-const VERSION = "0.3.12";
+// v0.3.13: flavor-specific bento training bonuses.
+const VERSION = "0.3.13";
 const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json = (data,status=200) => Response.json(data,{status,headers});
 export default {
