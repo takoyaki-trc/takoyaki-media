@@ -14,8 +14,11 @@ export async function roomSnapshot(env,id){
  return json({room_version:1,self:a[0].results[0]||null,players:a[1].results});
 }
 export async function saveRoom(env,id,d){
- if(!d||typeof d!=="object"||!AVATAR.test(d.avatar_id||"")||!Array.isArray(d.unlocked)||d.unlocked.length>IDS.size||!d.unlocked.every(x=>IDS.has(x))||(d.room_id!==null&&(!IDS.has(d.room_id)||!d.unlocked.includes(d.room_id))))return json({error:"未獲得のお部屋または不正な設定です"},400);
+ if(!d||typeof d!=="object"||typeof d.avatar_id!=="string"||!AVATAR.test(d.avatar_id)||!Array.isArray(d.unlocked)||d.unlocked.length>IDS.size||!d.unlocked.every(x=>IDS.has(x))||(d.room_id!==null&&(!IDS.has(d.room_id)||!d.unlocked.includes(d.room_id))))return json({error:"未獲得のお部屋または不正な設定です"},400);
  await schema(env);
- await q(env,"INSERT INTO social_room_profiles(player_id,room_id,avatar_id) VALUES (?,?,?) ON CONFLICT(player_id) DO UPDATE SET room_id=excluded.room_id,avatar_id=excluded.avatar_id,updated_at=CURRENT_TIMESTAMP",id,d.room_id,d.avatar_id).run();
+ await env.DB.batch([
+ q(env,"INSERT INTO social_room_profiles(player_id,room_id,avatar_id) VALUES (?,?,?) ON CONFLICT(player_id) DO UPDATE SET room_id=excluded.room_id,avatar_id=excluded.avatar_id,updated_at=CURRENT_TIMESTAMP",id,d.room_id,d.avatar_id),
+ q(env,"INSERT INTO market_shop_profiles(player_id,avatar_id) VALUES (?,?) ON CONFLICT(player_id) DO UPDATE SET avatar_id=excluded.avatar_id,updated_at=CURRENT_TIMESTAMP",id,d.avatar_id)
+ ]);
  return json({saved:true,room_id:d.room_id});
 }
