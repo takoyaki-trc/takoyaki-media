@@ -3,7 +3,7 @@ import {syncWallet,buyCreator} from "./common-octo.js";
 import {officialSnapshot,officialList,officialCancel,officialAck,buyOfficial} from "./official-market.js";
 import {skinSnapshot,equipSkin,buySkin} from "./market-skins.js";
 import {roomSnapshot,saveRoom} from "./social-rooms.js";
-import {sendInteraction,interactionSnapshot,readInteractions,claimGift} from "./social-interactions.js";
+import {sendInteraction,interactionSnapshot,readInteractions,claimGift,giftInventory,useGift} from "./social-interactions.js";
 const SITE="https://takoyaki-card.com",MAX=999999999999,PID=/^pilot-player-[a-f0-9-]{36}$/,CID=/^pilot-card-[a-f0-9]{64}$/,LID=/^pilot-list-[a-f0-9-]{36}$/;
 const hdr={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json=(data,status=200)=>Response.json(data,{status,headers:hdr});
@@ -46,6 +46,8 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   const me=await account(req,env);return me?json({player:me,test:true}):json({error:"開発用アカウントの上限または接続エラー"},409);
  }
  const me=await account(req,env);if(!me)return json({error:"招待キーが無効または期限切れ"},401);const id=me.player_id;
+ if(path==="/pilot/social-interactions/inventory"&&method==="GET")return giftInventory(env,id);
+ if(path==="/pilot/social-interactions/use"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return useGift(env,id,await data(req));}
  if(path==="/pilot/social-interactions"&&method==="GET")return interactionSnapshot(env,id,url.searchParams.get("target"));
  if(path==="/pilot/social-interactions"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return sendInteraction(env,id,await data(req));}
  if(path==="/pilot/social-interactions/read"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return readInteractions(env,id,await data(req));}
