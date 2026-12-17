@@ -6,7 +6,7 @@
 - 対象: `game/test18/`（test18 は歴史的なフォルダ名。本番として扱う）
 - 本番: https://takoyaki-card.com/game/test18/
 - ゲームの街: https://takoyaki-card.com/town/
-- 今回確認した main のゲームタイトル表記: **v3.76**
+- 今回確認した main のゲームタイトル表記: **v3.77**
 - OP単独ページも v3.60、親参照 v=360。
 - 上記はソース確認。公開サイトへの配信完了、iPhone/Android 実機動作は未確認。
 - OP・タコ民ガチャ共通の透過扉素材：`opening-summon-gate-v349.webp`（161×220、WebP、blob `9bde4ed0210d0bd4db5bcaec8e4909ae247a5e14`）。
@@ -374,3 +374,8 @@
 ### 育成 v3.76（2026-12-17 JST）
 - index.htmlから新規creator-render-v376.jsを読み込み。v375の透過金枠・イラスト領域と800×1096 JPEGを維持。右上に二重金枠の大型章（N赤/R青/SR銀/UR金/LR虹）。情報を黒地・金線で全幅に配置、必殺技強調、副作用、ストーリー自動折返し、店主の一言、制作番号、Illust.に制作時プロフィール名（未登録はタコ民）。
 - 新規制作のみ。既存画像、保存、取引、採点や能力値処理は変更なし。構文、模擬長文と作者名、Node Canvasで5種のJPEG出力を確認。実機未確認。確認URL ?v=376。
+
+### 育成 v3.77 / API 0.3.14（2026-12-17 JST）
+- cloudflare-api/worker.js、wrangler.json（AI binding）、creator-ai.js。初期OFF。Workers Freeを確認し、Worker /creator-ai-admin でADMIN_KEYとMeta規約への同意により有効化。停止も同ページ。Paid移行前に停止。D1専用表creator_ai_limits、UTC日付切替。推定60 Neurons/回、全体133回、player_id毎10回。失敗も計上。実測値や他用途は含まない。Workers Freeが最終上限。
+- creator-story-v377.js はcoreのjudgeDrawingを引継ぎ、/creator-ai稼働確認後に利用者が許可した場合だけ端末認証で縮小PNG・題名・レア度を送る。エラーや11秒待ち、拒否、上限時は従来文。creator-render-v377.js は技効果の有無で切替。属性・技・副作用・物語・店主・総評以外の抽選、保存、報酬、取引は維持。core制作関数変更時は同期。
+- JS構文、Node SQLite模擬で上下限・正常・異常、通信失敗時に従来文・二重報酬なしを確認。プラン、実AI、実機、配信は別途確認。確認URL ?v=377。

@@ -1,12 +1,13 @@
 import { handleVault } from "./vault.js";
 import { handlePilot } from "./pilot.js";
-// v0.3.13: flavor-specific bento training bonuses.
-const VERSION = "0.3.13";
+import {cardAI} from "./creator-ai.js";
+const VERSION = "0.3.14";
 const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json = (data,status=200) => Response.json(data,{status,headers});
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if(url.pathname==="/creator-ai"||url.pathname==="/creator-ai-admin")return cardAI(request,env,url);
     const pilotResponse = await handlePilot(request,env,url);
     if(pilotResponse) return pilotResponse;
     const vaultResponse = await handleVault(request,env,url);
