@@ -16,7 +16,7 @@
    dot.style.cssText='top:'+((i*29)%38+2)+'%;left:'+((i*71)%96+2)+'%;width:3px;height:3px;animation-delay:-'+(i%9)*.17+'s';
    sky.append(dot);
   }
-  const words=['おーいっ！\\nこっちこっちーっ！','坂の上から全力で\\n走ってきたたこっ！','はぁ、はぁ……\\nちょっと息を整えるたこ。','あれっ？\\n自己紹介、もうしたっけ？','たこぴは、たこぴたこっ！','……キミのポケット、\\nやけに軽そうたこね？'];
+  const words=['おーいっ！\nこっちこっちーっ！','坂の上から全力で\n走ってきたたこっ！','はぁ、はぁ……\nちょっと息を整えるたこ。','あれっ？\n自己紹介、もうしたっけ？','たこぴは、たこぴたこっ！','……キミのポケット、\nやけに軽そうたこね？'];
   let i=0,j=4,timer;
   function type(){
    const s=words[i];
@@ -54,7 +54,7 @@
   box.oncancel=e=>{e.preventDefault();if(running)cleanup()};
   window.addEventListener('message',receive);
   timer=setTimeout(fallback,45000);
-  frame.src='./welcome-movie.html?v=398';box.append(frame);
+  frame.src='./welcome-movie.html?v=400';box.append(frame);
  }
  function check(proceed){
   if(busy)return;
