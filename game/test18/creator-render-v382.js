@@ -14,7 +14,16 @@ function renderCustomCard(art,title,meta){return new Promise(resolve=>{
    const [left,top,w,h]=slot;
    const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
    const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
-   x.drawImage(img,left+(w-dw)/2,top+(h-dh)/2,dw,dh);
+   const dx=left+(w-dw)/2,dy=top+(h-dh)/2;
+   if(meta.extendEdges){
+    // Extend the outermost pixels underneath the ornate border without cropping the drawing.
+    const iw=img.naturalWidth,ih=img.naturalHeight;
+    x.drawImage(img,0,0,1,ih,left-2,dy,dx-left+3,dh);
+    x.drawImage(img,iw-1,0,1,ih,dx+dw-1,dy,dx-left+3,dh);
+    x.drawImage(img,0,0,iw,1,left-2,top-2,w+4,dy-top+3);
+    x.drawImage(img,0,ih-1,iw,1,left-2,dy+dh-1,w+4,dy-top+3);
+   }
+   x.drawImage(img,dx,dy,dw,dh);
    finish();
   };
   img.onerror=finish;img.src=art;

@@ -6,29 +6,41 @@
 .row button{min-width:36px;font-size:16px}#reset{font-size:12px}#palette{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:9px 2px}#palette button{aspect-ratio:1;border-radius:50%;min-height:0;border:1px solid #4529264a;box-shadow:0 1px #785837}#palette .picked{outline:2px solid #442431;outline-offset:2px}input[type=color]{height:38px;width:45px;background:white;border-radius:8px}input[type=range]{accent-color:#ac4734;width:25%}p{margin:6px 0;font-size:12px;text-align:center;color:#805932}#title{background:white;padding:9px;border:2px solid #c39865;border-radius:8px;font-size:16px;width:40%}.gold{background:linear-gradient(#ffe58b,#ffae44);box-shadow:0 3px #974f26;font-size:15px!important;padding:8px 12px}dialog{background:#fff6dc;border:3px solid #bc874c;border-radius:16px;text-align:center;width:min(96%,440px);color:inherit}dialog::backdrop{background:#150e20d9}#card{display:block;margin:8px auto;max-width:100%;max-height:68dvh;border-radius:9px}#status{color:#ffdc91}
 </style>
 <main>
-<header><h1>🐙 お絵かき工房</h1><small id="status">試作版 ◆ v4.01</small></header>
+<header><h1>🐙 お絵かき工房</h1><small id="status">試作版 ◆ v4.02</small></header>
+<div class="row" style="background:#ffe8ad;border-radius:10px;padding:5px 7px"><div class="grow"><small style="color:#933c21">🎯 今回のお題</small><div id="topic" style="font-size:16px"></div></div><button id="next" style="font-size:13px;flex:none">別のお題</button></div>
 <section><button id="free" class="on">✎ 自由に描く</button><button id="pixel">▦ ドット絵</button></section>
 <div class="row"><button id="undo" aria-label="元に戻す">↶</button><button id="redo" aria-label="やり直す">↷</button><small class="grow" style="text-align:center">２本指で移動・拡大</small><button id="minus">−</button><button id="reset">100%</button><button id="plus">＋</button></div>
 <div id="view"><div id="paper"><canvas id="c" width="1000" height="710"></canvas><div id="grid" hidden></div></div></div>
 <nav id="tools"></nav>
 <div class="row"><input id="color" type="color" value="#302432" aria-label="好きな色"><label for="size">太さ</label><input class="grow" id="size" type="range" min="1" max="100" value="18"><output id="width">18px</output><button id="clear" style="font-size:12px">白紙に</button></div>
-<div id="palette"></div>
+<div id="palette"></div><button id="solid" style="width:100%">選んだ色で全面を塗る</button>
 <div class="row"><input class="grow" id="title" placeholder="カード名" maxlength="16"><button class="gold" id="show">カードで見る ▶</button></div>
 <p>下書きはこの端末のブラウザに自動保存します。<br>試作専用 ◆ 公開・OCTO消費・本番への登録はありません。</p>
 </main>
 <dialog id="modal"><b>✦ カード見本 ✦</b><img id="card" alt="カード見本"><p>能力と文章は見本です</p><button id="back" class="gold">絵に戻る</button></dialog>
-<script src="./creator-render-v382.js?v=401"></script>
+<script src="./creator-render-v382.js?v=402"></script>
 <script>
 const el=id=>document.getElementById(id),c=el('c'),ctx=c.getContext('2d',{willReadFrequently:true}),view=el('view'),W=c.width,H=c.height,key='takomin-drawing-lab-v401';
 const colors='302432 775041 c88c61 ffc79f fff0c8 ffffff c1c8d7 737b98 393e65 181224 b62742 ff4945 ff89a4 ff9025 ffdb33 93d744 258b60 45cdea 3073df 994fc1'.split(' ');
 let tool=0,dot=false,ink='#302432',zoom=1,tx=0,ty=0,undo=[],redo=[],before,start,last,pinch,blocked=false,saving,ready=true;
 const fingers=new Map(),snap=()=>ctx.getImageData(0,0,W,H),put=a=>ctx.putImageData(a,0,0),clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 function white(){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H)}
-function save(){if(!ready)return;clearTimeout(saving);try{localStorage.setItem(key,JSON.stringify([c.toDataURL(),el('title').value]));el('status').textContent='試作版 ◆ 保存済み'}catch{el('status').textContent='下書き保存不可'}}
+function save(){if(!ready)return;clearTimeout(saving);try{localStorage.setItem(key,JSON.stringify([c.toDataURL(),el('title').value,used]));el('status').textContent='試作版 ◆ 保存済み'}catch{el('status').textContent='下書き保存不可'}}
 function update(){el('undo').disabled=!undo.length;el('redo').disabled=!redo.length;clearTimeout(saving);saving=setTimeout(save,450)}
 function commit(a){undo.push(a);if(undo.length>14)undo.shift();redo=[];update()}
+const topics=["夕焼けの商店街","真っ赤な富士山","燃えるような紅葉","夕暮れの遊園地","オレンジ色の砂漠","朝焼けの駅","夕日の見える港","秋の田んぼ","夕焼けと風車","赤い月の夜","青い海と船","海底の竜宮城","水族館の大水槽","雨上がりの街","氷の洞窟","波に乗るたこ焼き","深海の潜水艦","滝のある渓谷","青い湖と白鳥","水たまりの世界","緑の森","ジャングルの秘密基地","巨大なサボテン","竹林の忍者","森の中の小屋","お化けキノコ","草原を走る馬","四つ葉のクローバー","木の上のレストラン","畑の巨大キャベツ","夜空と星","宇宙を泳ぐタコ","月面のたこ焼き屋","流れ星の大群","ブラックホール","夜の観覧車","星座になった猫","宇宙人の晩ごはん","銀河鉄道","満月とお城","赤いりんご","真っ赤なドラゴン","いちごの王様","トマトの戦士","赤いロボット","ハート型の島","赤鬼の休日","巨大な金魚","赤いスニーカー","火山から生まれた卵","雪だるま","雪国の温泉","氷の王冠","吹雪の中のペンギン","かまくらで昼寝","雪をかぶった神社","白熊のアイス屋","氷の滑り台","冬の駅弁","雪山の遭難たこ焼き","炎のたこ焼き","空飛ぶラーメン","最強の焼きそば","巨大なプリン","踊るおにぎり","からあげの怪獣","寿司の宇宙船","カレーの大洪水","目玉焼きの太陽","食パンの王様","虹のかかる空","七色のタコ","カラフルな街","虹色の電車","お菓子の遊園地","虹の橋を渡る犬","魔法使いの実験","宝石の洞窟","花火大会","空飛ぶ風船","忍者の隠れ家","侍とたこ焼き","お殿様の昼寝","古代の恐竜","伝説の勇者","ドラゴンの赤ちゃん","魔王のコンビニ","王様の巨大な椅子","未来のロボット","お化け屋敷","猫の運動会","犬の宇宙旅行","ペンギンの配達員","カニの理髪店","タコの結婚式","カッパの釣り大会","カラスの宝物","キツネの喫茶店","ウサギの月見","ハムスターの城"];
+let used=[];
+function nextTopic(){
+ let pool=topics.filter(t=>!used.includes(t));
+ if(!pool.length){used=[];pool=topics.slice()}
+ const name=pool[Math.floor(Math.random()*pool.length)];
+ used.push(name);el('topic').textContent=name;
+}
+el('next').onclick=()=>{nextTopic();save()};
+el('solid').onclick=()=>{if(!ready||!confirm('絵全体を選んだ色で塗り替えますか？「元に戻す」で取り消せます。'))return;cancel();const a=snap();ctx.fillStyle=ink;ctx.fillRect(0,0,W,H);commit(a)};
 white();update();
-try{const data=JSON.parse(localStorage.getItem(key));if(data){ready=false;const img=new Image();el('title').value=data[1];img.onload=()=>{ctx.drawImage(img,0,0);ready=true};img.onerror=()=>{ready=true};img.src=data[0]}}catch{}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){if(Array.isArray(data[2]))used=data[2].filter(t=>topics.includes(t));ready=false;const img=new Image();el('title').value=data[1];img.onload=()=>{ctx.drawImage(img,0,0);ready=true};img.onerror=()=>{ready=true};img.src=data[0]}}catch{}
+if(used.length)el('topic').textContent=used[used.length-1];else nextTopic();
 el('title').oninput=update;window.addEventListener('pagehide',save);
 function cancel(){if(before)put(before);before=null;blocked=!!fingers.size}
 for(const [id,src,dst] of [['undo',()=>undo,()=>redo],['redo',()=>redo,()=>undo]])el(id).onclick=()=>{cancel();if(src().length){dst().push(snap());put(src().pop());update()}};
@@ -46,7 +58,13 @@ colors.forEach(v=>{const b=document.createElement('button');b.style.background='
 function fill(x,y){
  const im=snap(),a=new Uint32Array(im.data.buffer),q=new Int32Array(W*H),s=y*W+x,old=a[s],n=parseInt(ink.slice(1),16),v=(0xff000000|(n&255)<<16|n&65280|n>>16)>>>0;
  if(old===v)return;
- let end=0;function add(i){if(a[i]===old){a[i]=v;q[end++]=i}}
+ const seen=new Uint8Array(a.length);
+ let end=0;function add(i){
+  if(i<0||i>=a.length||seen[i])return;
+  seen[i]=1;
+  const b=a[i];
+  if(b===old||Math.max(Math.abs((b&255)-(old&255)),Math.abs((b>>8&255)-(old>>8&255)),Math.abs((b>>16&255)-(old>>16&255)))<=14){a[i]=v;q[end++]=i}
+ }
  add(s);for(let j=0;j<end;j++){const i=q[j];if(i%W)add(i-1);if(i%W<W-1)add(i+1);add(i-W);add(i+W)}put(im)
 }
 function draw([x,y],[u,v]){
@@ -90,7 +108,7 @@ view.onpointerup=view.onpointercancel=e=>{
 };
 el('show').onclick=async()=>{
  save();const art=c.toDataURL();el('show').disabled=true;
- try{el('card').src=await renderCustomCard(art,el('title').value.trim()||'名もなき傑作',{rarity:'SR',attribute:'火',attack:1800,defense:1200,skill:'下書き大逆転',skillEffect:'消した線を味方にする。',sideEffect:'昨日の落書きまで戻ってくる。',flavor:'「あと一筆だけ」と言ってから三時間。たこぴは隣で額縁を六つも作った。',ownerQuote:'サインする場所、残ってる？',number:'SAMPLE-001',creatorName:'試作中'})}catch{el('card').src=art}finally{el('show').disabled=false}
+ try{el('card').src=await renderCustomCard(art,el('title').value.trim()||el('topic').textContent,{rarity:'SR',attribute:'火',attack:1800,defense:1200,skill:'下書き大逆転',skillEffect:'消した線を味方にする。',sideEffect:'昨日の落書きまで戻ってくる。',flavor:'「あと一筆だけ」と言ってから三時間。たこぴは隣で額縁を六つも作った。',ownerQuote:'サインする場所、残ってる？',number:'SAMPLE-001',creatorName:'試作中',extendEdges:true})}catch{el('card').src=art}finally{el('show').disabled=false}
  el('modal').showModal()
 };el('back').onclick=()=>el('modal').close();
 </script></html>
