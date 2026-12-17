@@ -1,3 +1,4 @@
+import {open408} from "./presence.js";
 /* Compatibility bridge for the existing browser-managed game economy.
  * Market settlement is atomic. Legacy game earnings are not server-verified.
  * No legacy pilot balance is transferred. */
@@ -30,7 +31,7 @@ export async function buyCreator(env,id,lid,d){
  await schema(env);const tx="live-tx-"+lid.slice("pilot-list-".length);
  const rows=await env.DB.batch([
  q(env,"INSERT OR IGNORE INTO common_octo_wallets(player_id,balance,imported) SELECT seller_id,0,0 FROM market_listings WHERE listing_id=? AND seller_id GLOB 'pilot-player-*'",lid),
- q(env,"INSERT OR IGNORE INTO market_transactions(transaction_id,listing_id,card_id,seller_id,buyer_id,price) SELECT ?,l.listing_id,l.card_id,l.seller_id,b.player_id,l.price FROM market_listings l JOIN custom_cards c ON c.card_id=l.card_id JOIN common_octo_wallets b ON b.player_id=? JOIN common_octo_wallets s ON s.player_id=l.seller_id WHERE l.listing_id=? AND l.price=? AND c.owner_id=l.seller_id AND c.card_id GLOB 'pilot-card-*' AND l.seller_id GLOB 'pilot-player-*' AND b.player_id<>s.player_id AND b.imported=1 AND b.balance>=l.price AND s.balance<=?-l.price",tx,id,lid,d.price,MAX),
+ q(env,"INSERT OR IGNORE INTO market_transactions(transaction_id,listing_id,card_id,seller_id,buyer_id,price) SELECT ?,l.listing_id,l.card_id,l.seller_id,b.player_id,l.price FROM market_listings l JOIN custom_cards c ON c.card_id=l.card_id JOIN common_octo_wallets b ON b.player_id=? JOIN common_octo_wallets s ON s.player_id=l.seller_id WHERE l.listing_id=? AND l.price=? AND c.owner_id=l.seller_id AND c.card_id GLOB 'pilot-card-*' AND l.seller_id GLOB 'pilot-player-*' AND b.player_id<>s.player_id AND "+open408+" AND b.imported=1 AND b.balance>=l.price AND s.balance<=?-l.price",tx,id,lid,d.price,MAX),
  // All mutations depend on the newly reserved transaction AND the still-present listing.
  // The listing is deleted last, making replay a no-op, even with the same tx ID.
  q(env,"UPDATE common_octo_wallets SET balance=balance-(SELECT price FROM market_transactions WHERE transaction_id=?) WHERE player_id=? AND EXISTS(SELECT 1 FROM market_transactions t JOIN market_listings l ON l.listing_id=t.listing_id WHERE t.transaction_id=? AND t.buyer_id=?)",tx,id,tx,id),

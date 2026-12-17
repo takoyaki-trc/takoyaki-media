@@ -9,7 +9,7 @@ export async function roomSnapshot(env,id){
  await schema(env);
  const a=await env.DB.batch([
  q(env,"SELECT room_id,avatar_id FROM social_room_profiles WHERE player_id=?",id),
- q(env,"SELECT r.player_id,p.username,r.room_id,COALESCE(sp.avatar_id,r.avatar_id) AS avatar_id FROM social_room_profiles r JOIN players p ON p.player_id=r.player_id LEFT JOIN market_shop_profiles sp ON sp.player_id=r.player_id WHERE r.player_id<>? AND r.player_id GLOB 'pilot-player-*' ORDER BY r.updated_at DESC,r.player_id LIMIT 30",id)
+ q(env,"SELECT r.player_id,unixepoch()-a.last_seen AS inactive,p.username,r.room_id,COALESCE(sp.avatar_id,r.avatar_id) AS avatar_id FROM social_room_profiles r JOIN players p ON p.player_id=r.player_id LEFT JOIN market_shop_profiles sp ON sp.player_id=r.player_id LEFT JOIN chronicle_activity a ON a.player_id=r.player_id WHERE r.player_id<>? AND r.player_id GLOB 'pilot-player-*' ORDER BY a.last_seen DESC,r.updated_at DESC,r.player_id LIMIT 30",id)
  ]);
  return json({room_version:1,self:a[0].results[0]||null,players:a[1].results});
 }

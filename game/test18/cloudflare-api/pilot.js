@@ -1,3 +1,6 @@
+import {activitySchema,touch,open408,away408,canList408} from "./presence.js";
+import {schema as skins408} from "./market-skins.js";
+import {schema as official408} from "./official-market.js";
 import {validate as validateCard} from "./vault.js";
 import {syncWallet,buyCreator} from "./common-octo.js";
 import {officialSnapshot,officialList,officialCancel,officialAck,buyOfficial} from "./official-market.js";
@@ -46,6 +49,12 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   const me=await account(req,env);return me?json({player:me,test:true}):json({error:"開発用アカウントの上限または接続エラー"},409);
  }
  const me=await account(req,env);if(!me)return json({error:"招待キーが無効または期限切れ"},401);const id=me.player_id;
+ if(["/pilot/presence","/pilot/social-rooms","/pilot/listings","/pilot/official-market"].includes(path)||path.endsWith("/buy"))await activitySchema(env);
+ if(path==="/pilot/presence"&&method==="POST"){
+  if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);
+  await touch(env,id);return json({ok:true});
+ }
+ if(method==="POST"&&(path==="/pilot/listings"||path==="/pilot/official-market"))await Promise.all([skins408(env),official408(env)]);
  if(path==="/pilot/social-interactions/inventory"&&method==="GET")return giftInventory(env,id);
  if(path==="/pilot/social-interactions/use"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return useGift(env,id,await data(req));}
  if(path==="/pilot/social-interactions"&&method==="GET")return interactionSnapshot(env,id,url.searchParams.get("target"));
@@ -102,8 +111,8 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   if(!old){const q=await sql(env,"INSERT OR IGNORE INTO custom_cards(card_id,creator_id,owner_id,creator_name,title,rarity,score,image_key,card_data) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM custom_cards WHERE creator_id=?)<100 AND (?=0 OR NOT EXISTS(SELECT 1 FROM custom_cards WHERE creator_id=? AND json_extract(card_data,'$.cardMeta.number')=?))",cid,id,id,me.username,d.title,d.rarity,d.score,key,JSON.stringify({source:"unverified-pilot",cardMeta:meta,producedAt}),id,daily.test(number)?1:0,id,number).run();if(q.meta.changes!==1){const found=await sql(env,"SELECT owner_id FROM custom_cards WHERE card_id=? AND creator_id=?",cid,id).first();if(!found)return json({error:"カード上限100枚または制作番号が重複しています"},409);if(found.owner_id!==id)return json({card_id:cid,already_imported:true,transferred:true});}}
   await env.CARD_IMAGES.put(key,d.bytes,{httpMetadata:{contentType:"image/jpeg"}});return json({card_id:cid,already_imported:!!old},old?200:201);
  }
- if(path==="/pilot/listings"&&method==="GET"){await ensureShopProfiles(env);const q=await sql(env,"SELECT "+fields+",l.listing_id,l.seller_id,l.price,p.username AS seller_name,sp.avatar_id AS seller_avatar_id,sp.speech AS seller_speech FROM market_listings l JOIN custom_cards c ON c.card_id=l.card_id JOIN players p ON p.player_id=l.seller_id LEFT JOIN market_shop_profiles sp ON sp.player_id=l.seller_id WHERE c.card_id GLOB 'pilot-card-*' AND l.seller_id GLOB 'pilot-player-*' AND c.owner_id=l.seller_id ORDER BY l.created_at DESC LIMIT 1000").all();return json({listings:q.results});}
- if(path==="/pilot/listings"&&method==="POST"){const d=await data(req);if(!CID.test(d?.card_id||"")||!price(d.price))return json({error:"カード・価格が不正"},400);const c=await sql(env,"SELECT image_key FROM custom_cards WHERE card_id=? AND owner_id=?",d.card_id,id).first();if(!c||c.image_key!=="online-pilot/"+d.card_id+".jpg"||!await env.CARD_IMAGES.head(c.image_key))return json({error:"所有カードまたは画像を確認できません"},409);const lid="pilot-list-"+crypto.randomUUID();const q=await sql(env,"INSERT OR IGNORE INTO market_listings(listing_id,card_id,seller_id,price) SELECT ?,card_id,owner_id,? FROM custom_cards WHERE card_id=? AND owner_id=?",lid,d.price,d.card_id,id).run();return q.meta.changes===1?json({listing_id:lid},201):json({error:"出品済みまたは所有権変更"},409);}
+ if(path==="/pilot/listings"&&method==="GET"){await ensureShopProfiles(env);const q=await sql(env,"SELECT "+fields+",l.listing_id,l.seller_id,l.price,"+away408+" AS away,p.username AS seller_name,sp.avatar_id AS seller_avatar_id,sp.speech AS seller_speech FROM market_listings l JOIN custom_cards c ON c.card_id=l.card_id JOIN players p ON p.player_id=l.seller_id LEFT JOIN market_shop_profiles sp ON sp.player_id=l.seller_id WHERE c.card_id GLOB 'pilot-card-*' AND l.seller_id GLOB 'pilot-player-*' AND c.owner_id=l.seller_id AND (l.seller_id=? OR "+open408+") ORDER BY l.created_at DESC LIMIT 1000",id).all();return json({listings:q.results});}
+ if(path==="/pilot/listings"&&method==="POST"){const d=await data(req);if(!CID.test(d?.card_id||"")||!price(d.price))return json({error:"カード・価格が不正"},400);const c=await sql(env,"SELECT image_key FROM custom_cards WHERE card_id=? AND owner_id=?",d.card_id,id).first();if(!c||c.image_key!=="online-pilot/"+d.card_id+".jpg"||!await env.CARD_IMAGES.head(c.image_key))return json({error:"所有カードまたは画像を確認できません"},409);const lid="pilot-list-"+crypto.randomUUID();const q=await sql(env,"INSERT OR IGNORE INTO market_listings(listing_id,card_id,seller_id,price) SELECT ?,card_id,owner_id,? FROM custom_cards WHERE card_id=? AND owner_id=? AND "+canList408,lid,d.price,d.card_id,id,id,id,id).run();return q.meta.changes===1?json({listing_id:lid},201):json({error:"出品枠が満杯、出品済み、または所有権が変わりました"},409);}
  const cancel=path.match(/^\/pilot\/listings\/([^/]+)$/);
  if(cancel&&LID.test(cancel[1])&&method==="DELETE"){const q=await sql(env,"DELETE FROM market_listings WHERE listing_id=? AND seller_id=?",cancel[1],id).run();return q.meta.changes===1?json({cancelled:true}):json({error:"出品なし"},409);}
  const buy=path.match(/^\/pilot\/listings\/([^/]+)\/buy$/);

@@ -33,14 +33,14 @@
   players=d.players.flatMap(p=>{
    if(typeof p.player_id!=="string"||!/^pilot-player-[a-f0-9-]{36}$/.test(p.player_id)||typeof p.username!=="string"||(p.room_id!==null&&!valid(p.room_id)))return [];
    const a=av.find(c=>c.id===p.avatar_id&&c.url)||av.find(c=>c.id==="TN-054"),r=byId.get(p.room_id)||defaultRoom;
-   return a?[{key:p.player_id,player:p.username,id:a.id,name:a.name,url:a.url,room:r.url,online:true}]:[];
+   return a?[{key:p.player_id,player:p.username,id:a.id,name:a.name,url:a.url,room:r.url,online:true,activeAt:Number.isFinite(p.inactive)?Date.now()-1000*p.inactive:0}]:[];
   });
   return d.self;
  }
  function sync(){
   const job=queue.catch(()=>{}).then(async()=>{
    try{
-    const {token}=await window.CreatorCardSession.ensure(),server=await snapshot(token),saved=read(KEY);
+    const {token}=await window.CreatorCardSession.ensure();window.pingPlaza?.(token);const server=await snapshot(token),saved=read(KEY);
     // A locally selected pending room wins. Otherwise use the same account's
     // confirmed choice, but only if present in the local earned-room collection.
     if(!saved?.pending&&server&&(server.room_id===null||known().has(server.room_id)))localStorage.setItem(KEY,JSON.stringify({id:server.room_id,pending:false}));

@@ -36,7 +36,7 @@
   $("marketOnlineStatus").textContent=state.enabled?(state.walletReady?"":"オンライン接続済み・OCTO同期が必要です"):"オンライン接続中（端末作品は表示できます）";
  }
  async function refresh(){Object.assign(state,await snapshot());state.enabled=true;clearImages();await readLocal();banner();redraw();}
- async function connect(){const x=await window.CreatorCardSession.ensure();key=x.token;state.walletReady=false;let syncError=null;try{await window.CommonOcto.sync(key);state.walletReady=true;}catch(e){syncError=e;}try{await window.MarketShopProfile.market();}catch(e){syncError=e;}await refresh();if(syncError)throw syncError;}
+ async function connect(){const x=await window.CreatorCardSession.ensure();key=x.token;window.pingPlaza?.(key);state.walletReady=false;let syncError=null;try{await window.CommonOcto.sync(key);state.walletReady=true;}catch(e){syncError=e;}try{await window.MarketShopProfile.market();}catch(e){syncError=e;}await refresh();if(syncError)throw syncError;}
  async function run(action){if(busy)return;busy=true;$("marketOnlineRefresh").disabled=true;try{await action();}catch(e){notify(e.message||"処理できませんでした");$("marketOnlineStatus").textContent=e.message||"処理できませんでした";if($("skinShop")?.open)$("skinStatus").textContent=e.message||"処理できませんでした";}finally{busy=false;$("marketOnlineRefresh").disabled=false;}}
  function bind(callbacks){
   redraw=callbacks.redraw;notify=callbacks.notify;enter=callbacks.enter;
@@ -48,11 +48,15 @@
  function booths(avatar){
   const unique=new Map();for(const l of state.listings)if(l.seller_id!==state.me.player_id&&!unique.has(l.seller_id))unique.set(l.seller_id,l);
   const catalog=window.SOCIAL_AVATAR.catalog(),neutral=catalog.find(x=>x.id==="TN-054")||avatar;
-  return [...unique].map(([id,l])=>{const chosen=catalog.find(x=>x.id===l.seller_avatar_id&&x.url)||neutral;return {id,name:l.seller_name,url:chosen.url,characterId:chosen.id,compact:["TN-055","TN-056"].includes(chosen.id),speech:l.seller_speech??"",color:"rust"};}).concat([{id:"me",name:state.me.username,url:avatar.url,characterId:avatar.id,compact:["TN-055","TN-056"].includes(avatar.id),color:"gold"}]);
+  return [...unique].map(([id,l])=>{const chosen=catalog.find(x=>x.id===l.seller_avatar_id&&x.url)||neutral;return {id,name:l.seller_name,url:chosen.url,characterId:chosen.id,compact:["TN-055","TN-056"].includes(chosen.id),away:!!l.away,speech:l.seller_speech??"",color:"rust"};}).concat([{id:"me",name:state.me.username,url:avatar.url,characterId:avatar.id,compact:["TN-055","TN-056"].includes(avatar.id),color:"gold"}]);
  }
  function profileName(){try{return String(JSON.parse(localStorage.getItem("test18_jet_profile_v1")||"null")?.name||"タコ民");}catch{return "タコ民";}}
  function cardNumber(c){const n=c.creation_number||c.cardMeta?.number||"";return /^(?:CC-\d{8}-(?:\d{3,8}|T\d{13})|OC-\d{5})$/.test(n)?n:"";}
  function asCard(c){if(c.official_id){const card=window.MARKET_CARDS.find(x=>x.id===c.official_id);if(card)return {...card,isCreator:false};}return {isCreator:true,id:c.card_id||c.id,name:c.title,rarity:c.rarity,onlineId:c.card_id||null,img:c.image||"",score:c.score,creator:c.creator_name||state.me?.username||profileName(),number:cardNumber(c)};}
+ function slots(price){return price>=330000?10:price>=145000?8:price>=65000?6:price>=25000?4:price>=5000?3:2;}
+ function capacity(){return Math.max(2,...window.MARKET_SKINS.filter(s=>state.skin.owned.includes(s.id)).map(s=>slots(s.price)));}
+ function usage(){return state.listings.filter(l=>l.seller_id===state.me?.player_id).length;}
+ function checkSlots(){if(state.skinReady&&usage()>=capacity())throw Error("出品枠がいっぱいです。出品を取り下げるか、カウンターで枠を増やせます。");}
  function offers(id){const pid=canonicalId(id);return state.listings.filter(l=>l.seller_id===pid).map(l=>({card:asCard(l),price:l.price}));}
  function fetchImage(img,id){
   const e=epoch,t=key;
@@ -77,6 +81,7 @@
  }
  async function sell(c,local){
   if(!state.enabled)await connect();
+  checkSlots();
   const price=await priceDialog(c.title);if(price===null)return;
   if(!await gameConfirm("出品しますか？",c.title+" ／ "+money(price)+" OCTO","作品を棚に並べます。購入されると売上が共通OCTOに入ります。","出品する ▶"))return;
   let id=c.card_id;
@@ -91,6 +96,7 @@
  async function cancel(l){if(!await gameConfirm("出品を取り消す？",asCard(l).name,"カードを所持カードに戻します。","取り消す ▶"))return;if(l.official_id)await window.OfficialMarket.cancel(key,l.listing_id);else await call("/pilot/listings/"+l.listing_id,"DELETE");await refresh();notify("出品を取り消しました");}
  async function buy(l){if(!await gameConfirm("購入しますか？",asCard(l).name+" ／ "+money(l.price)+" OCTO","購入したカードは共通トレカ図鑑に追加されます。","購入する ▶"))return;const result=await window.CommonOcto.buy(key,l.listing_id,l.price);await refresh();notify(l.official_id&&!state.officialReady?"購入成立済み・カード受取のため更新してください":result.syncPending?"購入済み・残高を再同期してください":"購入しました！ トレカ図鑑に追加されました");}
  async function sellOfficial(c){
+  checkSlots();
   if(!state.enabled||!state.officialReady||!state.walletReady)throw Error(state.officialError||"オンライン同期が必要です");
   const price=await priceDialog(c.name);if(price===null)return;
   if(!await gameConfirm("公式カードを出品しますか？",c.name+" ／ 1枚 ／ "+money(price)+" OCTO","図鑑から1枚を取り置きします。取り消すと図鑑に戻ります。","出品する ▶"))return;
@@ -139,5 +145,5 @@
    for(const t of state.history){const row=create("article","cardRow"),info=create("div","info");info.append(create("h3","",t.title),create("p","meta",(t.buyer_id===state.me.player_id?"購入":"販売")+" ／ "+t.created_at),create("p","price",money(t.price)+" OCTO"+((t.official_id||t.transaction_id?.startsWith("live-tx-"))?"":"（旧試験取引）")));row.append(info);list.append(row);}
   }
  }
- window.MARKET_ONLINE={state,bind,booths,name,offers,fetchImage,renderShelf,sellOfficial:c=>run(()=>sellOfficial(c)),skinFor,changeSkin:id=>run(()=>changeSkin(id))};
+ window.MARKET_ONLINE={slots,capacity,usage,state,bind,booths,name,offers,fetchImage,renderShelf,sellOfficial:c=>run(()=>sellOfficial(c)),skinFor,changeSkin:id=>run(()=>changeSkin(id))};
 })();

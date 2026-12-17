@@ -5,7 +5,7 @@ const valid=id=>typeof id==="string"&&Object.hasOwn(PRICES,id);
 const q=(env,s,...a)=>env.DB.prepare(s).bind(...a);
 const json=(x,status=200)=>Response.json(x,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 let ready;
-function schema(env){return ready||(ready=env.DB.batch([
+export function schema(env){return ready||(ready=env.DB.batch([
  env.DB.prepare("CREATE TABLE IF NOT EXISTS common_octo_wallets (player_id TEXT PRIMARY KEY REFERENCES players(player_id), balance INTEGER NOT NULL DEFAULT 0 CHECK(balance BETWEEN 0 AND 999999999999), imported INTEGER NOT NULL DEFAULT 0 CHECK(imported IN (0,1)))"),
  env.DB.prepare("CREATE TABLE IF NOT EXISTS market_skin_owned (player_id TEXT NOT NULL REFERENCES players(player_id), skin_id TEXT NOT NULL, price INTEGER NOT NULL CHECK(price>0), settled INTEGER NOT NULL DEFAULT 0 CHECK(settled IN (0,1)), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(player_id,skin_id))"),
  env.DB.prepare("CREATE TABLE IF NOT EXISTS market_skin_equipped (player_id TEXT PRIMARY KEY REFERENCES players(player_id), skin_id TEXT NOT NULL)")

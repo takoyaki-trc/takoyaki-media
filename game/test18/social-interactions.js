@@ -58,6 +58,19 @@
   const old=document.getElementById(id);if(old?.open)return null;if(old)old.remove();const d=make("dialog","socialRoomDialog");d.id=id;
   const top=make("div","socialRoomTop"),h=make("h2","",title);h.id=id+"Title";d.setAttribute("aria-labelledby",h.id);top.append(h,button("×","socialRoomClose",()=>d.close()));d.append(top);document.body.append(d);d.showModal();return d;
  }
+ function pages(parent,all,draw){
+  if(!all.length)return;
+  const box=make("div");parent.append(box);
+  function show(n){
+   box.replaceChildren();
+   for(const e of all.slice(n*5,n*5+5))draw(e,box);
+   const count=Math.ceil(all.length/5);if(count<=1)return;
+   const nav=make("div","row"),prev=button("◀ 前へ","secondary",()=>show(n-1)),next=button("次へ ▶","secondary",()=>show(n+1));
+   prev.disabled=n===0;next.disabled=n+1===count;
+   nav.append(prev,make("b","",(n+1)+" / "+count),next);box.append(nav);
+  }
+  show(0);
+ }
  function inbox(scene,actor,toast,onChange){
   const d=modal("socialInbox","お留守番中のお知らせ");if(!d)return;
   const root=make("div","socialInboxList");d.append(root);let busy=false;
@@ -67,16 +80,22 @@
     const data=await snapshot();if(!d.open)return;
     root.replaceChildren(make("p","socialRoomCount","新着 "+fmt(data.stats.unread)+"件 ／ 手土産 "+fmt(data.stats.pending_gifts)+"個"),make("p","socialRoomHint","受け取った手土産："+fmt(data.stats.received_gifts)+"パック（育成用のお弁当）"));
     const msg=make("p","socialFeedback","");msg.setAttribute("role","status");
-    const seen=new Set();for(const e of [...data.gifts,...data.inbox]){if(seen.has(e.event_id))continue;seen.add(e.event_id);
+    const all=[...new Map([...data.inbox,...data.gifts].map(e=>[e.event_id,e])).values()];
+    const pending=e=>e.kind==="gift"&&!e.claimed_at;
+    const gifts=all.filter(pending),events=all.filter(e=>!pending(e)).sort((a,b)=>Number(!!a.read_at)-Number(!!b.read_at));
+    function draw(e,target){
      const item=make("article","socialNotice"+(!e.read_at?" unread":""),undefined),text=make("div");text.append(make("b","",eventText(e)),make("small","",dateText(e.created_at)));item.append(text);
      if(e.kind==="gift"){const f=flavor(e.flavor);item.prepend(foodImg(f));text.append(make("small","","体力＋20 ／ "+window.SocialBentoBonusText(f)));}
      if(e.kind==="gift"&&!e.claimed_at){const b=button("受け取る","primary",async()=>{if(busy)return;busy=true;b.disabled=true;try{const result=await call("/claim",{event_id:e.event_id});if(!result.claimed)throw Error("受け取りを確認できません");if(scene?.isConnected&&actor?.isConnected){animate(scene,actor,actor,"gift");}toast(flavor(e.flavor).name+"を受け取りました！ 育成で使用できます。");onChange?.();d.close();}catch(err){msg.textContent=err.message;b.disabled=false;}finally{busy=false;}});item.append(b);}
      else if(e.kind==="gift")item.append(make("small","socialReceived","受取済み"));
-     root.append(item);
+     if(!e.read_at)item.dataset.unread=e.event_id;
+     target.append(item);
     }
-    if(!seen.size)root.append(make("p","socialRoomHint","まだお知らせはありません。"));
-    const unread=data.inbox.filter(e=>!e.read_at).map(e=>e.event_id);
-    if(unread.length)root.append(button("表示した通知を既読にする","secondary",async()=>{if(busy)return;busy=true;try{await call("/read",{event_ids:unread});onChange?.();await render();}catch(e){msg.textContent=e.message;}finally{busy=false;}}));
+    if(gifts.length){root.append(make("h3","","🎁 未受取のお弁当"));pages(root,gifts,draw);}
+    if(events.length){root.append(make("h3","","交流履歴"));pages(root,events,draw);}
+    if(!all.length)root.append(make("p","socialRoomHint","まだお知らせはありません。"));
+    const unread=all.filter(e=>!e.read_at);
+    if(unread.length)root.append(button("表示した通知を既読にする","secondary",async()=>{if(busy)return;busy=true;try{await call("/read",{event_ids:Array.from(root.querySelectorAll("[data-unread]"),el=>el.dataset.unread)});onChange?.();await render();}catch(e){msg.textContent=e.message;}finally{busy=false;}}));
     root.append(msg);
    }catch(e){root.replaceChildren(make("p","socialFeedback",e.message),button("再読み込み","secondary",render));}
   }
@@ -104,7 +123,7 @@
  }
  function history(root,scene,actor,toast){
   const box=make("section","socialHomePanel"),row=make("div","row"),list=make("div");row.append(button("届いたお知らせ","primary",()=>inbox(scene,actor,toast,load)),button("月間ランキング","secondary",ranking),button("更新","secondary",load));box.append(row,list);root.append(box);
-  async function load(){list.replaceChildren(make("p","socialRoomHint","読み込み中…"));try{const d=await snapshot();if(!box.isConnected)return;list.replaceChildren(make("h3","","自分が行った交流"));if(!d.outgoing.length)list.append(make("p","socialRoomHint","まだ交流の記録はありません。"));for(const e of d.outgoing.slice(0,30)){const item=make("div","socialNotice");item.append(make("b","",icons[e.kind]+" "+e.recipient_name+"さんへ："+(e.kind==="gift"?flavor(e.flavor).name:labels[e.kind])),make("small","",dateText(e.created_at)));list.append(item);}}catch(e){list.replaceChildren(make("p","socialFeedback",e.message));}}
+  async function load(){list.replaceChildren(make("p","socialRoomHint","読み込み中…"));try{const d=await snapshot();if(!box.isConnected)return;list.replaceChildren(make("h3","","自分が行った交流"));if(!d.outgoing.length)list.append(make("p","socialRoomHint","まだ交流の記録はありません。"));pages(list,d.outgoing,(e,target)=>{const item=make("div","socialNotice");item.append(make("b","",icons[e.kind]+" "+e.recipient_name+"さんへ："+(e.kind==="gift"?flavor(e.flavor).name:labels[e.kind])),make("small","",dateText(e.created_at)));target.append(item);});}catch(e){list.replaceChildren(make("p","socialFeedback",e.message));}}
   void load();
  }
  window.SocialInteractions={visit,home,history,ranking};
