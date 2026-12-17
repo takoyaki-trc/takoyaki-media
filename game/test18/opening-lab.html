@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>オープニング＋支援金｜タコ民クロニクル試写室</title>
+<link rel="stylesheet" href="./chronicle-title.css?v=356">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e22;color:#fff3d6;font:bold 16px system-ui}
+#lab{min-height:100dvh;display:grid;align-items:center;justify-items:center;background:linear-gradient(#050b2366,#070d22ae),url(./support-v390/night.webp) center/cover;max-width:570px;margin:auto;padding:20px}
+#lab[hidden],#previewWait[hidden]{display:none}
+article{width:100%;max-width:400px;border:2px solid #efc683;background:#10172ef5;text-align:center;border-radius:18px;padding:28px 16px;box-shadow:0 6px 0 #100f23}
+small{color:#ffd786;letter-spacing:.1em}h1{font-size:clamp(22px,6vw,30px);line-height:1.5;margin:14px auto;color:#fff0bd}p{font-size:14px;line-height:1.7}
+article button{display:block;width:100%;border:2px solid #edc57d;background:#233255;color:#fff1c3;border-radius:12px;padding:13px 5px;margin:12px auto;font:bold 16px system-ui;cursor:pointer}
+#go{color:#472811;background:linear-gradient(#ffe99d,#ffb64c);box-shadow:0 4px #965121;font-size:18px}label{display:block;padding:9px;font-size:14px}input{accent-color:#ffb145;vertical-align:middle}
+#support397{position:fixed;inset:0;z-index:190000;text-align:center;background:#080e22}
+#chronicleOpening .chronicleMovieTools button{padding:8px 6px}
+</style></head>
+<body><div id="chronicleTitle" hidden></div><main id="lab"><article><small>タコ民クロニクル　◆　試写室</small><h1>オープニング<br>＋ はじまりの支援金</h1>
+<p>たこぴのセリフを挟んで、<br>支援金ムービーまで続けて再生します。</p>
+<label><input type="checkbox" id="auto" checked> OP終了後に自動で進む</label>
+<button id="go">▶ 最初から通して見る</button><button id="join">つなぎのセリフから見る</button>
+<p>チェックを外すと本番と同じ操作で進めます。<br>支援金の付与・セーブの変更はありません。</p><small>PREVIEW　v3.99</small></article></main>
+<section id="chronicleOpening" hidden><iframe title="オープニング" id="chronicleMovie" allow="autoplay"></iframe><div class="chronicleMovieTools"><button id="chronicleCancelMovie">← 試写室へ</button><button id="advance">支援ムービーへ ▶</button></div></section><section id="previewWait" hidden></section>
+<script>
+const $=id=>document.getElementById(id),lab=$('lab'),op=$('chronicleOpening'),movie=$('chronicleMovie'),box=$('previewWait');
+window.__chronicleTitleActive=true;let phase='home',poll;
+ function prologue(box){
+  box.innerHTML=`<style>
+ #support397 .night398{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at bottom,#364886,#131d45 55%,#080e22);overflow:hidden;pointer-events:none}
+ .night398 i{position:absolute;background:#fff1ac;animation:glint398 1.4s steps(4) infinite alternate}
+ .night398 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.36}
+ .night398 strong{font:900 clamp(17px,5vw,25px)/1.85 system-ui;color:#fff4d8;white-space:pre-line;min-height:4em;text-shadow:0 2px 5px #050825;position:relative}
+ .night398 span{position:relative;font:bold 15px system-ui;color:#ffdb86;letter-spacing:.14em;margin-bottom:16px}
+ @keyframes glint398{from{opacity:.18}to{opacity:1}}
+ </style><div class="night398"><img alt="" src="./support-v390/night.webp" onerror="this.hidden=true"><span>🐙 たこぴ</span><strong></strong></div>`;
+  const sky=box.querySelector('.night398'),line=sky.querySelector('strong');
+  for(let i=0;i<28;i++){
+   const dot=document.createElement('i');
+   dot.style.cssText='top:'+((i*29)%38+2)+'%;left:'+((i*71)%96+2)+'%;width:3px;height:3px;animation-delay:-'+(i%9)*.17+'s';
+   sky.append(dot);
+  }
+  const words=['おーいっ！\\nこっちこっちーっ！','坂の上から全力で\\n走ってきたたこっ！','はぁ、はぁ……\\nちょっと息を整えるたこ。','あれっ？\\n自己紹介、もうしたっけ？','たこぴは、たこぴたこっ！','……キミのポケット、\\nやけに軽そうたこね？'];
+  let i=0,j=4,timer;
+  function type(){
+   const s=words[i];
+   line.textContent=s.slice(0,++j);
+   if(j>=s.length){i=(i+1)%words.length;j=0;timer=setTimeout(type,1550)}
+   else timer=setTimeout(type,75);
+  }
+  type();
+  return ()=>{clearTimeout(timer);sky.remove()};
+ }
+ function play(box,finish,clearScene){
+  const frame=document.createElement('iframe');
+  frame.title='はじまりの支援金';frame.allow='autoplay';
+  frame.style.cssText='border:0;width:100%;height:100%;display:block;visibility:hidden';
+  let running=false,closed=false,timer;
+  function cleanup(){
+   if(closed)return;closed=true;
+   window.removeEventListener('message',receive);clearTimeout(timer);finish();
+  }
+  function fallback(){
+   if(closed)return;
+   clearTimeout(timer);clearScene();window.removeEventListener('message',receive);
+   box.innerHTML='<p style="margin:40vh auto 0">🐙 新生活の応援たこっ！<br><b>試写終了（OCTO付与なし）</b></p>';
+   timer=setTimeout(cleanup,3000);
+  }
+  function receive(e){
+   if(e.source!==frame.contentWindow||e.origin!==location.origin)return;
+   if(e.data==='welcome-running'){
+    running=true;clearTimeout(timer);clearScene();frame.style.visibility='visible';
+    timer=setTimeout(cleanup,45000);
+   }
+   if(e.data==='welcome-failed')fallback();
+   if(e.data==='welcome-done'&&running)cleanup();
+  }
+  box.oncancel=e=>{e.preventDefault();if(running)cleanup()};
+  window.addEventListener('message',receive);
+  timer=setTimeout(fallback,45000);
+  frame.src='./welcome-movie.html?v=398';box.append(frame);
+ }
+
+function clearOp(){
+ clearInterval(poll);op.hidden=true;movie.removeAttribute('src');
+ op.querySelector('.chronicleMovieTools').style.display='';
+}
+function home(){
+ phase='home';clearOp();box.hidden=true;box.id='previewWait';box.replaceChildren();lab.hidden=false;
+ $('go').textContent='▶ もう一度、最初から見る';
+}
+function transition(){
+ if(phase!=='op'&&phase!=='join')return;
+ phase='transition';clearInterval(poll);
+ const curtain=document.createElement('div');curtain.className='chronicleSceneCurtain';document.body.append(curtain);
+ void curtain.offsetWidth;curtain.classList.add('covered');
+ const fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ setTimeout(()=>{
+  clearOp();lab.hidden=true;box.id='support397';box.hidden=false;phase='support';
+  const clearScene=prologue(box);
+  // Simulate wallet confirmation without invoking the wallet or game.
+  setTimeout(()=>play(box,home,clearScene),3300);
+  setTimeout(()=>{curtain.classList.remove('covered');setTimeout(()=>curtain.remove(),720)},140);
+ },fast?0:650);
+}
+$('go').onclick=()=>{
+ if(phase!=='home')return;
+ phase='op';lab.hidden=true;op.hidden=false;
+ movie.src='./opening.html?embed=1&v=360';
+ poll=setInterval(()=>{
+  if(phase==='op'&&$('auto').checked&&movie.contentDocument?.getElementById('screen')?.classList.contains('ended'))transition();
+ },150);
+};
+$('join').onclick=()=>{if(phase==='home'){phase='join';transition()}};
+$('advance').onclick=transition;
+$('chronicleCancelMovie').onclick=()=>{if(phase==='op')home()};
+window.addEventListener('message',e=>{if(phase==='op'&&e.origin===location.origin&&e.source===movie.contentWindow&&e.data?.type==='chronicle-opening-finished')transition()});
+</script><script src="./chronicle-bgm.js?v=397"></script></body></html>
