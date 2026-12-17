@@ -6,7 +6,7 @@
 - 対象: `game/test18/`（test18 は歴史的なフォルダ名。本番として扱う）
 - 本番: https://takoyaki-card.com/game/test18/
 - ゲームの街: https://takoyaki-card.com/town/
-- 今回確認した main のゲームタイトル表記: **v3.96**
+- 今回確認した main のゲームタイトル表記: **v3.97**
 - OP単独ページも v3.60、親参照 v=360。
 - 上記はソース確認。公開サイトへの配信完了、iPhone/Android 実機動作は未確認。
 - OP・タコ民ガチャ共通の透過扉素材：`opening-summon-gate-v349.webp`（161×220、WebP、blob `9bde4ed0210d0bd4db5bcaec8e4909ae247a5e14`）。
@@ -450,3 +450,8 @@
 
 ### v3.96（2026-12-17 JST）
 - 支援金試写室をv3.93の白パーカー・籠なしのクワ演出と台詞に復帰。BGM維持。模擬再生とスキップ確認。本編は版表記のみ。
+
+### 本編 v3.97 / API 0.3.19（2026-12-17 JST）
+- 育成開始・再開・次週イベント前に端末の共通OCTO残高が50,000以下なら同期後D1で再判定。超過時は後日対象可。既存のCreatorCardSession.ensure、Web Locks、/pilot/wallet/syncを利用。既存の端末登録上限30はそのまま。未接続時は再試行・今回は続行を選択可能。
+- chronicle_support_v1 のplayer_id主キーで1回限り30,000付与。D1バッチ、再送IDと端末の既存同期ジャーナルを利用。別端末別IDは同一人物と判別不可。育成セーブのリセットは受取状態に影響しない。
+- welcome-v397.js から付与確定後のみwelcome-movie.html（v3.96版、白パーカー、クワ、BGM）を再生。スキップでも付与維持。試写室は無配布。SQLite模擬D1・Nodeで境界、再送、再生終了とスキップを確認。実端末・実付与未確認。

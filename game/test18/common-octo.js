@@ -17,7 +17,7 @@
   return next;
  }
  function recover(x){if(!x.apply)return x;const a=x.apply,n=current();if(n!==a.before&&n!==a.after)throw Error("中断されたOCTO同期と端末の残高が一致しません");if(n!==a.after)localStorage.setItem(BAL,String(a.after));save(a.next);return a.next;}
- async function post(t,path,d){const r=await fetch(API+path,{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(d)});let v;try{v=await r.json();}catch{throw Error("OCTOサーバーに接続できません");}return {ok:r.ok,status:r.status,v};}
+ async function post(t,path,d,signal){const r=await fetch(API+path,{signal,method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(d)});let v;try{v=await r.json();}catch{throw Error("OCTOサーバーに接続できません");}return {ok:r.ok,status:r.status,v};}
  async function finishBuy(t,x){
   if(!x.buy)return {x,out:null};
   const p=x.buy,res=await post(t,"/pilot/listings/"+p.listing+"/buy",{price:p.price});
@@ -56,6 +56,31 @@
  }
  let autoBusy=false;
  function auto(){if(autoBusy||!token()||document.hidden||!navigator.locks?.request)return;autoBusy=true;sync().catch(e=>console.warn("OCTO sync:",e.message)).finally(()=>{autoBusy=false;});}
- window.CommonOcto={sync,buy,current,auto};
+ async function welcome(signal){
+  return lock(async()=>{
+   signal?.throwIfAborted();
+   const {token:t}=await CreatorCardSession.ensure();
+   let x=recover(record(t));
+   if(x.welcomeDone)return false;
+   await syncInside(t);
+   x=recover(record(t));
+   signal?.throwIfAborted();
+   if(!x.welcomeOp&&current()>50000)return false;
+   if(!x.welcomeOp){x.welcomeOp=crypto.randomUUID();save(x);}
+   const before=current();
+   const r=await post(t,"/pilot/wallet/sync",{support:"welcome-v1",operation_id:x.welcomeOp},signal);
+   const {support,balance}=r.v;
+   if(!r.ok||!valid(balance)||!["credited","received","above"].includes(support))throw Error("支援金を確認できません");
+   write(x,balance+current()-before,balance,{welcomeDone:support!=="above",welcomeOp:null});
+   return support==="credited";
+  });
+ }
+ function supportDue(){
+  try{
+   const x=record(token());
+   return !x.welcomeDone&&(!!x.welcomeOp||current()<=50000);
+  }catch{return false;}
+ }
+ window.CommonOcto={sync,buy,current,auto,welcome,supportDue};
  if(!document.querySelector('script[src*="market-online.js"]')&&!location.pathname.endsWith("/market-preview.html")){window.addEventListener("pageshow",auto);document.addEventListener("visibilitychange",()=>{if(!document.hidden)auto();});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",auto,{once:true});else auto();}
 })();
