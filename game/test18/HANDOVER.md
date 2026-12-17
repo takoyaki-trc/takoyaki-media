@@ -6,7 +6,7 @@
 - 対象: `game/test18/`（test18 は歴史的なフォルダ名。本番として扱う）
 - 本番: https://takoyaki-card.com/game/test18/
 - ゲームの街: https://takoyaki-card.com/town/
-- 今回確認した main のゲームタイトル表記: **v3.74**
+- 今回確認した main のゲームタイトル表記: **v3.75**
 - OP単独ページも v3.60、親参照 v=360。
 - 上記はソース確認。公開サイトへの配信完了、iPhone/Android 実機動作は未確認。
 - OP・タコ民ガチャ共通の透過扉素材：`opening-summon-gate-v349.webp`（161×220、WebP、blob `9bde4ed0210d0bd4db5bcaec8e4909ae247a5e14`）。
@@ -366,3 +366,7 @@
 ### 育成 v3.74（2026-12-17 JST）
 - index.html の共通 #globalBack を右上に移動。右・上の安全領域を考慮。表示時は #overlay の上部に60px＋上部安全領域を取り、#panel は残りの高さ以内でスクロール。お土産箱・JET図鑑などの長い見出しやスクロール中の項目もボタンから分離。
 - 戻る動作、非表示制御、JETプレイ中の独自UI、保存・ゲーム処理は変更なし。CSSはHTML内に同梱。確認URLは ?v=374 。DOMと変更範囲を確認、実機は未確認。
+
+### 育成 v3.75（2026-12-17 JST）
+- 新規クリエイターズカードの枠を提供PNG原寸1391×1906のcreator-frame-v375.pngに変更。旧chronicle-card-frame.jsの読込を外し、core?v=375直後のcreator-render-v375.jsでrenderCustomCardを更新。次回描画変更はこのファイルを参照。絵を縦横比維持で描いた後に透過枠を重ねる。名前は黒いタイトル欄中央。800×1096 JPEG、既存項目・生成ロジック・取引・保存は維持。
+- 作成済みの完成画像は変更なし。PNGのハッシュと透過窓、JS構文、模擬Canvasの描画順・出力を確認。実機未確認。
