@@ -1,5 +1,4 @@
-function judgeDrawing(){
- const button=$('bakeCard');
+function judgeDrawing(button=$('bakeCard'),onComplete){
  if(!button||button.disabled)return;
  if(drawStrokes<2){$('makerInfo').textContent='⚠️ もう少し描いてから完成してね（2ストローク以上）';return}
  button.disabled=true;
@@ -25,10 +24,11 @@ function judgeDrawing(){
   shoeStory382(meta,cardTitle);
   const createdAt=new Date().toISOString();
   if(window.TakominCollection?.reserveNumber)meta.number=await window.TakominCollection.reserveNumber(createdAt);
-  const cardImage=await renderCustomCard(rawArt,cardTitle,meta);
+  const cardImage=await renderCustomCard(rawArt,cardTitle,{...meta,extendEdges:true});
   if(state!==owner||state.day!==week)return;
   state.octo+=reward;state.stats[key]=Math.min(999,state.stats[key]+gain);
   state.eventDone=true;state.eventPending=false;
+  if(typeof onComplete==="function")onComplete();
   if(!Array.isArray(state.madeCards))state.madeCards=[];
   state.madeCards.push({week:state.day,title:cardTitle,topic:topic.name,effect,tier,score,reward,salePrice:reward,review:payload.review,image:cardImage,cardMeta:meta,mode:'オリジナルトレカ',createdAt,creatorName:jetProfile()?.name||'タコ民'});
   const archivePending=window.TakominCollection?.capture(state.madeCards.slice());
