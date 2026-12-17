@@ -7,14 +7,12 @@ main{position:relative;width:min(100vw,60vh,540px);width:min(100vw,60dvh,540px);
 canvas{position:absolute;width:100%;height:100%;object-fit:cover;z-index:-1}
 header,footer{position:absolute;left:5%;width:90%;display:flex;align-items:center;justify-content:space-between;gap:8px}
 header{top:max(14px,env(safe-area-inset-top));font-size:3.3cqw;text-shadow:0 2px 3px #000}
-header span,button,#dialog,#cover{background:#111832ed;border:2px solid #ffda86;border-radius:12px;color:#fff2d0;box-shadow:0 4px #291930}
+header span,button,#dialog{background:#111832ed;border:2px solid #ffda86;border-radius:12px;color:#fff2d0;box-shadow:0 4px #291930}
 header span{padding:6px 10px;border:0;letter-spacing:.1em}
 button{font:bold 3.6cqw system-ui;padding:8px 12px;cursor:pointer;min-height:42px}button:active{transform:translateY(2px)}button:disabled{opacity:.7}
 #cover,#dialog{position:absolute;bottom:max(6%,env(safe-area-inset-bottom));width:90%;left:5%;padding:5%;text-align:center}
-#cover{background:linear-gradient(#192443f7,#10152bfa);outline:1px solid #facf7555;outline-offset:-7px}
 h1{font-size:8cqw;margin:1cqw auto 3cqw;letter-spacing:.02em;color:#fff3be;text-shadow:2px 3px #8e421e}
 small{color:#ffe08d;font-size:3.4cqw;letter-spacing:.1em}
-#start{display:block;width:100%;font-size:5cqw;color:#442314;background:linear-gradient(#ffe68b,#ffad40);border-color:#fff2b0;box-shadow:0 4px #9d4d21;padding:12px}
 p{margin:4cqw 0 0;font-size:3.2cqw;color:#e2def4}
 #dialog{font-size:4.6cqw;line-height:1.65;white-space:pre-line;padding-top:6%;min-height:26cqw}
 #dialog:before{content:'🐙 たこぴ';position:absolute;top:-15px;left:5%;background:#a33140;border:2px solid #ffda86;border-radius:8px;font-size:3.7cqw;padding:2px 12px}
@@ -26,10 +24,10 @@ footer{bottom:2%;height:4px;background:#0007}#bar{background:#ffd66d;height:100%
 <header><span>支援金 ＋30,000</span><button id="sound">♪ 音あり</button><button id="skip" hidden>スキップ</button></header>
 <div id="award" hidden>✦ 新生活応援ボーナス ✦<strong id="count"></strong>OCTO</div>
 <div id="dialog" hidden aria-live="polite"></div>
-<div id="cover"><small>タコ民クロニクル</small><h1>はじまりの支援金</h1><button id="start" disabled>素材を読み込み中…</button><p>♪ 港町のポケット　／　20秒<br>30,000 OCTOを受け取りました！</p></div>
+
 <footer hidden><div id="bar"></div></footer></main>
 <script>
-const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d'),images={},start=$('start'),sound=$('sound'),dialog=$('dialog'),skip=$('skip'),cover=$('cover'),award=$('award'),footer=document.querySelector('footer');
+const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d'),images={},sound=$('sound'),dialog=$('dialog'),skip=$('skip'),award=$('award'),footer=document.querySelector('footer');
 ctx.imageSmoothingEnabled=false;
 const names=['hoe-v393','night','farm','wallet','takopi-0','takopi-1','takopi-2','chest-0','chest-1','coin-0','coin-1','coin-2','coin-3'];
 const lines=[[0,'ようこそ、タコ民の街へ！\nところで、お財布の中身は？'],[3,'……ホコリがひとつ。\n家賃はホコリで払えないたこよ。'],[6.3,'仕方ないたこねぇ……\n初めてのキミに、これをあげるたこ！'],[9,''],[13,'OCTOは、たこ焼きファームでも\n稼げるたこ！'],[16.5,'街のお財布は共通たこ！\n……まずは家賃、残しとくたこよ？']];
@@ -96,7 +94,7 @@ function paint(t){
 }
 function stop(){
  parent.postMessage('welcome-done',location.origin);
- running=false;music.pause();music.currentTime=0;cancelAnimationFrame(raf);skip.hidden=footer.hidden=award.hidden=dialog.hidden=true;cover.hidden=false;start.textContent='▶ もう一度見る';paint(-1)
+ running=false;music.pause();music.currentTime=0;cancelAnimationFrame(raf);skip.hidden=footer.hidden=award.hidden=dialog.hidden=true;
 }
 function frame(now){
  if(!running)return;
@@ -106,6 +104,9 @@ function frame(now){
  paint(t);$('bar').style.width=t*5+'%';raf=requestAnimationFrame(frame)
 }
 skip.onclick=stop;
-start.onclick=()=>{if(running)return;music.currentTime=0;playMusic();stage=-1;running=true;cover.hidden=true;skip.hidden=footer.hidden=false;origin=performance.now();frame(origin)};
-Promise.all(names.map(n=>new Promise((ok,fail)=>{const im=images[n]=new Image();im.onload=ok;im.onerror=fail;im.src=n==='hoe-v393'?'./hoe-v393.webp':(n.startsWith('takopi-')?'./support-v391/':'./support-v390/')+n+'.webp'}))).then(()=>{paint(-1);start.disabled=false;if(localStorage.getItem('takomin_chronicle_bgm_enabled_v1')==='0')sound.click();start.click();parent.postMessage('welcome-running',location.origin)}).catch(()=>{start.textContent='育成へ進む';start.disabled=false;start.onclick=stop});
+function begin(){if(running)return;music.currentTime=0;playMusic();stage=-1;running=true;skip.hidden=footer.hidden=false;origin=performance.now();frame(origin)};
+Promise.all(names.map(n=>new Promise((ok,fail)=>{const im=images[n]=new Image();im.onload=ok;im.onerror=fail;im.fetchPriority=n==='night'||n==='takopi-0'?'high':'auto';im.src=n==='hoe-v393'?'./hoe-v393.webp':(n.startsWith('takopi-')?'./support-v391/':'./support-v390/')+n+'.webp'}))).then(()=>{
+ try{if(localStorage.getItem('takomin_chronicle_bgm_enabled_v1')==='0')sound.click()}catch{}
+ begin();parent.postMessage('welcome-running',location.origin);
+}).catch(()=>parent.postMessage('welcome-failed',location.origin));
 </script></html>
