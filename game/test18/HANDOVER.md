@@ -6,7 +6,7 @@
 - 対象: `game/test18/`（test18 は歴史的なフォルダ名。本番として扱う）
 - 本番: https://takoyaki-card.com/game/test18/
 - ゲームの街: https://takoyaki-card.com/town/
-- 今回確認した main のゲームタイトル表記: **v3.75**
+- 今回確認した main のゲームタイトル表記: **v3.76**
 - OP単独ページも v3.60、親参照 v=360。
 - 上記はソース確認。公開サイトへの配信完了、iPhone/Android 実機動作は未確認。
 - OP・タコ民ガチャ共通の透過扉素材：`opening-summon-gate-v349.webp`（161×220、WebP、blob `9bde4ed0210d0bd4db5bcaec8e4909ae247a5e14`）。
@@ -370,3 +370,7 @@
 ### 育成 v3.75（2026-12-17 JST）
 - 新規クリエイターズカードの枠を提供PNG原寸1391×1906のcreator-frame-v375.pngに変更。旧chronicle-card-frame.jsの読込を外し、core?v=375直後のcreator-render-v375.jsでrenderCustomCardを更新。次回描画変更はこのファイルを参照。絵を縦横比維持で描いた後に透過枠を重ねる。名前は黒いタイトル欄中央。800×1096 JPEG、既存項目・生成ロジック・取引・保存は維持。
 - 作成済みの完成画像は変更なし。PNGのハッシュと透過窓、JS構文、模擬Canvasの描画順・出力を確認。実機未確認。
+
+### 育成 v3.76（2026-12-17 JST）
+- index.htmlから新規creator-render-v376.jsを読み込み。v375の透過金枠・イラスト領域と800×1096 JPEGを維持。右上に二重金枠の大型章（N赤/R青/SR銀/UR金/LR虹）。情報を黒地・金線で全幅に配置、必殺技強調、副作用、ストーリー自動折返し、店主の一言、制作番号、Illust.に制作時プロフィール名（未登録はタコ民）。
+- 新規制作のみ。既存画像、保存、取引、採点や能力値処理は変更なし。構文、模擬長文と作者名、Node Canvasで5種のJPEG出力を確認。実機未確認。確認URL ?v=376。
