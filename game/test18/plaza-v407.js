@@ -1,0 +1,80 @@
+(()=>{
+ const title=document.getElementById('plazaTitle407'),foot=document.getElementById('plazaFoot407');
+ const panel=document.createElement('dialog');
+ panel.id='plaza407';panel.setAttribute('aria-label','タコ民交流広場');
+ panel.innerHTML='<section><div><button type="button"></button><span role="status"></span></div></section>';
+ document.body.append(panel);
+ const area=panel.querySelector('section'),back=panel.querySelector('button'),note=panel.querySelector('span');
+ const session=window.CreatorCardSession;
+ let frame=null,ready=false,busy=false,again=false,lastToken='',player='',social=false,gift=false,visit=false;
+ const sales=[[],[]],shown=new Set();
+ function redraw(){
+  const fresh=new Set();
+  sales.forEach((ids,i)=>{
+   if(!ids.length||!player)return;
+   const key='chronicle-407-sales-'+player+'-'+i;
+   let seen=[];
+   try{seen=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(seen))seen=[]}catch{}
+   const unseen=ids.filter(id=>!seen.includes(id));
+   for(const id of unseen)fresh.add(i+':'+id);
+   if(ready&&panel.open&&unseen.length)try{localStorage.setItem(key,JSON.stringify([...new Set([...ids,...seen])].slice(0,500)))}catch{}
+  });
+  if(ready&&panel.open)for(const id of fresh)shown.add(id);
+  const n=ready&&panel.open?shown.size:fresh.size;
+  const list=[n?'売れたカード '+n+'枚':'',gift?'手土産':'',visit?'訪問':'',social&&!gift&&!visit?'交流の新着':''].filter(Boolean);
+  for(const b of [title,foot]){
+   b.classList.toggle('hasNews407',list.length>0);
+   b.setAttribute('aria-label',b.dataset.name+(list.length?'、'+list.join('、'):''));
+  }
+  if(panel.open&&ready)note.textContent=list.join('・')||'タコ民交流広場';
+ }
+ async function refresh(){
+  if(document.hidden||!session)return;
+  if(busy){again=true;return}
+  const token=session.get();
+  if(token!==lastToken){lastToken=token;player='';social=gift=visit=false;sales[0]=[];sales[1]=[];shown.clear();redraw()}
+  if(!token)return;
+  busy=true;
+  const get=path=>session.request('/pilot/'+path,token);
+  try{
+   const [inbox,me,history,official]=await Promise.allSettled([get('social-interactions'),player?null:get('me'),get('history'),get('official-market')]);
+   if(token!==session.get()){again=true;return}
+   player=me.value?.player?.player_id||player;
+   const d=inbox.value;
+   if(Array.isArray(d?.inbox)){
+    const unread=d.inbox.filter(e=>!e.read_at);
+    gift=unread.some(e=>e.kind==='gift')||Number(d.stats?.pending_gifts)>0;
+    visit=unread.some(e=>e.kind==='visit');social=Number(d.stats?.unread)>0;
+   }
+   if(player)[history,official].forEach(({value},i)=>{
+    if(Array.isArray(value?.transactions))sales[i]=value.transactions.filter(t=>t.seller_id===player||(!t.seller_id&&t.buyer_id&&t.buyer_id!==player)).map(t=>String(t.transaction_id||t.listing_id||[t.created_at,t.buyer_id,t.card_id||t.official_id,t.price].join('/')));
+   });
+   redraw()
+  }finally{busy=false;if(again){again=false;refresh()}}
+ }
+ function enter(fromTitle){
+  if(panel.open||frame)return;
+  back.textContent=fromTitle?'◀ タイトルに戻る':'◀ 育成に戻る';
+  note.textContent='タコ民交流広場';
+  ready=false;shown.clear();
+  const child=document.createElement('iframe');frame=child;
+  child.title='交流広場・青空フリマ';child.allow='clipboard-write';
+  child.onload=()=>{
+   if(frame!==child)return;
+   try{if(child.contentDocument?.getElementById('socialMain')){ready=true;redraw();refresh()}}catch{}
+  };
+  child.src='./social-preview.html?v=407';
+  area.append(child);panel.showModal();back.focus();
+ }
+ title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
+ back.onclick=()=>panel.close();
+ panel.onclose=()=>{
+  ready=false;frame?.remove();frame=null;redraw();
+  if(window.__chronicleTitleActive)chronicleWalletRefresh();else render();
+  refresh()
+ };
+ window.addEventListener('pageshow',refresh);
+ document.addEventListener('visibilitychange',refresh);
+ window.addEventListener('storage',e=>{if(e.key?.startsWith('chronicle-407-sales-')&&!panel.open)redraw()});
+ setInterval(()=>{if(!panel.open)refresh()},120000);
+})();
