@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>はじまりの支援金｜タコ民クロニクル 試写室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e22;color:#fff5d7;font:bold 16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;min-height:100dvh}
+main{position:relative;width:min(100vw,60vh,540px);width:min(100vw,60dvh,540px);height:min(100vh,195vw,960px);height:min(100dvh,195vw,960px);overflow:hidden;container-type:inline-size;isolation:isolate}
+canvas{position:absolute;width:100%;height:100%;object-fit:cover;z-index:-1}
+header,footer{position:absolute;left:5%;width:90%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{top:max(14px,env(safe-area-inset-top));font-size:3.3cqw;text-shadow:0 2px 3px #000}
+header span,button,#dialog,#cover{background:#111832ed;border:2px solid #ffda86;border-radius:12px;color:#fff2d0;box-shadow:0 4px #291930}
+header span{padding:6px 10px;border:0;letter-spacing:.1em}
+button{font:bold 3.6cqw system-ui;padding:8px 12px;cursor:pointer;min-height:42px}button:active{transform:translateY(2px)}button:disabled{opacity:.7}
+#cover,#dialog{position:absolute;bottom:max(6%,env(safe-area-inset-bottom));width:90%;left:5%;padding:5%;text-align:center}
+#cover{background:linear-gradient(#192443f7,#10152bfa);outline:1px solid #facf7555;outline-offset:-7px}
+h1{font-size:8cqw;margin:1cqw auto 3cqw;letter-spacing:.02em;color:#fff3be;text-shadow:2px 3px #8e421e}
+small{color:#ffe08d;font-size:3.4cqw;letter-spacing:.1em}
+#start{display:block;width:100%;font-size:5cqw;color:#442314;background:linear-gradient(#ffe68b,#ffad40);border-color:#fff2b0;box-shadow:0 4px #9d4d21;padding:12px}
+p{margin:4cqw 0 0;font-size:3.2cqw;color:#e2def4}
+#dialog{font-size:4.6cqw;line-height:1.65;white-space:pre-line;padding-top:6%;min-height:26cqw}
+#dialog:before{content:'🐙 たこぴ';position:absolute;top:-15px;left:5%;background:#a33140;border:2px solid #ffda86;border-radius:8px;font-size:3.7cqw;padding:2px 12px}
+#award{position:absolute;top:21%;width:100%;text-align:center;color:#ffe58a;text-shadow:0 3px #842806,0 0 9px #291423;font-size:5.2cqw}
+#award strong{font-size:13cqw;font-variant-numeric:tabular-nums;display:block;color:#fff3b0;-webkit-text-stroke:1px #d68320}
+footer{bottom:2%;height:4px;background:#0007}#bar{background:#ffd66d;height:100%}[hidden]{display:none!important}
+</style>
+<main><canvas width="720" height="1280"></canvas>
+<header><span>試写室 ◆ v3.90</span><button id="sound">♪ 音あり</button><button id="skip" hidden>スキップ</button></header>
+<div id="award" hidden>✦ 新生活応援ボーナス ✦<strong id="count"></strong>OCTO</div>
+<div id="dialog" hidden aria-live="polite"></div>
+<div id="cover"><small>タコ民クロニクル</small><h1>はじまりの支援金</h1><button id="start" disabled>素材を読み込み中…</button><p>約20秒のテスト上映です。OCTOの付与はありません。</p></div>
+<footer hidden><div id="bar"></div></footer></main>
+<script>
+const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d'),images={},start=$('start'),sound=$('sound'),dialog=$('dialog'),skip=$('skip'),cover=$('cover'),award=$('award'),footer=document.querySelector('footer');
+ctx.imageSmoothingEnabled=false;
+const names=['night','farm','wallet','takopi-0','takopi-1','takopi-2','chest-0','chest-1','coin-0','coin-1','coin-2','coin-3'];
+const lines=[[0,'ようこそ、タコ民の街へ！\nところで、お財布の中身は？'],[3,'……ホコリがひとつ。\n家賃はホコリで払えないたこよ。'],[6.3,'仕方ないたこねぇ……\n初めてのキミに、これをあげるたこ！'],[9,''],[13,'OCTOは、たこ焼きファームでも\n稼げるたこ！'],[16.5,'街のお財布は共通たこ！\n……まずは家賃、残しとくたこよ？']];
+let audio,on=true,running=false,origin,stage=-1,beat=-1,raf;
+function tone(hz,len=.13){
+ if(!on||!audio)return;
+ const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;
+ o.type='square';o.frequency.value=hz;g.gain.setValueAtTime(.028,now);g.gain.exponentialRampToValueAtTime(.0001,now+len);o.connect(g).connect(audio.destination);o.start();o.stop(now+len)
+}
+function unlock(){try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{on=false;sound.textContent='音なし'}}
+sound.onclick=()=>{on=!on;sound.textContent=on?'♪ 音あり':'音なし';if(on){unlock();tone(660)}};
+function draw(n,x,y,w,angle=0){const im=images[n],h=w*im.height/im.width;ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(angle);ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore()}
+function star(x,y,r){ctx.fillStyle='#fff8b0';ctx.fillRect(x-r,y-2,r*2,4);ctx.fillRect(x-2,y-r,4,r*2)}
+function paint(t){
+ const farm=t>=13,bonus=t>=9&&t<13,still=t<0;
+ draw(farm?'farm':'night',360,640,724);
+ if(!farm)for(let i=0;i<20;i++)star(60+(i*133)%610,50+(i*37)%208,3+3*Math.sin(t*3+i));
+ if(bonus){ctx.fillStyle='#070c30a8';ctx.fillRect(0,0,720,1280)}
+ if(!bonus){
+ const pose=t<3||farm?0:t<6.3?1:2;
+ draw('takopi-'+pose,still||farm||t<3?360:219,still?594:770+6*Math.sin(t*4)-Math.max(0,.45-t)*420*(still?0:1),still?362:t>=3&&!farm?345:415);
+ }
+ if(t>=3&&t<6.3){
+ draw('wallet',521,640,205,.13*Math.sin(t*13));
+ for(let i=0;i<9;i++){const k=(t-3+i/9)%1;ctx.fillStyle='rgba(232,221,196,'+(1-k)+')';ctx.fillRect(480+Math.sin(i*5+k*3)*40,730+190*k,9,9)}
+ }
+ if(t>=6.3&&t<9)draw('chest-0',540+Math.sin(t*57)*Math.max(0,t-8)*10,797,298);
+ if(bonus){
+ const a=t-9;
+ draw('chest-1',360,808,430);
+ for(let i=0;i<55;i++){const u=a-i*.038;if(u<0)continue;
+ const x=360+Math.sin(29*i)*u*370,y=786-(640+i%8*78)*u+622*u*u;
+ if(y<1320)draw('coin-'+((Math.floor(12*u)+i)%4),x,y,52+i%4*6,u*2)}
+ for(let i=0;i<26;i++)star(52+i*127%620,495+i*61%542,8+7*Math.sin(i+a*7));
+ $('count').textContent=Math.round(30000*Math.min(1,a/2.25)).toLocaleString('en-US');
+ }
+ if((bonus&&t<9.35)||(farm&&t<13.45)){ctx.fillStyle='rgba(255,241,185,'+(bonus?1-(t-9)/.35:1-(t-13)/.45)+')';ctx.fillRect(0,0,720,1280)}
+}
+function stop(){
+ running=false;cancelAnimationFrame(raf);skip.hidden=footer.hidden=award.hidden=dialog.hidden=true;cover.hidden=false;start.textContent='▶ もう一度見る';paint(-1)
+}
+function frame(now){
+ if(!running)return;
+ const t=Math.max(0,(now-origin)/1000);if(t>=20){stop();return}
+ let i=0;while(i+1<lines.length&&lines[i+1][0]<=t)i++;
+ if(i!==stage){stage=i;dialog.textContent=lines[i][1];dialog.hidden=i===3;award.hidden=i!==3;tone([523,220,659,784,880,659][i])}
+ const b=Math.floor((t-9)*6);
+ if(b>=0&&b<16&&beat!==b){beat=b;tone([523,659,784,1047,659,784,1047,1319,784,988,1175,1568,1047,1319,1568,2093][b],b===15?.6:.15)}
+ paint(t);$('bar').style.width=t*5+'%';raf=requestAnimationFrame(frame)
+}
+skip.onclick=stop;
+start.onclick=()=>{if(running)return;if(on)unlock();stage=beat=-1;running=true;cover.hidden=true;skip.hidden=footer.hidden=false;origin=performance.now();frame(origin)};
+Promise.all(names.map(n=>new Promise((ok,fail)=>{const im=images[n]=new Image();im.onload=ok;im.onerror=fail;im.src='./support-v390/'+n+'.webp'}))).then(()=>{paint(-1);start.disabled=false;start.textContent='▶ ムービーを再生'}).catch(()=>{start.textContent='読み込み失敗・再読み込み';start.disabled=false;start.onclick=()=>location.reload()});
+</script></html>
