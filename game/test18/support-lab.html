@@ -23,7 +23,7 @@ p{margin:4cqw 0 0;font-size:3.2cqw;color:#e2def4}
 footer{bottom:2%;height:4px;background:#0007}#bar{background:#ffd66d;height:100%}[hidden]{display:none!important}
 </style>
 <main><canvas width="720" height="1280"></canvas>
-<header><span>試写室 ◆ v3.93</span><button id="sound">♪ 音あり</button><button id="skip" hidden>スキップ</button></header>
+<header><span>試写室 ◆ v3.94</span><button id="sound">♪ 音あり</button><button id="skip" hidden>スキップ</button></header>
 <div id="award" hidden>✦ 新生活応援ボーナス ✦<strong id="count"></strong>OCTO</div>
 <div id="dialog" hidden aria-live="polite"></div>
 <div id="cover"><small>タコ民クロニクル</small><h1>はじまりの支援金</h1><button id="start" disabled>素材を読み込み中…</button><p>♪ 港町のポケット　／　20秒<br>テスト用のためOCTOは増えません。</p></div>
@@ -31,8 +31,8 @@ footer{bottom:2%;height:4px;background:#0007}#bar{background:#ffd66d;height:100%
 <script>
 const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d'),images={},start=$('start'),sound=$('sound'),dialog=$('dialog'),skip=$('skip'),cover=$('cover'),award=$('award'),footer=document.querySelector('footer');
 ctx.imageSmoothingEnabled=false;
-const names=['hoe-v393','night','farm','wallet','takopi-0','takopi-1','takopi-2','chest-0','chest-1','coin-0','coin-1','coin-2','coin-3'];
-const lines=[[0,'ようこそ、タコ民の街へ！\nところで、お財布の中身は？'],[3,'……ホコリがひとつ。\n家賃はホコリで払えないたこよ。'],[6.3,'仕方ないたこねぇ……\n初めてのキミに、これをあげるたこ！'],[9,''],[13,'OCTOは、たこ焼きファームでも\n稼げるたこ！'],[16.5,'街のお財布は共通たこ！\n……まずは家賃、残しとくたこよ？']];
+const names=['harvest-v394','night','farm','wallet','takopi-0','takopi-1','takopi-2','chest-0','chest-1','coin-0','coin-1','coin-2','coin-3'];
+const lines=[[0,'ようこそ、タコ民の街へ！\nさあっ、冒険に出発たこっ！'],[3,'お財布からホコリがひとつ！\n……これじゃ家賃が払えんたこ！'],[6.3,'よーし、たこぴにまかせるたこ！\n新生活の支援金、どーんっ！'],[9,''],[13,'せーのっ！ よいしょーっ！\nたこ焼きファームでOCTO稼ぐたこ！'],[16.5,'街のお財布は共通たこ！\n目指せ、たこ焼き長者たこーっ！']];
 const music=new Audio('./pocket-v392.mp3');
 music.preload='auto';music.volume=.68;
 let on=true,running=false,origin,stage=-1,raf;
@@ -45,23 +45,32 @@ function draw(n,x,y,w,angle=0){const im=images[n],h=w*im.height/im.width;ctx.sav
 function star(x,y,r){ctx.fillStyle='#fff8b0';ctx.fillRect(x-r,y-2,r*2,4);ctx.fillRect(x-2,y-r,4,r*2)}
 function till(t){
  const k=Math.min(2,Math.floor(t/2)),p=t-2*k;
- const frame=p<.83?0:p<1?1:p<1.2?2:p<1.55?3:p<1.74?1:0;
- const s=350/627,x=310,y=922;
+ const frame=t>=5.92?3:p<.84?0:p<1?1:p<1.34?2:p<1.53?1:0;
+ const s=350/627,x=328,y=922;
  ctx.fillStyle='#49240966';
  for(const [dy,r] of [[-9,48],[-4,68],[1,75],[6,54]])ctx.fillRect(x-r,y+dy,r*2,5);
  ctx.fillStyle='#af6533';
- for(const [dy,r] of [[-9,44],[-4,61],[1,65],[6,54],[11,38]])ctx.fillRect(414-r,y+dy,r*2,5);
+ for(const [dy,r] of [[-9,44],[-4,61],[1,65],[6,54],[11,38]])ctx.fillRect(456-r,y+dy,r*2,5);
  ctx.fillStyle='#824024';
- for(let j=0;j<9;j++)ctx.fillRect(369+j*11,y+(j*7)%13-7,8,5);
- const ax=[221,221,208,192][frame],ay=frame<2?613:594;
- ctx.drawImage(images['hoe-v393'],frame%2*627,Math.floor(frame/2)*627,627,627,Math.round(x-ax*s),Math.round(y-ay*s),350,350);
+ for(let j=0;j<9;j++)ctx.fillRect(411+j*11,y+(j*7)%13-7,8,5);
+ const ax=[300,249,238,322][frame],ay=frame<2?599:603;
+ const hop=frame===3?Math.max(0,Math.sin(Math.min(1,(t-5.92)/.48)*Math.PI))*50:0;
+ ctx.drawImage(images['harvest-v394'],frame%2*627,Math.floor(frame/2)*627,627,627,Math.round(x-ax*s),Math.round(y-ay*s-hop),350,350);
  const a=p-1;
+ if(a>=0&&a<.85){
+  const u=a/.85,bx=456-223*u,by=905-176*u-4*384*u*(1-u);
+  ctx.save();ctx.translate(Math.round(bx),Math.round(by));ctx.beginPath();
+  for(const [i,r] of [10,14,18,20,21,21,21,20,17,12].entries())ctx.rect(-r,i*4-20,r*2,4);
+  ctx.clip();ctx.drawImage(images.farm,179,755,58,55,-23,-21,46,42);ctx.restore();
+ }
+ if(a>=.85&&a<1.15)for(let j=0;j<3;j++)star(197+j*30,704-100*(a-.85)-j%2*14,8);
+ 
  if(a>=0&&a<.55)for(let j=0;j<13;j++){
   const v=240+(j*73+k*31)%210,dy=850*a*a-v*a;
   if(dy>0)continue;
   ctx.fillStyle=['#784125','#c07738','#914722'][j%3];
   const r=5+j%5;
-  ctx.fillRect(Math.round(414+a*((j*107)%390-160)),Math.round(y+dy)-r,r,r)
+  ctx.fillRect(Math.round(456+a*((j*107)%390-160)),Math.round(y+dy)-r,r,r)
  }
 }
 function paint(t){
@@ -106,5 +115,5 @@ function frame(now){
 }
 skip.onclick=stop;
 start.onclick=()=>{if(running)return;music.currentTime=0;playMusic();stage=-1;running=true;cover.hidden=true;skip.hidden=footer.hidden=false;origin=performance.now();frame(origin)};
-Promise.all(names.map(n=>new Promise((ok,fail)=>{const im=images[n]=new Image();im.onload=ok;im.onerror=fail;im.src=n==='hoe-v393'?'./hoe-v393.webp':(n.startsWith('takopi-')?'./support-v391/':'./support-v390/')+n+'.webp'}))).then(()=>{paint(-1);start.disabled=false;start.textContent='▶ ムービーを再生'}).catch(()=>{start.textContent='読み込み失敗・再読み込み';start.disabled=false;start.onclick=()=>location.reload()});
+Promise.all(names.map(n=>new Promise((ok,fail)=>{const im=images[n]=new Image();im.onload=ok;im.onerror=fail;im.src=n==='harvest-v394'?'./harvest-v394.webp':(n.startsWith('takopi-')?'./support-v391/':'./support-v390/')+n+'.webp'}))).then(()=>{paint(-1);start.disabled=false;start.textContent='▶ ムービーを再生'}).catch(()=>{start.textContent='読み込み失敗・再読み込み';start.disabled=false;start.onclick=()=>location.reload()});
 </script></html>
