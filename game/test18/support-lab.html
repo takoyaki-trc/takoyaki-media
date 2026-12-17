@@ -23,24 +23,24 @@ p{margin:4cqw 0 0;font-size:3.2cqw;color:#e2def4}
 footer{bottom:2%;height:4px;background:#0007}#bar{background:#ffd66d;height:100%}[hidden]{display:none!important}
 </style>
 <main><canvas width="720" height="1280"></canvas>
-<header><span>試写室 ◆ v3.91</span><button id="sound">♪ 音あり</button><button id="skip" hidden>スキップ</button></header>
+<header><span>試写室 ◆ v3.92</span><button id="sound">♪ 音あり</button><button id="skip" hidden>スキップ</button></header>
 <div id="award" hidden>✦ 新生活応援ボーナス ✦<strong id="count"></strong>OCTO</div>
 <div id="dialog" hidden aria-live="polite"></div>
-<div id="cover"><small>タコ民クロニクル</small><h1>はじまりの支援金</h1><button id="start" disabled>素材を読み込み中…</button><p>約20秒のテスト上映です。OCTOの付与はありません。</p></div>
+<div id="cover"><small>タコ民クロニクル</small><h1>はじまりの支援金</h1><button id="start" disabled>素材を読み込み中…</button><p>♪ 港町のポケット　／　20秒<br>テスト用のためOCTOは増えません。</p></div>
 <footer hidden><div id="bar"></div></footer></main>
 <script>
 const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d'),images={},start=$('start'),sound=$('sound'),dialog=$('dialog'),skip=$('skip'),cover=$('cover'),award=$('award'),footer=document.querySelector('footer');
 ctx.imageSmoothingEnabled=false;
 const names=['night','farm','wallet','takopi-0','takopi-1','takopi-2','chest-0','chest-1','coin-0','coin-1','coin-2','coin-3'];
 const lines=[[0,'ようこそ、タコ民の街へ！\nところで、お財布の中身は？'],[3,'……ホコリがひとつ。\n家賃はホコリで払えないたこよ。'],[6.3,'仕方ないたこねぇ……\n初めてのキミに、これをあげるたこ！'],[9,''],[13,'OCTOは、たこ焼きファームでも\n稼げるたこ！'],[16.5,'街のお財布は共通たこ！\n……まずは家賃、残しとくたこよ？']];
-let audio,on=true,running=false,origin,stage=-1,beat=-1,raf;
-function tone(hz,len=.13){
- if(!on||!audio)return;
- const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;
- o.type='square';o.frequency.value=hz;g.gain.setValueAtTime(.028,now);g.gain.exponentialRampToValueAtTime(.0001,now+len);o.connect(g).connect(audio.destination);o.start();o.stop(now+len)
+const music=new Audio('./pocket-v392.mp3');
+music.preload='auto';music.volume=.68;
+let on=true,running=false,origin,stage=-1,raf;
+function playMusic(){
+ music.muted=!on;
+ music.play().catch(()=>{if(running&&music.paused){on=false;sound.textContent='音なし'}});
 }
-function unlock(){try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{on=false;sound.textContent='音なし'}}
-sound.onclick=()=>{on=!on;sound.textContent=on?'♪ 音あり':'音なし';if(on){unlock();tone(660)}};
+sound.onclick=()=>{on=!on;music.muted=!on;sound.textContent=on?'♪ 音あり':'音なし';if(on&&running&&music.paused){music.currentTime=(performance.now()-origin)/1000;playMusic()}};
 function draw(n,x,y,w,angle=0){const im=images[n],h=w*im.height/im.width;ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(angle);ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore()}
 function star(x,y,r){ctx.fillStyle='#fff8b0';ctx.fillRect(x-r,y-2,r*2,4);ctx.fillRect(x-2,y-r,4,r*2)}
 function paint(t){
@@ -50,7 +50,12 @@ function paint(t){
  if(bonus){ctx.fillStyle='#070c30a8';ctx.fillRect(0,0,720,1280)}
  if(!bonus){
  const pose=t<3||farm?0:t<6.3?1:2;
- draw('takopi-'+pose,still||farm||t<3?360:209,still?520:648+6*Math.sin(t*4)-Math.max(0,.45-t)*420*(still?0:1),still?329:325);
+ const x=still||farm||t<3?360:224,w=still?218:236;
+ const foot=still?804:922;
+ ctx.fillStyle=farm?'#49240965':'#100e2c80';
+ for(const [dy,half] of [[-10,47],[-5,69],[0,78],[5,64],[10,39]])ctx.fillRect(x-half,foot+dy,half*2,5);
+ const n='takopi-'+pose;
+ draw(n,x,foot-w*images[n].height/images[n].width*.49,w);
  }
  if(t>=3&&t<6.3){
  draw('wallet',521,640,205,.13*Math.sin(t*13));
@@ -69,18 +74,16 @@ function paint(t){
  if((bonus&&t<9.35)||(farm&&t<13.45)){ctx.fillStyle='rgba(255,241,185,'+(bonus?1-(t-9)/.35:1-(t-13)/.45)+')';ctx.fillRect(0,0,720,1280)}
 }
 function stop(){
- running=false;cancelAnimationFrame(raf);skip.hidden=footer.hidden=award.hidden=dialog.hidden=true;cover.hidden=false;start.textContent='▶ もう一度見る';paint(-1)
+ running=false;music.pause();music.currentTime=0;cancelAnimationFrame(raf);skip.hidden=footer.hidden=award.hidden=dialog.hidden=true;cover.hidden=false;start.textContent='▶ もう一度見る';paint(-1)
 }
 function frame(now){
  if(!running)return;
  const t=Math.max(0,(now-origin)/1000);if(t>=20){stop();return}
  let i=0;while(i+1<lines.length&&lines[i+1][0]<=t)i++;
- if(i!==stage){stage=i;dialog.textContent=lines[i][1];dialog.hidden=i===3;award.hidden=i!==3;tone([523,220,659,784,880,659][i])}
- const b=Math.floor((t-9)*6);
- if(b>=0&&b<16&&beat!==b){beat=b;tone([523,659,784,1047,659,784,1047,1319,784,988,1175,1568,1047,1319,1568,2093][b],b===15?.6:.15)}
+ if(i!==stage){stage=i;dialog.textContent=lines[i][1];dialog.hidden=i===3;award.hidden=i!==3}
  paint(t);$('bar').style.width=t*5+'%';raf=requestAnimationFrame(frame)
 }
 skip.onclick=stop;
-start.onclick=()=>{if(running)return;if(on)unlock();stage=beat=-1;running=true;cover.hidden=true;skip.hidden=footer.hidden=false;origin=performance.now();frame(origin)};
+start.onclick=()=>{if(running)return;music.currentTime=0;playMusic();stage=-1;running=true;cover.hidden=true;skip.hidden=footer.hidden=false;origin=performance.now();frame(origin)};
 Promise.all(names.map(n=>new Promise((ok,fail)=>{const im=images[n]=new Image();im.onload=ok;im.onerror=fail;im.src=(n.startsWith('takopi-')?'./support-v391/':'./support-v390/')+n+'.webp'}))).then(()=>{paint(-1);start.disabled=false;start.textContent='▶ ムービーを再生'}).catch(()=>{start.textContent='読み込み失敗・再読み込み';start.disabled=false;start.onclick=()=>location.reload()});
 </script></html>
