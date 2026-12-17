@@ -73,16 +73,16 @@ function chronicleTransferScreen(){
   }catch(e){say(e.message||'発行に失敗しました。')}finally{busy(false);}
  };
  $('ctCopy').onclick=async()=>{try{await navigator.clipboard.writeText(out.value);say('コピーしました。')}catch(e){out.focus();out.select();say('選択されたコードをコピーしてください。')}};
- cancel.onclick=async()=>{const old=displayPending(),p=jetProfile();if(!old||!p||!confirm('このコードを取り消しますか？'))return;busy(true);try{await ctAPI({op:'cancel',lookup:await ctLookup(old.code),id:p.id,token:p.token,name:p.name});localStorage.removeItem(CT_PENDING_KEY);displayPending();say('取り消しました。')}catch(e){say(e.message)}finally{busy(false)}};
+ cancel.onclick=async()=>{const old=displayPending(),p=jetProfile();if(!old||!p||!await GameDialog405.ask('引き継ぎコード','このコードを取り消しますか？','取り消す',true)||!cancel.isConnected)return;busy(true);try{await ctAPI({op:'cancel',lookup:await ctLookup(old.code),id:p.id,token:p.token,name:p.name});localStorage.removeItem(CT_PENDING_KEY);displayPending();say('取り消しました。')}catch(e){say(e.message)}finally{busy(false)}};
  claim.onclick=async()=>{
   const code=ctParse($('ctCodeIn').value);if(!code){say('32文字の引き継ぎコードを入力してください。');return;}
-  if(!confirm('引き継ぐとこの端末のタコ民クロニクルの育成・図鑑・ランキング情報が上書きされます。街のOCTO残高は変わりません。よろしいですか？'))return;
+  if(!await GameDialog405.ask('データの引き継ぎ','引き継ぐとこの端末のタコ民クロニクルの育成・図鑑・ランキング情報が上書きされます。街のOCTO残高は変わりません。よろしいですか？','引き継ぐ',true)||!claim.isConnected)return;
   busy(true);try{
    const lookup=await ctLookup(code),old=ctRead(CT_CLAIM_KEY),claimToken=old?.lookup===lookup?old.claim:ctHex(await ctDigest(ctRandom()+ctRandom()));
    localStorage.setItem(CT_CLAIM_KEY,JSON.stringify({lookup,claim:claimToken}));
    const r=await ctAPI({op:'claim',lookup,claim:claimToken}),data=JSON.parse(await ctDecrypt(code,r.payload));
    ctApply(data);localStorage.removeItem(CT_PENDING_KEY);localStorage.removeItem(CT_CLAIM_KEY);
-   alert('引き継ぎが完了しました。タイトルに戻ります。旧端末では同じ育成を続けないでください。');location.reload();
+   await GameDialog405.notice('引き継ぎが完了しました。タイトルに戻ります。旧端末では同じ育成を続けないでください。');location.reload();
   }catch(e){say(e.message||'引き継ぎに失敗しました。')}finally{busy(false);}
  };
  if(!globalThis.crypto?.subtle){say('HTTPSに対応したブラウザで開いてください。');return;}
