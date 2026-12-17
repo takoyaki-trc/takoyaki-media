@@ -6,7 +6,7 @@
 - 対象: `game/test18/`（test18 は歴史的なフォルダ名。本番として扱う）
 - 本番: https://takoyaki-card.com/game/test18/
 - ゲームの街: https://takoyaki-card.com/town/
-- 今回確認した main のゲームタイトル表記: **v3.73**
+- 今回確認した main のゲームタイトル表記: **v3.74**
 - OP単独ページも v3.60、親参照 v=360。
 - 上記はソース確認。公開サイトへの配信完了、iPhone/Android 実機動作は未確認。
 - OP・タコ民ガチャ共通の透過扉素材：`opening-summon-gate-v349.webp`（161×220、WebP、blob `9bde4ed0210d0bd4db5bcaec8e4909ae247a5e14`）。
@@ -362,3 +362,7 @@
 - 食事処の画像12点を meal-v373/ に追加。添付4品は1254角、BOXは外周を透過して1536角のWebP、弁当7種は新規の幅574px。通常食はindex.htmlのcore直後でFOOD_MENUの旧画像パスだけを置換（一覧・確認・回復共通）。BOXはmeal-rpg-v373.cssのcontentで表示。次にcoreの食事を編集するときは直接新パスに統合可能。弁当はsocial-bento-catalog.jsのimgだけ変更。coreとcatalog参照はv=373。
 - .trainTileと同じ配色、角丸、下枠、2列。所持数を画像下に分離。価格・回復・能力・週制限・保存・共通OCTO・ランキング・カード・API変更なし。
 - 元ファイルSHA、画像出力とサムネイル、Nodeで食事一覧と4品確認画面の画像パスを確認。ローカルブラウザに接続できずスマホ幅・実機・本番操作は未確認。
+
+### 育成 v3.74（2026-12-17 JST）
+- index.html の共通 #globalBack を右上に移動。右・上の安全領域を考慮。表示時は #overlay の上部に60px＋上部安全領域を取り、#panel は残りの高さ以内でスクロール。お土産箱・JET図鑑などの長い見出しやスクロール中の項目もボタンから分離。
+- 戻る動作、非表示制御、JETプレイ中の独自UI、保存・ゲーム処理は変更なし。CSSはHTML内に同梱。確認URLは ?v=374 。DOMと変更範囲を確認、実機は未確認。
