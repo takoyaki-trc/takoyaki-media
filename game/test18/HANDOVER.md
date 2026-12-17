@@ -6,7 +6,7 @@
 - 対象: `game/test18/`（test18 は歴史的なフォルダ名。本番として扱う）
 - 本番: https://takoyaki-card.com/game/test18/
 - ゲームの街: https://takoyaki-card.com/town/
-- 今回確認した main のゲームタイトル表記: **v3.77**
+- 今回確認した main のゲームタイトル表記: **v3.78**
 - OP単独ページも v3.60、親参照 v=360。
 - 上記はソース確認。公開サイトへの配信完了、iPhone/Android 実機動作は未確認。
 - OP・タコ民ガチャ共通の透過扉素材：`opening-summon-gate-v349.webp`（161×220、WebP、blob `9bde4ed0210d0bd4db5bcaec8e4909ae247a5e14`）。
@@ -379,3 +379,8 @@
 - cloudflare-api/worker.js、wrangler.json（AI binding）、creator-ai.js。初期OFF。Workers Freeを確認し、Worker /creator-ai-admin でADMIN_KEYとMeta規約への同意により有効化。停止も同ページ。Paid移行前に停止。D1専用表creator_ai_limits、UTC日付切替。推定60 Neurons/回、全体133回、player_id毎10回。失敗も計上。実測値や他用途は含まない。Workers Freeが最終上限。
 - creator-story-v377.js はcoreのjudgeDrawingを引継ぎ、/creator-ai稼働確認後に利用者が許可した場合だけ端末認証で縮小PNG・題名・レア度を送る。エラーや11秒待ち、拒否、上限時は従来文。creator-render-v377.js は技効果の有無で切替。属性・技・副作用・物語・店主・総評以外の抽選、保存、報酬、取引は維持。core制作関数変更時は同期。
 - JS構文、Node SQLite模擬で上下限・正常・異常、通信失敗時に従来文・二重報酬なしを確認。プラン、実AI、実機、配信は別途確認。確認URL ?v=377。
+
+### 育成 v3.78 / API 0.3.15（2026-12-17 JST）
+- カード名入力時に初回のみ文章の選択欄を展開。端末ブラウザ内takomin.story.choice.v1に保存、同じ画面の文章設定で変更。通常はAI通信なし。AIは稼働確認5秒・生成20秒。完成時は生成方式と代替理由を表示。creator-story-v378.js / creator-choice-v378.css。
+- monthly-ranking.js?v=378 公開注意と利用ルール・プライバシーを常設、確認ダイアログ撤去。公開プロフィール設定後は自動投稿せず全体公開ボタンを再度押す。Workerは応答の属性表記・改行のゆれを吸収、JSON例と失敗理由を追加。再同意・DB移行不要。生成制限、従来方式の採点、報酬、保存は維持。
+- 模擬で選択・通常通信なし・失敗時報酬1回・明示投稿・SQL制限・生成文検証を確認。以前の通常生成の原因は特定できず。実機と実AI未確認。?v=378
