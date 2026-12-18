@@ -27,7 +27,7 @@ function buildJETBalanceTestDocument(original){
  swap('const JET_STAGE=Math.max(0,Math.min(5,Math.floor(Number(JET_CFG.race)||0)));',
  'const JET_STAGE=Math.max(0,Math.min(5,Math.floor(Number(JET_CFG.race)||0)));const JET_ROAD_SECONDS=[60,60,60,80,100,120][JET_STAGE];let balanceRoadTime=0,balanceMidStarted=false,balanceMidActive=false,balanceEnemyRush=false,balanceFormationRush=false;');
  swap('🔥 FINAL BOSS <span id="bossPhase">','<span id="balanceBossLabel">🔥 FINAL BOSS</span> <span id="bossPhase">');
- swap('赤い爆弾気球は接触注意。撃破で周囲の敵を巻き込む。60秒後にボス戦。','赤枠の敵は撃つか回避。大会ごとに道中の長さが変わります。');
+ swap('赤い爆弾気球は接触注意。撃破で周囲の敵を巻き込む。60秒後にボス戦。','赤枠の敵は撃つか回避。防衛戦ごとに道中の長さが変わります。');
  swap("function reset(){jetPauseReset();","function reset(){jetPauseReset();balanceRoadTime=0;balanceMidStarted=false;balanceMidActive=false;balanceEnemyRush=false;balanceFormationRush=false;$('time').textContent=JET_ROAD_SECONDS.toFixed(1);$('balanceBossLabel').textContent='🔥 FINAL BOSS';");
  swap("if(elapsed>=60&&!goal){summonBoss()}","if(!goal){balanceRoadTime=Math.min(JET_ROAD_SECONDS,balanceRoadTime+dt);if(JET_STAGE===5&&!balanceMidStarted&&balanceRoadTime>=60){balanceMidStarted=true;balanceMidActive=true;summonBoss();}else if(balanceRoadTime>=JET_ROAD_SECONDS){balanceMidActive=false;summonBoss();}}");
  swap("boss?'BOSS':Math.max(0,60-elapsed).toFixed(1)","boss?(balanceMidActive?'MID BOSS':'BOSS'):Math.max(0,JET_ROAD_SECONDS-balanceRoadTime).toFixed(1)");
@@ -131,12 +131,12 @@ function finishJETRace(task,data){showJETChallengeResults(task.idx,task.name,tas
 function finalizeJETChallenge(idx,name,required){
  if(state.day!==RACE_WEEKS[idx]||state.eventDone||state.careerEnded||window.__jetPending)return;
  const task={idx,name,required},target=JET_SCORE_TARGETS[idx];let r;
- try{r=readJETChallenge(idx);}catch(e){alert('大会記録を読み込めません。');return;}
+ try{r=readJETChallenge(idx);}catch(e){alert('防衛戦記録を読み込めません。');return;}
  const m=jetChallengeSummary(r.attempts,target);if(!m.best||r.attempts.some(a=>a.status==='running')||(!m.passed&&m.remaining>0))return;
  const data=m.best,score=data.score,clear=data.clear,hp=data.hp,passed=m.passed;
  const alreadyFinalized=r.finalized===true;
  if(state.raceResults.some(x=>x.week===state.day&&x.mode==='JET RUSH スコアアタック'))return;
- if(!alreadyFinalized){r.finalized=true;try{writeJETChallenge(idx,r);}catch(e){alert('大会記録を保存できません。もう一度お試しください。');return;}}
+ if(!alreadyFinalized){r.finalized=true;try{writeJETChallenge(idx,r);}catch(e){alert('防衛戦記録を保存できません。もう一度お試しください。');return;}}
  const rank=score>=target*2?'S':score>=target*1.5?'A':score>=target?'B':'C';const rankBonus=passed?({S:1800,A:1000,B:400,C:0}[rank]):0;const raceReward=Math.min(7500,Math.floor(score/12)+(clear?700:0)+(passed?600:0)+rankBonus);const cashOcto=['札束タコ民','みこぴ'].includes(state.characterName)?Math.max(0,Math.floor(Number(data.cashOcto)||0)):0;const reward=raceReward+cashOcto;
  state.raceRuns++;if(passed)state.raceWins++;if(!alreadyFinalized)state.octo+=reward;
  state.raceResults.push({month:monthOf(state.day),week:state.day,name:task.name,place:passed?1:6,reward,cashOcto,score,hp,clear,passed,rank,attemptCount:r.attempts.length,attempts:r.attempts.map(a=>({...a})),mode:'JET RUSH スコアアタック'});jrRecordRace(idx,score,passed);
@@ -149,10 +149,10 @@ function finalizeJETChallenge(idx,name,required){
  const ending=!passed||task.idx===5;
  if(!passed)state.jetEndingPending=true;
  const sponsorResult=sponsorSettle(passed,ending);
- if(ending)careerEnd((task.idx===5?'最終レース':'大会敗退')+' '+score+'点',passed?60:0);else{save();render();}
+ if(ending)careerEnd((task.idx===5?'最終決戦':'防衛失敗')+' '+score+'点',passed?60:0);else{save();render();}
  collectJETRankRecords();void syncJETRank();
  if(!passed){showJETFailureEnding();return;}
- const extra=unlocked?'<p>🤝 <b>'+unlocked+'が仲間になった！</b> 次回のレースで選べます。</p>':'';
+ const extra=unlocked?'<p>🤝 <b>'+unlocked+'が仲間になった！</b> 次回の防衛戦で選べます。</p>':'';
  open('🏆 '+task.name+' 結果','<div class="raceScene"><div class="raceTrophy">'+(passed?'🏆':'💥')+'</div><h2>'+score.toLocaleString()+' PTS</h2><p>目標 '+target.toLocaleString()+'点 / '+(passed?'突破！':'未達・育成終了')+'</p><p>挑戦 '+r.attempts.length+' / 3回 ／ '+(passed?'突破確定':'未達')+'</p><p>最高得点の回：ボス '+(clear?'撃破':'未撃破')+' ／ 残り♥ '+hp+'</p>'+jetChallengeRows(r,target)+'<p>🪙 OCTO +'+(alreadyFinalized?0:reward).toLocaleString()+(alreadyFinalized?'（受取済み）':'')+'</p>'+extra+sponsorResult+'<p>'+(ending?'🏁 育成終了':'🚀 次の12週間へ！')+'</p></div><button class="option nextWeekBtn" id="jetFinish">育成画面へ戻る</button>');
  $('closePanel').style.display='none';bindJETReturn($('jetFinish'),()=>{document.querySelector('.test18Join')?.remove();close();if(ending)rosterScreen(true);else{sponsorInit();if(state.sponsorOfferStart&&!sponsorCurrent())sponsorOffer();else render();}});if(unlocked&&!jetIOS)showJETJoin(CHARACTERS.find(c=>c.name===unlocked));
 }
