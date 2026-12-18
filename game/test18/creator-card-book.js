@@ -24,7 +24,16 @@
   const name=localStorage.getItem(autoKey444)||alias444(seed);
   localStorage.setItem(autoKey444,name);return name;
  }
- window.TakoNames444={auto:auto444,display:display444};
+ function draw445(size){
+  const u=new Uint32Array(1),limit=Math.floor(4294967296/size)*size;
+  do{crypto.getRandomValues(u)}while(u[0]>=limit);
+  return u[0]%size;
+ }
+ const pick445=list=>list[draw445(list.length)]+"タコ民";
+ window.TakoNames444={auto:auto444,display:display444,
+  roll:()=>pick445(draw445(100)===0?rare444:normal444),
+  preview:()=>pick445(normal444),rare:name=>rare444.some(x=>x+"タコ民"===name)
+ };
  async function ensure(){
   if(connecting)return connecting;
   connecting=(async()=>{
