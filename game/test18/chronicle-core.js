@@ -250,9 +250,14 @@ function jetRankLayer(title){
 function showJETProfile(required=false,after=null){
  const p=jetProfile(),layer=jetRankLayer('プレイヤー登録'),body=layer.querySelector('#jrBody');
  if(required)layer.querySelector('#jrClose').hidden=true;
- const name=p?.name||localStorage.getItem('ttc_user_name_v1')||'';
- body.innerHTML='<p>ランキングや選手記録に使うニックネームを登録します。ゲームの街と同じユーザー名を使用します。</p><label>ユーザー名（1〜16文字）<input id="jrName" maxlength="32" autocomplete="nickname" value="'+escapeCardText(name)+'"></label><label class="jrConsent"><input type="checkbox" id="jrPublic" '+(p?.publicRanking?'checked':'')+'> ユーザー名・タコ民・得点・能力値を月間ランキングへ公開する（作品画像は個別に公開）</label><small>本名など個人情報は使わないでください。公開設定を解除すると同期成功後に非公開になります。端末を変更した場合の引き継ぎは未対応です。'+(jetRankEndpoint()?'':' 現在は端末内記録のみです。')+'</small><p id="jrError" role="alert"></p><button class="jrMain" id="jrSave">この名前で登録</button>';
- body.querySelector('#jrSave').onclick=()=>{const n=jetRankName(body.querySelector('#jrName').value);if(!n){body.querySelector('#jrError').textContent='1〜16文字の名前を入力してください。';return;}try{const next={id:p?.id||jetRandomId(),token:p?.token||jetRandomId()+jetRandomId(),name:n,publicRanking:body.querySelector('#jrPublic').checked,withdrawPending:!body.querySelector('#jrPublic').checked&&!!(p?.publicRanking||p?.withdrawPending)};localStorage.setItem(JET_PROFILE_KEY,JSON.stringify(next));localStorage.setItem('ttc_user_name_v1',n);renderJETProfile();layer.remove();collectJETRankRecords();if(after)after();void syncJETRank();}catch(e){body.querySelector('#jrError').textContent='保存できません。ブラウザの保存設定を確認してください。';}};
+ const name=p?.name||localStorage.getItem('ttc_user_name_v1')||localStorage.getItem('test18_auto_name_v444')||'';
+ body.innerHTML='<p>ランキングや選手記録に使うニックネームを登録します。ゲームの街と同じユーザー名を使用します。</p><label>ユーザー名（空欄なら自動で命名）<input placeholder="おまかせで決める" id="jrName" maxlength="32" autocomplete="nickname" value="'+escapeCardText(name)+'"></label><label class="jrConsent"><input type="checkbox" id="jrPublic" '+(p?.publicRanking?'checked':'')+'> ユーザー名・タコ民・得点・能力値を月間ランキングへ公開する（作品画像は個別に公開）</label><small>本名など個人情報は使わないでください。公開設定を解除すると同期成功後に非公開になります。端末を変更した場合の引き継ぎは未対応です。'+(jetRankEndpoint()?'':' 現在は端末内記録のみです。')+'</small><p id="jrError" role="alert"></p><button class="jrMain" id="jrSave">登録して進む</button>';
+ body.querySelector('#jrSave').onclick=async()=>{const raw=body.querySelector('#jrName').value.trim();let n;try{n=raw?jetRankName(raw):await window.TakoNames444.auto()}catch{body.querySelector('#jrError').textContent='名前を保存できませんでした。';return}if(!layer.isConnected)return;if(!n){body.querySelector('#jrError').textContent='1〜16文字の名前を入力してください。';return;}try{const next={id:p?.id||jetRandomId(),token:p?.token||jetRandomId()+jetRandomId(),name:n,publicRanking:body.querySelector('#jrPublic').checked,withdrawPending:!body.querySelector('#jrPublic').checked&&!!(p?.publicRanking||p?.withdrawPending)};localStorage.setItem(JET_PROFILE_KEY,JSON.stringify(next));localStorage.setItem('ttc_user_name_v1',n);
+ if(n!==p?.name&&window.CreatorCardSession?.get()){
+  localStorage.setItem('test18_rename444',n);
+  void window.CreatorCardSession.ensure().catch(()=>{});
+ }
+ renderJETProfile();layer.remove();collectJETRankRecords();if(after)after();void syncJETRank();}catch(e){body.querySelector('#jrError').textContent='保存できません。ブラウザの保存設定を確認してください。';}};
 }
 function showJETRanking(category='jet1'){
  if(!jetProfile()){showJETProfile(true,()=>showJETRanking(category));return;}
