@@ -5,9 +5,9 @@
 .tradeInfo{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.tradeInfo b{font-size:15px}.tradeInfo strong{color:var(--ink);font-size:18px}.tradeInfo small{font-size:11px;color:#755c43}
 </style><link rel="stylesheet" href="./octo-v413.css"><link rel="stylesheet" href="./fair-v414.css?v=419"><style>.fairTools button[aria-pressed=true]{background:#ffcb49!important;color:#492413!important;box-shadow:inset 0 0 0 3px #fff1ac}#samples{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sampleCard{width:100%}#details{max-width:min(94vw,430px);max-height:85dvh;border:4px solid #6b4126;background:#fff1cd;border-radius:14px;text-align:center}#details::backdrop{background:#24131bbb}#details form{margin-top:12px}#fairView #fairGround.fiveEqual{height:clamp(410px,78dvh,670px)}
 #fairGround.fiveEqual .fairBooth{width:35.7%;height:28.4%}
-.fiveEqual .lowerLeft .vendorSpeech{left:39%;max-width:78%}
-.fiveEqual .lowerRight .vendorSpeech{left:61%;max-width:78%}
-</style></head><body><main><header><span>見本</span><div><h1>青空フリマ</h1></div><span>同サイズ</span></header><div class="wallet">お店をタップしてカードを見てみよう！</div><section id="fairView"><p class="fairGuide">気になるお店をタップして遊びに行こう！</p><div class="zoneNav"><button id="zonePrev" type="button" aria-label="前の区画">‹</button><strong id="zoneLabel" aria-live="polite">第1区画</strong><button id="zoneNext" type="button" aria-label="次の区画">›</button></div><div class="fairGround" id="fairGround" aria-label="フリマ広場"></div><div class="fairTools"><button data-count="3" aria-pressed="false">3店舗</button><button data-count="4" aria-pressed="false">4店舗</button><button data-count="5" aria-pressed="true">5店舗</button></div></section></main><dialog id="details"><h2 id="caption"></h2><div id="samples"></div><form method="dialog"><button>フリマに戻る</button></form></dialog><script src="./market-cards.js?v=10"></script><script src="./market-skins.js?v=23"></script><script>(()=>{
+.fiveEqual .lowerLeft .vendorSpeech{left:40%;max-width:75%}
+.fiveEqual .lowerRight .vendorSpeech{left:59%;max-width:78%}
+</style></head><body><main><header><span>見本</span><div><h1>青空フリマ</h1></div><span>千鳥配置</span></header><div class="wallet">お店をタップしてカードを見てみよう！</div><section id="fairView"><p class="fairGuide">気になるお店をタップして遊びに行こう！</p><div class="zoneNav"><button id="zonePrev" type="button" aria-label="前の区画">‹</button><strong id="zoneLabel" aria-live="polite">第1区画</strong><button id="zoneNext" type="button" aria-label="次の区画">›</button></div><div class="fairGround" id="fairGround" aria-label="フリマ広場"></div><div class="fairTools"><button data-count="3" aria-pressed="false">3店舗</button><button data-count="4" aria-pressed="false">4店舗</button><button data-count="5" aria-pressed="true">5店舗</button></div></section></main><dialog id="details"><h2 id="caption"></h2><div id="samples"></div><form method="dialog"><button>フリマに戻る</button></form></dialog><script src="./market-cards.js?v=10"></script><script src="./market-skins.js?v=23"></script><script>(()=>{
 'use strict';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x},btn=(txt,cls,fn)=>{const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b},tell=s=>$('status').textContent=s;
@@ -47,7 +47,7 @@ function drawFair(){
  document.querySelector('.zoneNav').hidden=zoneCount()<=1;
  const full=visible.length===5;
  ground.classList.toggle('fiveEqual',full);
- const positions=full?[{x:23,y:21},{x:77,y:24},{x:24,y:80},{x:76,y:81},{x:50,y:49}]:[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77},{x:50,y:48}];
+ const positions=full?[{x:26,y:20},{x:78,y:26},{x:22,y:76},{x:75,y:82},{x:47,y:48.5}]:[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77},{x:50,y:48}];
  const visitorSlots=[0,1,2,4];
  if(visible.length<5){
   const park=el('div','park414');park.setAttribute('aria-hidden','true');if(visible.length===4)Object.assign(park.style,{left:'38%',bottom:'42%',width:'24%'});
@@ -56,7 +56,7 @@ function drawFair(){
  for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:visitorSlots[i],{x,y}=positions[slot];
   const offers=online.state.enabled?online.offers(stall.id):[],shop=btn('','fairBooth booth-'+stall.color,()=>{
    clearTimeout(walkTimer);const token=++walkToken;
-   if(slot===4)step(50,80);
+   if(slot===4)step(47,79);
    else step(x<50?43:57,Math.min(94,y+15));
    const finish=()=>{if(token===walkToken&&tab==='fair')enterBooth(stall.id)};
    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else walkTimer=setTimeout(finish,560);
@@ -112,20 +112,23 @@ function drawFair(){
    shop.append(bubble);shop.setAttribute('aria-label',(stall.id==='me'?'自分のカード棚':stall.name+'のカード棚')+'。'+message);
    const place=()=>{
     placeVendorSpeech(shop,person,bubble,ground);
-    if(slot!==4)return;
-    const r=bubble.getBoundingClientRect();
-    const crowded=Array.from(ground.querySelectorAll('.fairBooth')).slice(0,2).some(other=>{
-     const b=other.getBoundingClientRect();
-     return r.left<b.right && r.right>b.left && r.top<b.bottom+2;
-    });
-    bubble.style.visibility=crowded?'hidden':'visible';
+    if(!full)return;
+    bubble.style.translate='none';
+    const r=bubble.getBoundingClientRect(),bounds=ground.getBoundingClientRect();
+    const obstacles=Array.from(ground.querySelectorAll('.counterWrap,.counterCards,.boothStock,.boothPerson,.vendorSpeech'))
+     .filter(n=>!shop.contains(n)&&n.style.visibility!=='hidden').map(n=>n.getBoundingClientRect());
+    const dx=[0,-5,5,-10,10,-15,15,-20,20].find(d=>
+     r.left+d>=bounds.left+3&&r.right+d<=bounds.right-3&&
+     !obstacles.some(b=>r.left+d<b.right+3&&r.right+d>b.left-3&&r.top<b.bottom+3&&r.bottom+5>b.top));
+    bubble.style.visibility=dx===undefined?'hidden':'visible';
+    if(dx!==undefined)bubble.style.translate=dx+'px 0';
    };speechPositions.push(place);
-   person.addEventListener('load',place,{once:true});
+   person.addEventListener('load',()=>ground.positionVendorSpeech?.(),{once:true});
   }
   ground.append(shop);
  }
  ground.append(player);
- const positionSpeech=()=>speechPositions.forEach(place=>place());
+ const positionSpeech=()=>{if(full)ground.querySelectorAll('.vendorSpeech').forEach(b=>b.style.visibility='hidden');speechPositions.forEach(place=>place())};
  ground.positionVendorSpeech=positionSpeech;requestAnimationFrame(positionSpeech);
  ground.onclick=e=>{if(e.target.closest?.('button'))return;clearTimeout(walkTimer);walkToken++;const r=ground.getBoundingClientRect();const y=Math.max(15,Math.min(94,(e.clientY-r.top)/r.height*100));
   step(Math.max(43,Math.min(57,(e.clientX-r.left)/r.width*100)),visible.length===5&&y>=34&&y<81?81:y)};
@@ -140,6 +143,7 @@ for(const b of document.querySelectorAll('[data-count]'))b.onclick=()=>{
  for(const t of document.querySelectorAll('[data-count]'))t.setAttribute('aria-pressed',String(t===b));
  drawFair();
 };
+document.fonts?.ready.then(()=>$('fairGround').positionVendorSpeech?.());
 window.addEventListener('resize',()=>$('fairGround').positionVendorSpeech?.());
 drawFair();
 })();</script></body></html>
