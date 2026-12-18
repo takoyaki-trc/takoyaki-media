@@ -2,7 +2,7 @@
  const title=document.getElementById('plazaTitle407'),foot=document.getElementById('plazaFoot407');
  const panel=document.createElement('dialog');
  panel.id='plaza407';panel.setAttribute('aria-label','タコ民交流広場');
- panel.innerHTML='<section><div><button type="button"></button><span role="status"></span></div></section>';
+ panel.innerHTML='<section><div><button type="button"></button><strong>タコ民交流広場</strong><button type="button" class="avatar426">アバター変更</button><span role="status"></span></div></section>';
  document.body.append(panel);
  const area=panel.querySelector('section'),back=panel.querySelector('button'),note=panel.querySelector('span');
  const session=window.CreatorCardSession;
@@ -52,6 +52,27 @@
    redraw()
   }finally{busy=false;if(again){again=false;refresh()}}
  }
+ const avatarButton=area.querySelector('.avatar426');
+ let headerObserver;
+ function resetHeader(){
+  headerObserver?.disconnect();
+  headerObserver=null;
+  panel.classList.remove('atPlaza426');
+  avatarButton.onclick=null;
+ }
+ function bindHeader(main){
+  const header=main.querySelector('header'),avatar=main.querySelector('#socialAvatarButton');
+  if(!header||!avatar)return;
+  const sync=()=>{
+   const active=main.classList.contains('plazaMode');
+   panel.classList.toggle('atPlaza426',active);
+   header.style.display=active?'none':'';
+  };
+  avatarButton.onclick=()=>avatar.click();
+  headerObserver=new MutationObserver(sync);
+  headerObserver.observe(main,{attributes:true,attributeFilter:['class']});
+  sync();
+ }
  function enter(fromTitle){
   if(panel.open||frame)return;
   back.textContent=fromTitle?'◀ タイトルに戻る':'◀ 育成に戻る';
@@ -61,7 +82,8 @@
   child.title='交流広場・青空フリマ';child.allow='clipboard-write';
   child.onload=()=>{
    if(frame!==child)return;
-   try{if(child.contentDocument?.getElementById('socialMain')){ready=true;redraw();refresh()}}catch{}
+   resetHeader();
+   try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}}catch{}
   };
   child.src='./social-preview.html?v=424';
   area.append(child);panel.showModal();back.focus();
@@ -69,7 +91,7 @@
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
  back.onclick=()=>panel.close();
  panel.onclose=()=>{
-  ready=false;frame?.remove();frame=null;redraw();
+  resetHeader();ready=false;frame?.remove();frame=null;redraw();
   if(window.__chronicleTitleActive)chronicleWalletRefresh();else render();
   refresh()
  };
