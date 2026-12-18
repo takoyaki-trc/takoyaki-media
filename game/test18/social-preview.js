@@ -15,10 +15,11 @@ function label(t){scene.append(make('div','sceneLabel',t))}
 function syncRooms(){return window.SocialRooms.sync().then(()=>{if(mode==="plaza"&&!selected)plaza();else if(mode==="home")room(selfPlayer());else if(mode==="history")history();}).catch(e=>{if(mode==="home"||mode==="plaza")toast(e.message+"。更新で再試行できます。");});}
 let zone411=0;
 function recent411(p){return p.activeAt>0&&Date.now()-p.activeAt<=21600000}
-function plazaHeading(){heading("誰かに会いに行こう","🟢 5分以内　🟡 6時間以内のタコ民");const list=window.SocialRooms.players();const row=make("div","row");row.append(action("お部屋一覧（"+list.length+"人）","secondary",roomDirectory),action("更新","secondary",syncRooms));const total=Math.ceil(list.filter(recent411).length/6);
+function directory443(){const cutoff=Date.now()-10*86400000;return window.SocialRooms.players().filter(p=>p.activeAt>cutoff)}
+function plazaHeading(){heading("誰かに会いに行こう","🟢 5分以内　🟡 6時間以内のタコ民");const list=directory443();const row=make("div","row");row.append(action("お部屋一覧（"+list.length+"人）","secondary",roomDirectory),action("更新","secondary",syncRooms));const total=Math.ceil(list.filter(recent411).length/6);
  if(total>1)row.append(action('次の区画 '+(zone411+1)+'/'+total,'secondary',()=>{zone411=(zone411+1)%total;plaza()}));
  body.append(row);}
-function roomDirectory(){const existing=document.getElementById("socialRoomDirectory");if(existing?.open)return;if(existing)existing.remove();const d=make("dialog","socialRoomDialog");d.id="socialRoomDirectory";const top=make("div","socialRoomTop"),h=make("h2","","みんなのお部屋");top.append(h,action("×","socialRoomClose",()=>d.close()));d.append(top);const list=window.SocialRooms.players();if(!list.length)d.append(make("p","socialRoomHint","公開されたお部屋はまだありません。"));if(list.length){
+function roomDirectory(){const existing=document.getElementById("socialRoomDirectory");if(existing?.open)return;if(existing)existing.remove();const d=make("dialog","socialRoomDialog");d.id="socialRoomDirectory";const top=make("div","socialRoomTop"),h=make("h2","","みんなのお部屋");top.append(h,action("×","socialRoomClose",()=>d.close()));d.append(top);const list=directory443();if(!list.length)d.append(make("p","socialRoomHint","最近10日以内に活動したタコ民のお部屋はありません。"));if(list.length){
  const input=make("input"),items=make("div"),nav=make("div","row");
  input.type="search";input.placeholder="名前・タコ民で探す";input.setAttribute("aria-label",input.placeholder);
  input.style.cssText="width:100%;border:1px solid #bd995f;border-radius:8px;padding:8px;font-size:16px;margin:6px 0";
