@@ -27,7 +27,12 @@
    const ids=new Set(window.MARKET_SKINS.map(s=>s.id));if(!v.owned.every(id=>ids.has(id)))throw Error("カウンターの情報が不正です");
    skin={owned:v.owned,equipped:v.equipped,public_equipped:v.public_equipped};skinReady=true;
   }catch(e){skinError=e.message||"カウンターの情報を同期できません";}
-  return {me:m.player,owned:c.cards,listings:l.listings.concat(officialListings),history,officialReady:!!official,officialError,skin,skinReady,skinError};
+  const listings=l.listings.concat(officialListings);
+  if(window.TakoNames444){
+   m.player.username=window.TakoNames444.display(m.player.username,m.player.player_id);
+   for(const row of listings)row.seller_name=window.TakoNames444.display(row.seller_name,row.seller_id);
+  }
+  return {me:m.player,owned:c.cards,listings,history,officialReady:!!official,officialError,skin,skinReady,skinError};
  }
  async function readLocal(){
   localError=false;try{const failed=await window.TakominCollection.migrate();const local=await window.TakominCollection.all();if(state.me){const owned=await window.CreatorCardSession.request("/pilot/collection",key);state.local=await window.CreatorCardSession.unregistered(local,state.me.player_id,owned.created);}else state.local=local;localError=!!failed;}catch{localError=true;if(state.me)state.local=[];}
