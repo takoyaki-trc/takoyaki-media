@@ -247,12 +247,70 @@ function jetRankLayer(title){
  document.getElementById('jetRankingOverlay')?.remove();
  const layer=document.createElement('div');layer.id='jetRankingOverlay';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.innerHTML='<div class="jrPanel"><header><b>'+escapeCardText(title)+'</b><button type="button" id="jrClose" aria-label="閉じる">×</button></header><div id="jrBody"></div></div>';document.body.appendChild(layer);layer.querySelector('#jrClose').onclick=()=>layer.remove();return layer;
 }
+let diceAudio445;
+function nameSound445(kind){
+ try{
+  if(localStorage.getItem('takomin_chronicle_bgm_enabled_v1')==='0'||document.hidden)return;
+  const a=diceAudio445??=new (window.AudioContext||window.webkitAudioContext)();
+  if(a.state==='suspended')a.resume().catch(()=>{});
+  const roll=kind==='roll',rare=kind==='rare';
+  const notes=roll?[730,530,870,610,770,520,660,480]:rare?[523,659,784,1047,784,1047,1319,1568]:[660,988];
+  notes.forEach((n,i)=>{
+   const t=a.currentTime+i*(roll ? .094 : .085),o=a.createOscillator(),g=a.createGain();
+   o.type=roll?'triangle':'sine';o.frequency.setValueAtTime(n,t);
+   if(roll)o.frequency.exponentialRampToValueAtTime(145,t+.033);
+   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(roll ? .065 : .085,t+.005);
+   const end=t+(roll ? .04 : rare ? .32 : .18);g.gain.exponentialRampToValueAtTime(.0001,end);
+   o.connect(g);g.connect(a.destination);o.start(t);o.stop(end+.01);
+  });
+ }catch{}
+}
+function nameDice445(body){
+ const input=body.querySelector('#jrName'),die=body.querySelector('#roll445'),save=body.querySelector('#jrSave'),hint=body.querySelector('#hint445'),box=body.querySelector('.name445');
+ const names=window.TakoNames444;
+ if(!names?.roll){die.hidden=true;return}
+ function label(won=false){
+  const rare=names.rare(input.value);
+  box.classList.toggle('rare445',rare);
+  hint.textContent=rare?'🐙 たこぴ「その名前、なかなか出ないたこ！！」':won?'この名前にする？ 何度でも振り直せるよ！':'🎲 でおまかせ！ 直接入力もできるよ';
+  if(won)nameSound445(rare?'rare':'pop');
+ }
+ input.addEventListener('input',()=>label());label();
+ die.onclick=()=>{
+  if(die.disabled)return;
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const result=names.roll();
+  die.disabled=save.disabled=input.readOnly=true;
+  body.querySelector('#jrError').textContent='';
+  box.classList.remove('rare445');box.classList.add('rolling445');
+  hint.textContent='名前を抽選中…';nameSound445('roll');
+  const start=performance.now();let last=-100;
+  function frame(t){
+   if(!box.isConnected)return;
+   if(t-start<800){
+    if(!reduce&&t-last>=75){input.value=names.preview();last=t}
+    requestAnimationFrame(frame);return;
+   }
+   input.value=result;box.classList.remove('rolling445');
+   die.disabled=save.disabled=input.readOnly=false;label(true);
+   if(!reduce&&names.rare(result)){
+    for(let i=0;i<12;i++){
+     const star=document.createElement('i');star.textContent='✦';star.setAttribute('aria-hidden','true');
+     star.style.cssText='left:'+(3+i*8)+'%;top:'+(i%2?64:0)+'%;animation-delay:'+(i%4)*.09+'s';
+     box.append(star);setTimeout(()=>star.remove(),1400);
+    }
+   }
+  }
+  requestAnimationFrame(frame);
+ };
+}
 function showJETProfile(required=false,after=null){
  const p=jetProfile(),layer=jetRankLayer('プレイヤー登録'),body=layer.querySelector('#jrBody');
  if(required)layer.querySelector('#jrClose').hidden=true;
  const name=p?.name||localStorage.getItem('ttc_user_name_v1')||localStorage.getItem('test18_auto_name_v444')||'';
- body.innerHTML='<p>ランキングや選手記録に使うニックネームを登録します。ゲームの街と同じユーザー名を使用します。</p><label>ユーザー名（空欄なら自動で命名）<input placeholder="おまかせで決める" id="jrName" maxlength="32" autocomplete="nickname" value="'+escapeCardText(name)+'"></label><label class="jrConsent"><input type="checkbox" id="jrPublic" '+(p?.publicRanking?'checked':'')+'> ユーザー名・タコ民・得点・能力値を月間ランキングへ公開する（作品画像は個別に公開）</label><small>本名など個人情報は使わないでください。公開設定を解除すると同期成功後に非公開になります。端末を変更した場合の引き継ぎは未対応です。'+(jetRankEndpoint()?'':' 現在は端末内記録のみです。')+'</small><p id="jrError" role="alert"></p><button class="jrMain" id="jrSave">登録して進む</button>';
- body.querySelector('#jrSave').onclick=async()=>{const raw=body.querySelector('#jrName').value.trim();let n;try{n=raw?jetRankName(raw):await window.TakoNames444.auto()}catch{body.querySelector('#jrError').textContent='名前を保存できませんでした。';return}if(!layer.isConnected)return;if(!n){body.querySelector('#jrError').textContent='1〜16文字の名前を入力してください。';return;}try{const next={id:p?.id||jetRandomId(),token:p?.token||jetRandomId()+jetRandomId(),name:n,publicRanking:body.querySelector('#jrPublic').checked,withdrawPending:!body.querySelector('#jrPublic').checked&&!!(p?.publicRanking||p?.withdrawPending)};localStorage.setItem(JET_PROFILE_KEY,JSON.stringify(next));localStorage.setItem('ttc_user_name_v1',n);
+ body.innerHTML='<p>ランキングや選手記録に使うニックネームを登録します。ゲームの街と同じユーザー名を使用します。</p><label for="jrName">ユーザー名（空欄なら自動で命名）</label><div class="name445"><input placeholder="おまかせで決める" id="jrName" maxlength="32" autocomplete="nickname" value="'+escapeCardText(name)+'"><button type="button" id="roll445" aria-label="サイコロで名前を振り直す"><span>🎲</span></button></div><div id="hint445" role="status"></div><label class="jrConsent"><input type="checkbox" id="jrPublic" '+(p?.publicRanking?'checked':'')+'> ユーザー名・タコ民・得点・能力値を月間ランキングへ公開する（作品画像は個別に公開）</label><small>本名など個人情報は使わないでください。公開設定を解除すると同期成功後に非公開になります。端末を変更した場合の引き継ぎは未対応です。'+(jetRankEndpoint()?'':' 現在は端末内記録のみです。')+'</small><p id="jrError" role="alert"></p><button class="jrMain" id="jrSave">この名前に決定！</button>';
+ nameDice445(body);
+ body.querySelector('#jrSave').onclick=async()=>{if(body.querySelector('#jrName').readOnly)return;const raw=body.querySelector('#jrName').value.trim();let n;try{n=raw?jetRankName(raw):await window.TakoNames444.auto()}catch{body.querySelector('#jrError').textContent='名前を保存できませんでした。';return}if(!layer.isConnected)return;if(!n){body.querySelector('#jrError').textContent='1〜16文字の名前を入力してください。';return;}try{const next={id:p?.id||jetRandomId(),token:p?.token||jetRandomId()+jetRandomId(),name:n,publicRanking:body.querySelector('#jrPublic').checked,withdrawPending:!body.querySelector('#jrPublic').checked&&!!(p?.publicRanking||p?.withdrawPending)};localStorage.setItem(JET_PROFILE_KEY,JSON.stringify(next));localStorage.setItem('ttc_user_name_v1',n);
  if(n!==p?.name&&window.CreatorCardSession?.get()){
   localStorage.setItem('test18_rename444',n);
   void window.CreatorCardSession.ensure().catch(()=>{});
