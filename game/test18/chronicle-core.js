@@ -63,7 +63,7 @@ function scrDiscovered(id){if(!isSCR(id)||state.characterId===id)return true;try
 function unlockSCR(id){if(isSCR(id))try{localStorage.setItem('test18_scr_discovered:'+id,'1');}catch(e){}}
 function scrGallery(){return '<div class="scrGallery"><b>SECRET ／ 発見状況</b><div class="scrGalleryRow">'+SCR_CHARACTERS.map(c=>{const known=scrDiscovered(c.id);return '<div class="scrGalleryItem'+(known?'':' scrLocked')+'"><img src="'+c.url+'" alt="'+(known?c.name:'未発見')+'"><small>'+(known?c.name:'？？？')+'</small></div>';}).join('')+'</div></div>';}
 const CHARACTERS=[
-{id:'TN-058',name:'札束タコ民',url:'https://ul.h3z.jp/E1fCSAau.png',rarity:'R',growth:'normal',personality:'strong'},
+{id:'TN-058',name:'札束タコ民',url:'https://takoyaki-card.com/game/test18/tn058-standing-v409.png',rarity:'R',growth:'normal',personality:'strong'},
 {id:'TN-057',name:'人生寄り道タコ民',url:'https://ul.h3z.jp/6Oah7Clt.png',rarity:'N',growth:'late',personality:'relaxed'},
 {id:'TN-056',name:'ナビタコ民',url:'https://ul.h3z.jp/ATPXGlod.png',rarity:'N',growth:'early',personality:'precise'},
 {id:'TN-062',name:'3カウントタコ民',url:'https://ul.h3z.jp/tot992hh.png',rarity:'UR',growth:'early',personality:'quick'},
