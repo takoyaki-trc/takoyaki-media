@@ -1622,7 +1622,7 @@ const takoLoto432=(()=>{
      if(!reduce){vibrate(15);note(112,.085,.13,'square')}
      const t=tile(preview435[i]);pool.children[i].replaceWith(t);
      if(!reduce)t.animate?.([{transform:'rotateY(90deg)'},{transform:'rotateY(0)'}],{duration:250});
-     if(preview435[i]===r.pick[i]){correct++;t.classList.add('hit');tone(523+correct*120)}else tone(245);
+     if(preview435[i]===r.pick[i]){correct++;t.classList.add('hit');guess.children[i].classList.add('hit');tone(523+correct*120)}else tone(245);
      if(i===1&&correct===2&&!reduce){for(let drum=0;drum<14;drum++)note(125+drum*9,.055,.05,'triangle',drum*.08);vibrate([30,65,30]);d.classList.add('reach433');q('.lotPrompt').textContent='★ リーチ ★';status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
     }
     if(revive435){
@@ -1651,7 +1651,7 @@ const takoLoto432=(()=>{
       const before=pool.children[j];before.animate?.([{transform:'rotateX(0)'},{transform:'rotateX(90deg)'}],{duration:140});
       await wait435(140);
       const newTile=tile(r.answer[j]);before.replaceWith(newTile);
-      if(r.answer[j]===r.pick[j]){correct++;newTile.classList.add('hit')}
+      if(r.answer[j]===r.pick[j]){correct++;newTile.classList.add('hit');guess.children[j].classList.add('hit')}
       newTile.animate?.([{transform:'rotateX(-90deg)'},{transform:'rotateX(0)'}],{duration:165});tone(440+130*j,.19);
       await wait435(175);
      }
@@ -1659,6 +1659,14 @@ const takoLoto432=(()=>{
     }
     d.classList.remove('reach433');q('.lotPrompt').textContent='抽選結果';
     phase='end';clearInterval(clock);clock=null;
+    for(let k=0;k<4;k++){
+     const match=r.pick[k]===r.answer[k];
+     for(const box of [guess.children[k],pool.children[k]]){
+      box.classList.toggle('hit',match);
+      box.classList.toggle('miss438',!match);
+      box.setAttribute('aria-label',(k+1)+'番目 '+box.title+(match?' 一致':' 不一致'));
+     }
+    }
     const amount=prizes[hits(r.pick,r.answer)]*(superWeek?2:1);
     const result=await locked(()=>{
      if(state.sponsorCareerId!==career||state.day!==day)throw Error();
