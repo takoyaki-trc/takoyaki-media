@@ -23,8 +23,13 @@
 #tako432 [data-face="1"]{--a:#8554c7;--b:#c98cf0;--w:96%;--top:3%}
 #tako432 [data-face="2"]{--a:#27aade;--b:#86e7ff;--w:109%;--top:3%}
 #tako432 [data-face="3"]{--a:#ff8d19;--b:#ffd052;--w:125%;--top:-3%}
-#tako432 .lotTile.hit{border-color:#fff09a;box-shadow:0 0 0 2px #ffb400,0 0 13px #ffd43d}
-#tako432 .lotTile.hit:after{content:'✓';position:absolute;bottom:0;right:0;z-index:3;color:#452114;background:#ffdf57;font:bold 16px system-ui;border-radius:7px 0 0;padding:0 3px}
+#tako432 .lotTile.hit{border-color:#fffde0;box-shadow:0 0 0 2px #ffcf00,0 0 9px 3px #ffb000,0 0 18px #ffad00;z-index:2}
+#tako432 .lotTile.hit:after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;box-shadow:inset 0 0 0 2px #ffe444,inset 0 0 9px 2px #fff68c;pointer-events:none}
+#tako432 .lotTile.miss438{filter:brightness(.65) saturate(.6);border-color:#866d78}
+@media(prefers-reduced-motion:no-preference){
+#tako432 .lotTile.hit{animation:glow438 1s ease-in-out infinite alternate}
+@keyframes glow438{to{box-shadow:0 0 0 2px #ffef64,0 0 11px 4px #ffd329,0 0 19px 3px #ff9b00;border-color:white}}
+}
 #tako432 .reels433{position:absolute;inset:0;animation:roll433 .4s linear infinite}
 #tako432 .reels433 .face433{top:calc(var(--n)*100%);height:100%;bottom:auto}
 @keyframes roll433{to{transform:translateY(-400%)}}
@@ -265,7 +270,7 @@ const takoLoto432=(()=>{
      if(!reduce){vibrate(15);note(112,.085,.13,'square')}
      const t=tile(preview435[i]);pool.children[i].replaceWith(t);
      if(!reduce)t.animate?.([{transform:'rotateY(90deg)'},{transform:'rotateY(0)'}],{duration:250});
-     if(preview435[i]===r.pick[i]){correct++;t.classList.add('hit');tone(523+correct*120)}else tone(245);
+     if(preview435[i]===r.pick[i]){correct++;t.classList.add('hit');guess.children[i].classList.add('hit');tone(523+correct*120)}else tone(245);
      if(i===1&&correct===2&&!reduce){for(let drum=0;drum<14;drum++)note(125+drum*9,.055,.05,'triangle',drum*.08);vibrate([30,65,30]);d.classList.add('reach433');q('.lotPrompt').textContent='★ リーチ ★';status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
     }
     if(revive435){
@@ -294,7 +299,7 @@ const takoLoto432=(()=>{
       const before=pool.children[j];before.animate?.([{transform:'rotateX(0)'},{transform:'rotateX(90deg)'}],{duration:140});
       await wait435(140);
       const newTile=tile(r.answer[j]);before.replaceWith(newTile);
-      if(r.answer[j]===r.pick[j]){correct++;newTile.classList.add('hit')}
+      if(r.answer[j]===r.pick[j]){correct++;newTile.classList.add('hit');guess.children[j].classList.add('hit')}
       newTile.animate?.([{transform:'rotateX(-90deg)'},{transform:'rotateX(0)'}],{duration:165});tone(440+130*j,.19);
       await wait435(175);
      }
@@ -302,6 +307,14 @@ const takoLoto432=(()=>{
     }
     d.classList.remove('reach433');q('.lotPrompt').textContent='抽選結果';
     phase='end';clearInterval(clock);clock=null;
+    for(let k=0;k<4;k++){
+     const match=r.pick[k]===r.answer[k];
+     for(const box of [guess.children[k],pool.children[k]]){
+      box.classList.toggle('hit',match);
+      box.classList.toggle('miss438',!match);
+      box.setAttribute('aria-label',(k+1)+'番目 '+box.title+(match?' 一致':' 不一致'));
+     }
+    }
     const amount=prizes[hits(r.pick,r.answer)]*(superWeek?2:1);
     const result=await locked(()=>{
      if(state.sponsorCareerId!==career||state.day!==day)throw Error();
