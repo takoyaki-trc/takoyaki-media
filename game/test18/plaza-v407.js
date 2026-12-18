@@ -63,7 +63,7 @@
    if(frame!==child)return;
    try{if(child.contentDocument?.getElementById('socialMain')){ready=true;redraw();refresh()}}catch{}
   };
-  child.src='./social-preview.html?v=412';
+  child.src='./social-preview.html?v=413';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);

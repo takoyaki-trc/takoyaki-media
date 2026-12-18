@@ -35,7 +35,7 @@ function drawSkinShop(){
  for(const s of window.MARKET_SKINS){
   const item=el('article','skinChoice'),isOwned=owned.owned.includes(s.id),active=owned.equipped===s.id,canBuy=ready&&online.state.walletReady&&me.wallet!==null&&me.wallet>=s.price;
   item.classList.add(active?'skinActive':isOwned?'skinOwned':'skinUnowned');
-  item.append(cardImage({img:s.art,name:s.name},'skinThumbnail'),el('h3','',s.name),el('p','skinPrice',(s.price?f(s.price)+' OCTO':'初期装備・無料')+' ◆ '+online.slots(s.price)+'枚'));
+  item.append(cardImage({img:s.art,name:s.name},'skinThumbnail'),el('h3','',s.name),el('p',s.price?'skinPrice paid413':'skinPrice',(s.price?f(s.price)+' OCTO':'初期装備・無料')+' ◆ '+online.slots(s.price)+'枚'));
   const label=active?'使用中':isOwned?'購入済み・使用する':!ready||!online.state.walletReady?'同期が必要':!canBuy?'OCTO不足':'購入する';
   const button=btn(label,'skinAction '+(active?'skinActionActive':isOwned?'skinActionOwned':canBuy?'skinActionBuy':'skinActionUnavailable'),()=>online.changeSkin(s.id));
   button.disabled=active||!ready||(!isOwned&&!canBuy);item.append(button);grid.append(item);
@@ -167,7 +167,26 @@ function shopLayout(){
  front.replaceChildren(stand,info);
 }
 $('toggleSearch').onclick=()=>{expanded=!expanded;shopLayout();if(expanded)$('search').focus()};
-function render(){const me=m.account('me'),list=$('list');$('wallet').textContent=f(me.wallet)+' OCTO';$('marketWalletNotice').textContent=me.error||'';$('marketWalletNotice').hidden=!me.error;$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){shopLayout();collection.textContent='🎨 所持クリエイターズカード';drawFair();return}
+let target413,display413,frame413;
+function paintBalance413(value){
+ if(value===target413&&value!=null)return;
+ const wallet=$('wallet'),start=display413;
+ target413=value;cancelAnimationFrame(frame413);
+ const amount=el('span','',f(value)),unit=el('small','','OCTO');
+ wallet.replaceChildren(amount,' ',unit);
+ wallet.setAttribute('aria-label','所持 '+f(value)+' OCTO');
+ display413=value;
+ if(!Number.isSafeInteger(start)||!Number.isSafeInteger(value)||start===value||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const begin=performance.now();
+ function tick(now){
+  const t=Math.max(0,Math.min(1,(now-begin)/550));
+  display413=Math.round(start+(value-start)*(1-(1-t)**3));
+  amount.textContent=f(display413);
+  if(t<1)frame413=requestAnimationFrame(tick);
+ }
+ tick(begin);
+}
+function render(){const me=m.account('me'),list=$('list');paintBalance413(me.wallet);$('marketWalletNotice').textContent=me.error||'';$('marketWalletNotice').hidden=!me.error;$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){shopLayout();collection.textContent='🎨 所持クリエイターズカード';drawFair();return}
 list.replaceChildren();list.classList.toggle('showcase',tab!=='history');$('ownerTools').hidden=tab==='buy';$('skinButton').hidden=tab!=='mine';$('vendorSpeechButton').hidden=tab!=='mine'&&tab!=='sell';$('addStock').hidden=tab==='sell';$('showHistory').hidden=tab==='history';$('backShelf').hidden=tab==='mine';$('shelfTitle').textContent=({buy:'陳列カード',sell:'棚に並べるカードを選ぶ',mine:'自分の陳列カード',history:'取引履歴'})[tab];shopLayout();$('sort').hidden=tab!=='buy';
 if(tab==='sell'){for(const c of m.catalog.filter(c=>me.stock[c.id]>0&&match(c))){const ready=online.state.enabled&&online.state.officialReady&&online.state.walletReady;const b=btn(ready?'出品する':'オンライン同期が必要',ready?'primary':'secondary',()=>online.sellOfficial(c));b.disabled=!ready;list.append(rowCard(c,[['meta','所持 '+me.stock[c.id]+'枚'],['meta',ready?'公式トレカ・1枚ずつ出品できます':(online.state.officialError||'公式カード取引の接続を確認してください。')]],[b]));}if(me.error)list.append(el('p','empty',me.error));}
 online.renderShelf(tab,seller,{list,rowCard,btn,match});$('shelfCount').textContent=list.children.length+' 件';if(!list.children.length)list.append(el('p','empty','該当するカードはありません。'))}
