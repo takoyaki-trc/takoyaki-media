@@ -1570,7 +1570,7 @@ const takoLoto432=(()=>{
    return navigator.locks?navigator.locks.request(key,fn):fn();
   }
   async function draw(recover=false){
-   busy=true;sub.hidden=true;go.disabled=true;go.textContent='抽選中…';
+   busy=true;sub.disabled=true;sub.textContent='予想確定';go.disabled=true;go.textContent='抽選中…';
    pool.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{
     if(!recover){phase='spin';clearInterval(clock);clock=null;startMusic();chime([392,523,784])}
@@ -1677,8 +1677,15 @@ const takoLoto432=(()=>{
     save();
     status.textContent=correct===4?'大当たり！ 全部そろったたこ！':correct?correct+'つ一致！ やったたこ！':'参加賞をどうぞたこ！';
     if(!recover)chime([[330,392],[523,659,784],[523,659,784,1047],[],[523,659,784,1047,1319,1568]][correct]);
-    q('.lotPrizes').textContent=(correct?correct+'個一致':'参加賞')+'　'+(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
-    q('.lotPrizes').classList.add('won');
+    const rule440=q('.rule437'),payout440=document.createElement('span');
+    const copy440=document.createElement('span');copy440.style.visibility='hidden';
+    copy440.append(...rule440.childNodes);rule440.append(copy440);
+    payout440.className='payout440';payout440.setAttribute('role','status');
+    payout440.textContent=(correct?correct+'個一致':'参加賞')+'　'+(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
+    rule440.append(payout440);
+    q('.lotPrizes').classList.add('settled440');
+    q('.pay437').children[[4,2,1,0].indexOf(correct)].classList.add('paid440');
+    sub.textContent='抽選終了';
     if(!recover)vibrate(correct===4?[70,55,80,55,150]:correct===2?[40,60,55]:25);
     if(correct===4)d.classList.add('win434');
     if(correct===4&&!reduce&&typeof d.animate==='function'){
