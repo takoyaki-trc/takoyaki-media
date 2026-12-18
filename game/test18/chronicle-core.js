@@ -287,8 +287,12 @@ const SCHEDULE_EVENTS={1:['🤝','育成開始・スポンサー契約','72週�
 function rankOf(value){return value>=700?'SS':value>=520?'S':value>=370?'A':value>=250?'B':value>=150?'C':value>=75?'D':'E'}
 function totalScore(){return Math.round(Object.values(state.stats).reduce((a,b)=>a+b,0)/5)}
 const SCHEDULE_ART_INDEX={rent:0,support:1,create:2,pack:3,race:4,contract:5,train:6,rest:7};
-function scheduleArt(key){const i=SCHEDULE_ART_INDEX[key]??6;return '<span aria-hidden="true" class="scheduleArt" style="--icon-x:'+(i%4*100/3)+'%;--icon-y:'+Math.floor(i/4)*100+'%"></span>';}
+function scheduleArt(key){if(key==='loto')return '<span aria-hidden="true" style="font-size:1.3em">🎟️</span>';const i=SCHEDULE_ART_INDEX[key]??6;return '<span aria-hidden="true" class="scheduleArt" style="--icon-x:'+(i%4*100/3)+'%;--icon-y:'+Math.floor(i/4)*100+'%"></span>';}
 function scheduleInfo(week,showFatigue=true){
+ if(RENT_WEEKS.includes(week+1)){
+  const extra=PACK_EVENT_WEEKS.includes(week)?'トレカ購入':fixed[week]?.[0];
+  return {key:'loto',short:'タコロト',title:'タコロト'+(extra?'・'+extra:''),desc:'家賃前の無料抽選。4人の並びを当てて最大100,000 OCTO！ 行動消費なし。'+(extra?'抽選後は'+extra+'の予定です。':''),special:true};
+ }
  if(RACE_WEEKS.includes(week))return {key:'race',short:'防衛戦',title:RACE_NAMES[RACE_WEEKS.indexOf(week)]+'・家賃',desc:'家賃を支払った後に夜の防衛戦。'+(week===MAX_WEEKS?'最終決戦！':'突破すると次のスポンサー契約へ。'),special:true};
  if(RENT_WEEKS.includes(week))return {key:'rent',short:'家賃',title:'家賃支払い',desc:'4週間ごとの家賃支払い。残高不足の場合は退去となります。',special:true};
  if(SPONSOR_WEEKS.includes(week))return {key:'support',short:'支援金',title:'スポンサー支援金',desc:'契約中のスポンサーから4週間ごとの活動支援金。体力消費なし。',special:true};
@@ -1431,9 +1435,123 @@ function trainingScene(title,a,b,cost){
 const PERSONAL_EVENTS={"52":["未開封のご褒美|限定パックを開けるか保存するか","湿度警報|湿度計が41%を示した","角の危機|カードの角が曲がりそうだ","保存棚増設|収納棚が足りない","開封の誘惑|仲間が目の前で開封している"],"53":["0秒スタート|準備前に走り出した","行列の壁|店の前に長い列がある","熱々注意|焼きたてが届いた","ロード画面|練習機材の起動が遅い","早すぎる集合|会場に誰もいない"],"54":["突然の昼寝|日なたが気持ちいい","肉球判定|鉄板の温度が気になる","かつお節代|おやつ予算が足りない","段ボール発見|練習場に空き箱がある","夜の大運動会|深夜に元気が出た"],"55":["18本目の帰り道|未知の道を発見","地図の空白|未踏の路地がある","逆方向の家|家とは反対に進んだ","坂道発見|急な坂が現れた","冒険の土産|道端で珍しい品を発見"],"56":["目的地到達率3%|全員たこ焼き屋に着いた","右へ右へ|案内ルートが一周した","迷子の仲間|道を聞かれた","最適解会議|近道を巡って意見が割れた","七度目の来店|また同じ店に着いた"],"57":["深夜の新企画|新ゲームを思いついた","農園構想|たこ焼き農園を作りたい","ダーツ再開|昔の道具を発見","世界観拡張|街に新施設を作りたい","本編が進まない|サブ企画が増えすぎた"],"58":["プレミアの予感|珍しいカードを発見","収納限界|部屋の空きがなくなった","相場急変|収集品の価値が動いた","買わなかった後悔|狙った品が売れた","交換交渉|仲間が交換を申し出た"],"59":["最後尾はこちら|立っていたら行列ができた","列がついてくる|歩くと全員がついてきた","先頭の責任|何を買うか聞かれた","本人だけ空腹|全員買ったのに自分は買えない","無人の店先|静かな店を発見"],"60":["反対向き営業|車を半回転させた","常連の声|いつもの場所で客が待つ","移動販売とは|半年同じ場所にいる","新天地計画|別の場所へ行くか悩む","景色だけ変わる|反対側から同じ客が来た"],"61":["三口目の正解|新作の試食を頼まれた","湿度の推理|味から天気を推測した","鉄板中央|焼き位置が気になる","店主の疲労|味から疲れを感じた","普通のお客|分析を忘れて食べていた"],"62":["鉄板タイトルマッチ|実況が止まらない","カウント開始|焼き上がりを数える","レディー！|鉄板に向かって叫んだ","逆転の3秒|最後の練習で勝負","実況延長|注文より実況が長い"],"63":["雨漏り予告|天井に異変を感じた","シーリング欲|隙間を発見","水の音|壁の奥から音がする","湿気対策|練習場が湿っている","防水点検|装備の点検を頼まれた"],"64":["タイヤ焼き直し|走行用たこ焼きを改良する","雨のコーナー|滑りやすい路面だ","ソースの匂い|走行後にいい匂いがする","説明会|タイヤについて質問された","回転熱|余熱でたこ焼きが焼けた"],"65":["焦げ玉裁判|廃棄予定のたこ焼きを弁護","異議あり|焼き加減に異議が出た","出禁の危機|店先で裁判を始めた","証拠品|焦げ玉を発見","店主が被告|議論が長引いた"],"66":["未来返し|失敗した練習を振り返る","湯気が遅れる|返しが速すぎる","会話返し|会話までひっくり返した","崩壊寸前|形が崩れそうな玉を発見","最後の一返し|焼き加減を救う機会"],"67":["港の謎の物体|釣り上げた品がある","牡蠣の思い出|昔の漁場を訪ねた","ぬめり手|道具が滑る","ソース画面|スマホがベタベタ","レアの潮目|珍しい品が流れてきた"],"68":["電柱異常なし|いつもの巡回に出た","焦げ玉訓練|迎撃の練習をする","柱の権利|柱の保護を提案した","巡回延長|別の柱が気になる","感謝なし|今日も電柱は無言"],"69":["まだ盛れる|装備をデコレーションしたい","原型不明|盛りすぎて元が分からない","隠されたたこ焼き|家族がたこ焼きを隠した","キラキラ追加|新しい飾りを発見","注文と違う|かわいくしたが頼まれた品と違う"]};
 function personalEvent(){const id=Number((state.characterId||'').slice(-3)),pool=PERSONAL_EVENTS[id];if(!pool||state.eventDone)return false;const key=state.characterId+':'+state.day;state.personalSeen=state.personalSeen||{};if(state.personalSeen[key])return false;const i=(Math.floor(state.day/7)+id)%5;const [title,story]=pool[i].split('|');const stat=PERSONALITIES[state.personality]?.fav||'guts';state.eventPending=true;save();open('🐙 固有イベント：'+title,'<div class="eventPortrait"><img src="'+portrait()+'"></div><h3>'+state.characterName+'</h3><p>'+story+'。どうする？</p><button class="option" id="personalGo">思い切って挑戦する</button><button class="option" id="personalSafe">無理せず様子を見る</button>');$('closePanel').style.display='none';function resolve(go){const win=go&&Math.random()<Math.min(.85,.45+state.stats[stat]/1800);const gain=trainingGain(go?(win?9+i*2:3):4,stat);const money=go?(win?200+i*100:0):0;const hp=go?(win?-5:-12):5;state.stats[stat]=Math.min(999,state.stats[stat]+gain);state.hp=Math.max(0,Math.min(maxTrainingHP(),state.hp+hp));state.octo+=money;state.personalSeen[key]=true;state.eventDone=true;state.eventPending=false;state.log.unshift('WEEK '+state.day+' '+title+' '+(win?'大成功':go?'失敗':'慎重に対応'));save();render();open('🐙 '+title,'<h3>'+(win?'予想外の大成功！':go?'思い通りにはいかなかった…':'落ち着いて対応した！')+'</h3><p>'+STAT_NAMES[stat]+' +'+gain+' ／ 体力 '+(hp>0?'+':'')+hp+' ／ <i class="octo413" aria-hidden="true"></i> OCTO +'+money+'</p><button class="option" id="personalDone">育成に戻る</button>');$('personalDone').onclick=close;} $('personalGo').onclick=()=>resolve(true);$('personalSafe').onclick=()=>resolve(false);return true;}
 
+// Free weekly draw. The draw is persisted before the reveal, independently of manual saves.
+const takoLoto432=(()=>{
+ const prizes=[1000,5000,20000,0,100000],ids=['SCR-072','SCR-070','SCR-071','TN-054'];
+ function shuffle(){
+  const a=[0,1,2,3];
+  for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+ }
+ const hits=(a,b)=>a.reduce((n,x,i)=>n+Number(x===b[i]),0);
+ const money=n=>n.toLocaleString('ja-JP');
+ let active=false;
+ function run(next){
+  const day=state.day;
+  if(!RENT_WEEKS.includes(day+1)||state.done||state.eventDone||state.eventPending||state.evicted||state.careerEnded)return false;
+  if(active)return true;
+  const career=state.sponsorCareerId,key='takoLoto432:'+career+':'+day;
+  let old;
+  try{old=JSON.parse(localStorage.getItem(key));if(old?.done)return false}catch{return false}
+  const cast=ids.map(id=>CHARACTERS.find(c=>c.id===id));
+  const d=document.createElement('dialog');d.id='tako432';
+  d.setAttribute('aria-labelledby','lotTitle432');
+  d.innerHTML='<div class="lotTop">WEEK '+day+'　◆　参加無料・行動消費なし</div><h2 id="lotTitle432">タコロト</h2><div class="lotHost"><img alt="たこぴ"><span role="status">運だめしたこ！</span></div><div class="lotBody"><b>あなたの予想</b><div class="lotRow guess"></div><b class="lotPrompt">左から順に4人をタップ</b><div class="lotRow pool"></div><div class="lotPrizes">4つ一致 <strong>100,000</strong>　2つ 20,000<br>1つ 5,000　参加賞 1,000 OCTO</div><div class="lotActions"><button class="lotSub">おまかせ</button><button class="lotGo">抽選スタート</button></div></div>';
+  const q=s=>d.querySelector(s),status=q('[role=status]'),guess=q('.guess'),pool=q('.pool'),go=q('.lotGo'),sub=q('.lotSub');
+  q('img').src=cast[0].url;
+  status.textContent='来週は家賃の日！ 並び順を当てるたこ！';
+  document.body.append(d);d.oncancel=e=>e.preventDefault();d.showModal();active=true;
+  let pick=[],busy=false,ac;
+  function tone(freq,length=.13){
+   if(!ac)return;
+   try{const o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=freq;v.gain.value=.085;v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+length);o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+length)}catch{}
+  }
+  function tile(i,action){
+   const b=document.createElement(action?'button':'div');b.className='lotTile';
+   if(i==null)b.textContent='？';
+   else{const img=document.createElement('img');img.alt='';img.src=cast[i].url;const label=document.createElement('span');label.textContent=cast[i].name;b.append(img,label);b.dataset.face=i}
+   if(action){b.type='button';b.onclick=action}
+   return b;
+  }
+  function paint(){
+   guess.replaceChildren();pool.replaceChildren();
+   for(let i=0;i<4;i++){
+    const t=tile(pick[i],pick[i]!=null?()=>{if(!busy){pick.splice(i,1);paint()}}:null);
+    if(pick[i]!=null)t.setAttribute('aria-label',cast[pick[i]].name+'を外す');
+    guess.append(t);
+    const b=tile(i,()=>{if(!busy&&!pick.includes(i)){pick.push(i);paint()}});
+    b.disabled=pick.includes(i);pool.append(b);
+   }
+   sub.textContent=pick.length?'選び直す':'おまかせ';
+   go.disabled=pick.length!==4;
+   status.textContent=pick.length===4?'この順番で勝負するたこ？':'来週は家賃の日！ あと'+(4-pick.length)+'人選ぶたこ！';
+  }
+  function leave(){
+   if(!active)return;
+   active=false;ac?.close();d.close();d.remove();render();next();
+  }
+  function fail(){
+   status.textContent='保存できませんでした。空き容量を確認して再試行してください。';
+   sub.hidden=false;sub.disabled=false;sub.textContent='先に進む';sub.onclick=leave;
+   go.disabled=false;go.textContent='再試行';go.onclick=()=>draw(true);
+  }
+  async function locked(fn){
+   return navigator.locks?navigator.locks.request(key,fn):fn();
+  }
+  async function draw(recover=false){
+   busy=true;sub.hidden=true;go.disabled=true;go.textContent='抽選中…';
+   pool.querySelectorAll('button').forEach(b=>b.disabled=true);
+   try{
+    if(!recover&&document.querySelector('.chronicleBgmButton[aria-pressed="true"]')&&window.AudioContext)try{ac=new AudioContext();ac.resume()}catch{}
+    const r=await locked(()=>{
+     const prior=JSON.parse(localStorage.getItem(key));if(prior)return prior;
+     const record={pick:[...pick],answer:shuffle()};
+     localStorage.setItem(key,JSON.stringify(record));return record;
+    });
+    if(r.done){leave();return}
+    guess.replaceChildren(...r.pick.map(i=>tile(i)));pool.replaceChildren(...r.pick.map(()=>tile()));
+    q('.lotPrompt').textContent='抽選結果';status.textContent='左から順に開くたこ！';
+    const reduce=recover||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let correct=0;
+    for(let i=0;i<4;i++){
+     if(!reduce)await new Promise(resolve=>setTimeout(resolve,i===2&&correct===2?1250:570));
+     const t=tile(r.answer[i]);pool.children[i].replaceWith(t);
+     if(!reduce)t.animate?.([{transform:'rotateY(90deg)'},{transform:'rotateY(0)'}],{duration:250});
+     if(r.answer[i]===r.pick[i]){correct++;t.classList.add('hit');tone(523+correct*120)}else tone(245);
+     if(i===1&&correct===2){status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
+    }
+    const amount=prizes[hits(r.pick,r.answer)];
+    const result=await locked(()=>{
+     if(state.sponsorCareerId!==career||state.day!==day)throw Error();
+     const grant=sponsorGrant('takoLoto',day,amount);
+     if(grant.error)throw Error();
+     return grant;
+    });
+    save();
+    status.textContent=correct===4?'大当たり！ 全部そろったたこ！':correct?correct+'つ一致！ やったたこ！':'参加賞をどうぞたこ！';
+    q('.lotPrizes').textContent=(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
+    q('.lotPrizes').classList.add('won');
+    if(correct===4&&!reduce&&typeof d.animate==='function'){
+     [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*110));
+     for(let i=0;i<32;i++){
+      const c=document.createElement('i');c.className='lotCoin';c.textContent='★';c.style.left=Math.random()*94+'%';d.append(c);
+      c.animate([{transform:'translateY(-30px)'},{transform:'translateY('+d.scrollHeight+'px) rotateY(720deg)'}],{duration:1350,delay:i*38}).onfinish=()=>c.remove();
+     }
+    }
+    go.disabled=false;go.textContent='育成に戻る ▶';go.onclick=()=>{try{localStorage.setItem(key,JSON.stringify({...r,done:true}))}catch{}leave()};
+   }catch{fail()}
+  }
+  sub.onclick=()=>{pick=pick.length?[]:shuffle();paint()};
+  go.onclick=()=>{if(!busy&&pick.length===4)draw()};
+  if(old)draw(true);else paint();
+  return true;
+ }
+ return run;
+})();
 function triggerWeeklyEvent(){
  if(state.evicted||state.careerEnded)return;
  sponsorInit();if(state.sponsorOfferStart&&state.sponsorOfferStart<=72){sponsorOffer();return;}
+ if(takoLoto432(triggerWeeklyEvent))return;
  if(RENT_WEEKS.includes(state.day)&&!state.rentPaidWeeks.includes(state.day)){rentEvent();return;}
  if(SPONSOR_WEEKS.includes(state.day)){if(!state.eventDone)sponsorPayment();return;}
  if(RACE_WEEKS.includes(state.day)){raceEvent();return;}
@@ -1715,6 +1833,7 @@ function resumeWeeklyEvents(){
  if(state.setup!=='ready'||!state.characterId||state.evicted)return;if(state.careerEnded){if(state.jetEndingPending)showJETFailureEnding();return;}sponsorInit();
  if(pendingKeySearch()){keySearchEvent(CHARACTERS.find(c=>c.id===state.keySearchRound.npcId)||CHARACTERS[0]);return;}
  if(state.sponsorOfferStart&&state.sponsorOfferStart<=72){sponsorOffer();return;}
+ if(takoLoto432(resumeWeeklyEvents))return;
  if(RENT_WEEKS.includes(state.day)&&!state.rentPaidWeeks.includes(state.day)){rentEvent();return;}
  if(SPONSOR_WEEKS.includes(state.day)&&!state.eventDone){sponsorPayment();return;}
  if(RACE_WEEKS.includes(state.day)&&!state.eventDone){raceEvent();return;}
@@ -2092,6 +2211,7 @@ $('train').onclick=train;$('rest').onclick=rest;$('food').onclick=food;$('stats'
  ['📅','1週間の流れ','トレーニングで能力を伸ばすか、休養で体力を戻そう。どちらかを週に1回選べます。','イベントでは会話の選択肢を決めてから、次の週へ。家賃と防衛戦が重なる週は家賃の支払いが先です。'],
  ['🌙','夜の防衛戦','12・24・36・48・60・72週に出撃。たこ焼きJETに乗り、夜のモンスターから街を守ろう！','各戦は最大3回。目標スコアに1回でも届けば防衛成功！ 残りの挑戦で記録を伸ばせます。最高スコアが記録されます。','戦闘中の中断も1回に数えます。3回とも目標に届かなければ育成終了です。'],
  ['🍱','ごはんと疲労','ごはんは週1回、OCTOで購入。行動回数を使わず体力を10〜25回復します。','広場でもらったたこ焼き弁当は別枠で週1個まで無料。体力と能力が上がります。','体力が0になると翌週は行動も食事もできません。その次の週に体力が35まで回復します。'],
+ ['🎟️','タコロト','第3週から4週ごとに、家賃の前週に無料で1回開催。4人を左から順に選び、位置が一致した人数で賞金が決まります。','全員一致で100,000、2人で20,000、1人で5,000、0人でも1,000 OCTO。行動回数は減りません。'],
  ['💰','スポンサーと家賃','育成開始時と防衛成功後にスポンサーを選べます。4週ごとの支援金を受け取っても体力は減りません。','防衛に成功し、契約ミッションも達成すると追加報酬！ 家賃の支払いに備えてOCTOを残しておこう。'],
  ['💾','中断と育成の終了','下の「中断」で育成を保存。OCTOはゲームの街と共通なので、街で稼いでから「つづきから」で再開できます。','育成は最長18ヶ月（72週）。延長はありません。育成したタコ民の記録は10人分まで保存できます。']
  ];
