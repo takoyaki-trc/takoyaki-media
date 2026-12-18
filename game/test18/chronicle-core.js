@@ -1461,6 +1461,17 @@ const takoLoto432=(()=>{
   q('img').src=cast[0].url;
   status.textContent='来週は家賃の日！ 並び順を当てるたこ！';
   document.body.append(d);d.oncancel=e=>e.preventDefault();d.showModal();active=true;
+  let lamp434=0;
+  for(let side=0;side<4;side++){
+   const rail=document.createElement('div');rail.className='rail434 side'+side;rail.setAttribute('aria-hidden','true');
+   for(let n=0;n<(side%2?30:18);n++){
+    const bulb=document.createElement('i');
+    bulb.style.setProperty('--delay',String((lamp434%12)/12-1));
+    bulb.style.setProperty('--h',String(lamp434*15));
+    rail.append(bulb);lamp434++;
+   }
+   d.append(rail);
+  }
   let pick=[],busy=false,ac;
   function tone(freq,length=.13){
    if(!ac)return;
@@ -1541,6 +1552,7 @@ const takoLoto432=(()=>{
     status.textContent=correct===4?'大当たり！ 全部そろったたこ！':correct?correct+'つ一致！ やったたこ！':'参加賞をどうぞたこ！';
     q('.lotPrizes').textContent=(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
     q('.lotPrizes').classList.add('won');
+    if(correct===4)d.classList.add('win434');
     if(correct===4&&!reduce&&typeof d.animate==='function'){
      [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*110));
      for(let i=0;i<32;i++){
