@@ -1456,7 +1456,7 @@ const takoLoto432=(()=>{
   const cast=ids.map(id=>CHARACTERS.find(c=>c.id===id));
   const d=document.createElement('dialog');d.id='tako432';
   d.setAttribute('aria-labelledby','lotTitle432');
-  d.innerHTML='<div class="lotTop">WEEK '+day+'　◆　参加無料・行動消費なし</div><h2 id="lotTitle432">タコロト</h2><div class="lotHost"><img alt="たこぴ"><span role="status">運だめしたこ！</span></div><div class="lotBody"><b>あなたの予想</b><div class="lotRow guess"></div><b class="lotPrompt">左から順に4人をタップ</b><div class="lotRow pool"></div><div class="lotPrizes">4つ一致 <strong>100,000</strong>　2つ 20,000<br>1つ 5,000　参加賞 1,000 OCTO</div><div class="lotActions"><button class="lotSub">おまかせ</button><button class="lotGo">抽選スタート</button></div></div>';
+  d.innerHTML='<div class="lotTop">WEEK '+day+'　◆　参加無料・行動消費なし</div><h2 id="lotTitle432">タコロト</h2><div class="jack433">全一致で　<strong>100,000</strong> OCTO</div><div class="lotHost"><div class="face433" data-face="0"><img alt="たこぴ"></div><span role="status">運だめしたこ！</span></div><div class="lotBody"><b>あなたの予想</b><div class="lotRow guess"></div><b class="lotPrompt">左から順に4人をタップ</b><div class="lotRow pool"></div><div class="lotPrizes">2つ一致 20,000　1つ一致 5,000<br>参加賞 1,000 OCTO</div><div class="lotActions"><button class="lotSub">おまかせ</button><button class="lotGo">抽選スタート</button></div></div>';
   const q=s=>d.querySelector(s),status=q('[role=status]'),guess=q('.guess'),pool=q('.pool'),go=q('.lotGo'),sub=q('.lotSub');
   q('img').src=cast[0].url;
   status.textContent='来週は家賃の日！ 並び順を当てるたこ！';
@@ -1466,10 +1466,14 @@ const takoLoto432=(()=>{
    if(!ac)return;
    try{const o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=freq;v.gain.value=.085;v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+length);o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+length)}catch{}
   }
+  function face(i){
+   const f=document.createElement('div'),img=document.createElement('img');
+   f.className='face433';f.dataset.face=i;img.alt='';img.src=cast[i].url;f.append(img);return f;
+  }
   function tile(i,action){
    const b=document.createElement(action?'button':'div');b.className='lotTile';
    if(i==null)b.textContent='？';
-   else{const img=document.createElement('img');img.alt='';img.src=cast[i].url;const label=document.createElement('span');label.textContent=cast[i].name;b.append(img,label);b.dataset.face=i}
+   else{b.append(face(i));b.setAttribute('aria-label',cast[i].name);b.title=cast[i].name}
    if(action){b.type='button';b.onclick=action}
    return b;
   }
@@ -1512,14 +1516,20 @@ const takoLoto432=(()=>{
     guess.replaceChildren(...r.pick.map(i=>tile(i)));pool.replaceChildren(...r.pick.map(()=>tile()));
     q('.lotPrompt').textContent='抽選結果';status.textContent='左から順に開くたこ！';
     const reduce=recover||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!reduce)Array.from(pool.children).forEach((slot,k)=>{
+     const strip=document.createElement('div');strip.className='reels433';strip.style.animationDelay=(-k*.13)+'s';
+     for(let n=0;n<5;n++){const f=face((n+k)%4);f.style.setProperty('--n',n);strip.append(f)}
+     slot.replaceChildren(strip);
+    });
     let correct=0;
     for(let i=0;i<4;i++){
      if(!reduce)await new Promise(resolve=>setTimeout(resolve,i===2&&correct===2?1250:570));
      const t=tile(r.answer[i]);pool.children[i].replaceWith(t);
      if(!reduce)t.animate?.([{transform:'rotateY(90deg)'},{transform:'rotateY(0)'}],{duration:250});
      if(r.answer[i]===r.pick[i]){correct++;t.classList.add('hit');tone(523+correct*120)}else tone(245);
-     if(i===1&&correct===2){status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
+     if(i===1&&correct===2&&!reduce){d.classList.add('reach433');q('.lotPrompt').textContent='★ リーチ ★';status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
     }
+    d.classList.remove('reach433');q('.lotPrompt').textContent='抽選結果';
     const amount=prizes[hits(r.pick,r.answer)];
     const result=await locked(()=>{
      if(state.sponsorCareerId!==career||state.day!==day)throw Error();
@@ -1534,7 +1544,7 @@ const takoLoto432=(()=>{
     if(correct===4&&!reduce&&typeof d.animate==='function'){
      [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*110));
      for(let i=0;i<32;i++){
-      const c=document.createElement('i');c.className='lotCoin';c.textContent='★';c.style.left=Math.random()*94+'%';d.append(c);
+      const c=document.createElement('i');c.className='lotCoin';c.textContent='★';if(i%2){c.style.cssText='width:7px;height:13px;border-radius:1px;background:#ffeb74';c.textContent=''}c.style.left=Math.random()*94+'%';d.append(c);
       c.animate([{transform:'translateY(-30px)'},{transform:'translateY('+d.scrollHeight+'px) rotateY(720deg)'}],{duration:1350,delay:i*38}).onfinish=()=>c.remove();
      }
     }
