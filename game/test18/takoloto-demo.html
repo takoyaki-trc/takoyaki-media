@@ -41,7 +41,7 @@
 #tako432 .lotActions button{min-height:44px;padding:5px 9px;background:#fff9e7;border:2px solid #865633;border-radius:10px;font:bold 14px system-ui;color:#502739;box-shadow:0 3px #824331}
 #tako432 .lotActions .lotGo{flex:1;background:linear-gradient(#ffe379,#ffad45)}
 #tako432 .lotCoin{position:absolute;top:0;pointer-events:none;color:#bc6113;background:#ffe347;border:2px solid #ffa322;border-radius:50%;width:22px;font-style:normal}
-</style><p>おためし版・賞金は本編に加算されません</p><button id="play">タコロトを遊ぶ</button><script src="./chronicle-secret-art.js?v=352"></script><script>
+</style><link rel="stylesheet" href="./takoloto-lights434.css"><p>おためし版・賞金は本編に加算されません</p><button id="play">タコロトを遊ぶ</button><script src="./chronicle-secret-art.js?v=352"></script><script>
 (()=>{
 const localStorage={getItem:()=>null,setItem(){}},state={day:3,sponsorCareerId:'preview'},RENT_WEEKS=[4],save=()=>{},render=()=>{},sponsorGrant=()=>({duplicate:false}),CHARACTERS=['072','070','071'].map((n,i)=>({id:'SCR-'+n,name:['たこぴ','かすみぴ','みこぴ'][i],url:SCR_POSES[n][0]})).concat({id:'TN-054',name:'タコにゃん',url:'https://ul.h3z.jp/bnmEBuVy.png'});
 const takoLoto432=(()=>{
@@ -69,6 +69,17 @@ const takoLoto432=(()=>{
   q('img').src=cast[0].url;
   status.textContent='来週は家賃の日！ 並び順を当てるたこ！';
   document.body.append(d);d.oncancel=e=>{if(busy)e.preventDefault();else{e.preventDefault();active=false;d.close();d.remove()}};d.showModal();active=true;
+  let lamp434=0;
+  for(let side=0;side<4;side++){
+   const rail=document.createElement('div');rail.className='rail434 side'+side;rail.setAttribute('aria-hidden','true');
+   for(let n=0;n<(side%2?30:18);n++){
+    const bulb=document.createElement('i');
+    bulb.style.setProperty('--delay',String((lamp434%12)/12-1));
+    bulb.style.setProperty('--h',String(lamp434*15));
+    rail.append(bulb);lamp434++;
+   }
+   d.append(rail);
+  }
   let pick=[],busy=false,ac;
   function tone(freq,length=.13){
    if(!ac)return;
@@ -149,6 +160,7 @@ const takoLoto432=(()=>{
     status.textContent=correct===4?'大当たり！ 全部そろったたこ！':correct?correct+'つ一致！ やったたこ！':'参加賞をどうぞたこ！';
     q('.lotPrizes').textContent=(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
     q('.lotPrizes').classList.add('won');
+    if(correct===4)d.classList.add('win434');
     if(correct===4&&!reduce&&typeof d.animate==='function'){
      [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*110));
      for(let i=0;i<32;i++){
