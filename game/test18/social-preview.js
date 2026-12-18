@@ -9,7 +9,16 @@ function toast(t){notice.textContent=t;notice.classList.remove('hidden');clearTi
 function heading(t,sub){body.replaceChildren(make('h2','',t),make('p','',sub))}
 function tabs(){$('socialAvatarButton').hidden=mode!=='plaza';for(const el of document.querySelectorAll('[data-tab]'))el.setAttribute('aria-current',String(el.dataset.tab===(mode==='visit'?'plaza':mode)))}
 function selfPlayer(){const a=window.SOCIAL_AVATAR.current();return {...players[0],name:a.name,id:a.id,url:a.url,room:window.SocialRooms.current().url};}
-function actor(p,cls,x,y){const b=make('button','actor '+cls+(p.key===0?' mine':'')+(['SCR-070','SCR-071','SCR-072'].includes(p.id)?' secretActor':''));b.type='button';b.setAttribute('aria-label',p.player+'の'+p.name);b.style.left=x+'%';if(y!==null)b.style.top=y+'%';const im=make('img');im.alt=p.name;im.src=p.url;im.draggable=false;im.onerror=()=>{im.alt=p.name};b.append(im,make('span','',p.player));return b}
+function nameGold445(el,p){
+ let name=p.player;
+ if(p.key===0)try{name=JSON.parse(localStorage.getItem('test18_jet_profile_v1')||'null')?.name||localStorage.getItem('test18_auto_name_v444')}catch{}
+ if(window.TakoNames444?.rare(name)){
+  el.style.setProperty('color','#ffe477','important');el.style.setProperty('background','#48261a','important');
+  el.style.cssText+=';border-radius:5px;padding:1px 4px;text-shadow:0 1px 2px #792800;box-shadow:0 0 0 1px #ffc63b';
+ }
+ return el;
+}
+function actor(p,cls,x,y){const b=make('button','actor '+cls+(p.key===0?' mine':'')+(['SCR-070','SCR-071','SCR-072'].includes(p.id)?' secretActor':''));b.type='button';b.setAttribute('aria-label',p.player+'の'+p.name);b.style.left=x+'%';if(y!==null)b.style.top=y+'%';const im=make('img');im.alt=p.name;im.src=p.url;im.draggable=false;im.onerror=()=>{im.alt=p.name};b.append(im,nameGold445(make('span','',p.player),p));return b}
 function clear(){clearInterval(timer);scene.replaceChildren();body.replaceChildren();$('socialMain').classList.remove('plazaMode');scene.classList.remove('plazaScene');selected=null;guest=null}
 function label(t){scene.append(make('div','sceneLabel',t))}
 function syncRooms(){return window.SocialRooms.sync().then(()=>{if(mode==="plaza"&&!selected)plaza();else if(mode==="home")room(selfPlayer());else if(mode==="history")history();}).catch(e=>{if(mode==="home"||mode==="plaza")toast(e.message+"。更新で再試行できます。");});}
@@ -29,7 +38,7 @@ function roomDirectory(){const existing=document.getElementById("socialRoomDirec
  const hits=list.filter(p=>(p.player+" "+p.name).normalize("NFKC").toLowerCase().includes(q));
  items.replaceChildren();nav.replaceChildren();nav.hidden=hits.length<=5;
  if(!hits.length)items.append(make("p","socialRoomHint","該当するお部屋がありません。"));
- for(const p of hits.slice(page*5,page*5+5)){const b=action("","socialVisitItem",()=>{d.close();room(p)}),img=make("img"),info=make("div");img.src=p.url;img.alt="";info.append(make("b","",p.player),make("small","",p.name+" ／ お部屋へ ›"));b.append(img,info);img.loading="lazy";items.append(b);}
+ for(const p of hits.slice(page*5,page*5+5)){const b=action("","socialVisitItem",()=>{d.close();room(p)}),img=make("img"),info=make("div");img.src=p.url;img.alt="";info.append(nameGold445(make("b","",p.player),p),make("small","",p.name+" ／ お部屋へ ›"));b.append(img,info);img.loading="lazy";items.append(b);}
  if(hits.length>5){
  const prev=action("◀ 前へ","secondary",()=>{page--;draw()}),next=action("次へ ▶","secondary",()=>{page++;draw()});
  prev.disabled=page===0;next.disabled=(page+1)*5>=hits.length;
