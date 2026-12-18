@@ -72,7 +72,17 @@
    panel.classList.toggle('atPlaza426',active);
    header.style.display=active?'none':'';
   };
-  avatarButton.onclick=()=>avatar.click();
+  avatarButton.textContent='⚙️ 設定';
+  avatarButton.setAttribute('aria-label','広場の設定');
+  avatarButton.onclick=()=>settings430({
+   avatar446:()=>avatar.click(),
+   saved446:()=>{
+    if(main.isConnected&&panel.open){
+     main.dispatchEvent(new Event('profileSaved446'));
+     avatarButton.focus();
+    }
+   }
+  });
   headerObserver=new MutationObserver(sync);
   headerObserver.observe(main,{attributes:true,attributeFilter:['class']});
   sync();
@@ -118,7 +128,7 @@
    resetHeader();
    try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else bindMarket(child.contentDocument)}catch{}
   };
-  child.src='./social-preview.html?v=445';
+  child.src='./social-preview.html?v=446';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
