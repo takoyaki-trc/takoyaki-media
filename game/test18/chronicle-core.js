@@ -245,7 +245,14 @@ async function syncJETRank(){return jrSync();}
 function renderJETProfile(){const el=$('jetProfileName');if(el)el.textContent=jetProfile()?.name||'未登録';}
 function jetRankLayer(title){
  document.getElementById('jetRankingOverlay')?.remove();
- const layer=document.createElement('div');layer.id='jetRankingOverlay';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.innerHTML='<div class="jrPanel"><header><b>'+escapeCardText(title)+'</b><button type="button" id="jrClose" aria-label="閉じる">×</button></header><div id="jrBody"></div></div>';document.body.appendChild(layer);layer.querySelector('#jrClose').onclick=()=>layer.remove();return layer;
+ const plaza446=document.getElementById('plaza407')?.open;
+ const layer=document.createElement(plaza446?'dialog':'div');layer.id='jetRankingOverlay';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.innerHTML='<div class="jrPanel"><header><b>'+escapeCardText(title)+'</b><button type="button" id="jrClose" aria-label="閉じる">×</button></header><div id="jrBody"></div></div>';document.body.appendChild(layer);layer.querySelector('#jrClose').onclick=()=>layer.remove();
+ if(plaza446){
+  layer.setAttribute('aria-label',title);
+  layer.addEventListener('close',()=>layer.remove(),{once:true});
+  layer.showModal();
+ }
+ return layer;
 }
 let diceAudio445;
 function nameSound445(kind){
@@ -2462,13 +2469,29 @@ $('train').onclick=train;$('rest').onclick=rest;$('food').onclick=food;$('stats'
  ];
  open('❔ 遊び方','<div id="guide430"><div class="mission430"><b>夜のモンスターから街を守ろう！</b><br>全72週　／　12週ごとに防衛戦</div>'+topics.map(([icon,label,...lines],i)=>'<details name="guide430" '+(i?'':'open')+'><summary>'+icon+'　'+label+'</summary><ul>'+lines.map(line=>'<li>'+line+'</li>').join('')+'</ul></details>').join('')+'</div>');
 }
-function settings430(){
+function settings430(options){
  const d=document.getElementById('settings430');
  if(!d)return showJETProfile();
  const sound=document.querySelector('.careerTools .chronicleBgmButton');
  if(sound)d.querySelector('.audio430').append(sound);
  d.querySelector('.audio430').hidden=!d.querySelector('.chronicleBgmButton');
- d.querySelector('.profile430').onclick=()=>{d.close();showJETProfile()};
+ const plaza=typeof options?.avatar446==='function';
+ const avatar=d.querySelector('.avatar446'),current=d.querySelector('.current446');
+ if(avatar){
+  avatar.hidden=!plaza;
+  avatar.onclick=plaza?()=>{d.close();options.avatar446()}:null;
+ }
+ if(current){
+  current.hidden=!plaza;
+  if(plaza){
+   let name=jetProfile()?.name;
+   try{name=name||localStorage.getItem('ttc_user_name_v1')||localStorage.getItem('test18_auto_name_v444')}catch{}
+   current.textContent=name?'現在の名前　'+name:'名前はまだ決まっていません';
+  }
+ }
+ const profile=d.querySelector('.profile430');
+ profile.textContent=plaza?'👤 名前を決める・変更する　🎲 ›':'👤 名前・ランキング公開設定　›';
+ profile.onclick=()=>{d.close();showJETProfile(false,plaza?options.saved446:undefined)};
  d.showModal();
 }
 $('help').onclick=showGuide430;
