@@ -291,7 +291,7 @@ function scheduleArt(key){if(key==='loto')return '<span aria-hidden="true" style
 function scheduleInfo(week,showFatigue=true){
  if(RENT_WEEKS.includes(week+1)){
   const extra=PACK_EVENT_WEEKS.includes(week)?'トレカ購入':fixed[week]?.[0];
-  return {key:'loto',short:'タコロト',title:'タコロト'+(extra?'・'+extra:''),desc:'家賃前の無料抽選。4人の並びを当てて最大100,000 OCTO！ 行動消費なし。'+(extra?'抽選後は'+extra+'の予定です。':''),special:true};
+  return {key:'loto',short:week===71?'超ロト':'タコロト',title:(week===71?'超タコロト':'タコロト')+(extra?'・'+extra:''),desc:'家賃前の無料抽選。4人の並びを当てて最大'+(week===71?'200,000':'100,000')+' OCTO！ 行動消費なし。'+(extra?'抽選後は'+extra+'の予定です。':''),special:true};
  }
  if(RACE_WEEKS.includes(week))return {key:'race',short:'防衛戦',title:RACE_NAMES[RACE_WEEKS.indexOf(week)]+'・家賃',desc:'家賃を支払った後に夜の防衛戦。'+(week===MAX_WEEKS?'最終決戦！':'突破すると次のスポンサー契約へ。'),special:true};
  if(RENT_WEEKS.includes(week))return {key:'rent',short:'家賃',title:'家賃支払い',desc:'4週間ごとの家賃支払い。残高不足の場合は退去となります。',special:true};
@@ -1458,6 +1458,22 @@ const takoLoto432=(()=>{
   d.setAttribute('aria-labelledby','lotTitle432');
   d.innerHTML='<div class="lotTop">WEEK '+day+'　◆　参加無料・行動消費なし</div><h2 id="lotTitle432">タコロト</h2><div class="jack433">全一致で　<strong>100,000</strong> OCTO</div><div class="lotHost"><div class="face433" data-face="0"><img alt="たこぴ"></div><span role="status">運だめしたこ！</span></div><div class="lotBody"><b>あなたの予想</b><div class="lotRow guess"></div><b class="lotPrompt">左から順に4人をタップ</b><div class="lotRow pool"></div><div class="lotPrizes">2つ一致 20,000　1つ一致 5,000<br>参加賞 1,000 OCTO</div><div class="lotActions"><button class="lotSub">おまかせ</button><button class="lotGo">抽選スタート</button></div></div>';
   const q=s=>d.querySelector(s),status=q('[role=status]'),guess=q('.guess'),pool=q('.pool'),go=q('.lotGo'),sub=q('.lotSub');
+  
+  let superWeek=day===71;
+  function setGold(on){
+   superWeek=on;d.classList.toggle('gold436',on);
+   q('.jack433').innerHTML=on?'👑 超タコロト　<strong>200,000</strong> OCTO':'全一致で　<strong>100,000</strong> OCTO';
+   q('.lotPrizes').innerHTML=on?'全賞金2倍！ 2つ一致 40,000　1つ一致 10,000<br>参加賞 2,000 OCTO':'2つ一致 20,000　1つ一致 5,000<br>参加賞 1,000 OCTO';
+  }
+  setGold(superWeek);
+  const vib=document.createElement('button'),vKey='takoloto_vibration_436';
+  let enabled=false;
+  try{enabled=typeof navigator.vibrate==='function'&&window.localStorage.getItem(vKey)!=='off'}catch{}
+  function vibrate(pattern){if(enabled)try{navigator.vibrate(pattern)}catch{}}
+  function paintVib(){vib.textContent=vib.disabled?'振動非対応':'振動 '+(enabled?'ON':'OFF');vib.setAttribute('aria-pressed',String(enabled))}
+  vib.className='vib436';vib.type='button';vib.disabled=typeof navigator.vibrate!=='function';
+  vib.onclick=()=>{vibrate(0);enabled=!enabled;try{window.localStorage.setItem(vKey,enabled?'on':'off')}catch{}paintVib();vibrate(35)};
+  q('.lotTop').append(vib);paintVib();
   q('img').src=cast[0].url;
   status.textContent='来週は家賃の日！ 並び順を当てるたこ！';
   document.body.append(d);d.oncancel=e=>e.preventDefault();d.showModal();active=true;
@@ -1530,18 +1546,27 @@ const takoLoto432=(()=>{
     const finalHits=hits(r.pick,r.answer);
     const mode435='';
     const roll435=reduce?1:Math.random();
-    const revive435=!reduce&&finalHits>=2&&(mode435==='revive'||mode435==='jack'||(!mode435&&roll435<.34));
+    const premium=finalHits===4&&(mode435==='rainbow'||(!mode435&&roll435>=.34&&roll435<.54));
+    const heroes=['hammer','ink','fortune','paw'];
+    const hero=heroes.includes(mode435)?heroes.indexOf(mode435):Math.floor(Math.random()*4);
+    const revive435=!reduce&&finalHits>=2&&(heroes.includes(mode435)||mode435==='revive'||mode435==='jack'||(!mode435&&roll435<.34));
     const preview435=revive435?r.pick.slice(1).concat(r.pick[0]):r.answer;
     const wait435=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-    async function cut435(words,gold){
+    async function cut435(words,gold,who=0){
      const layer=document.createElement('div'),band=document.createElement('div'),label=document.createElement('b');
      layer.className='cut435'+(gold?' gold':'');label.textContent=words;status.textContent=words;
-     band.append(face(0),label);layer.append(band);d.append(layer);
+     band.append(face(who),label);layer.append(band);d.append(layer);
      band.animate?.([{transform:'translateX(-105%) rotate(-5deg)'},{transform:'translateX(0) rotate(-5deg)'}],{duration:200});
      [392,523,659,gold?1047:784].forEach((n,k)=>setTimeout(()=>tone(n,.22),k*90));
      await wait435(1050);layer.remove();
     }
-    if(!reduce&&!revive435&&(mode435==='chance'||finalHits===4||roll435>.78)){
+    if(superWeek&&!recover){
+     const melody=[523,659,784,1047,988,784,880,659,587,740,880,1175,1047,784,659,523];
+     melody.forEach((n,k)=>setTimeout(()=>tone(n,.18),k*190));
+    }
+    if(premium&&!reduce){
+     d.classList.add('win434');vibrate([45,60,80]);await cut435('虹色！ 全一致確定！',true);
+    }else if(!reduce&&!revive435&&(mode435==='chance'||finalHits===4||roll435>.78)){
      await cut435(finalHits===4?'激アツたこ！！':'なんか来そうたこ…！',finalHits===4);
      status.textContent='左から順に開くたこ！';
     }
@@ -1554,18 +1579,35 @@ const takoLoto432=(()=>{
     let correct=0;
     for(let i=0;i<4;i++){
      if(!reduce)await new Promise(resolve=>setTimeout(resolve,i===2&&correct===2?1250:570));
+     if(!reduce)vibrate(15);
      const t=tile(preview435[i]);pool.children[i].replaceWith(t);
      if(!reduce)t.animate?.([{transform:'rotateY(90deg)'},{transform:'rotateY(0)'}],{duration:250});
      if(preview435[i]===r.pick[i]){correct++;t.classList.add('hit');tone(523+correct*120)}else tone(245);
-     if(i===1&&correct===2&&!reduce){d.classList.add('reach433');q('.lotPrompt').textContent='★ リーチ ★';status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
+     if(i===1&&correct===2&&!reduce){vibrate([30,65,30]);d.classList.add('reach433');q('.lotPrompt').textContent='★ リーチ ★';status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
     }
     if(revive435){
      status.textContent='あれれ…そろわないたこ…';await wait435(720);
-     await cut435('ちょっと待ったこ！！',true);
+     await cut435(['ちょっと待ったこ！！','イカ墨で大逆転！','運命のおみくじ！','招きの肉球にゃ！'][hero],true,hero);
+     const fx=document.createElement('div');fx.className='magic436 fx'+hero;
+     fx.textContent=['💥','', '大吉','🐾'][hero];d.append(fx);
+     if(hero===1){
+      for(let k=0;k<11;k++){
+       const drop=document.createElement('i');drop.style.cssText='left:'+((k*37)%94)+'%;top:'+((k*59)%82)+'%;animation-delay:'+k*30+'ms';fx.append(drop);
+      }
+     }
+     if(hero===2){tone(1175,.5);await wait435(720)}
+     if(hero===1)await wait435(450);
+     vibrate([35,55,50]);
      q('.lotPrompt').textContent='★ 復活チャンス ★';
      status.textContent='パネルをひっくり返すたこ！';
      correct=0;
      for(let j=0;j<4;j++){
+      if(hero===0||hero===3){
+       const box=pool.children[j].getBoundingClientRect(),rect=d.getBoundingClientRect();
+       fx.style.left=(box.left-rect.left+box.width/2)+'px';fx.style.top=(box.top-rect.top+box.height/2+d.scrollTop)+'px';
+       fx.animate?.([{transform:'translate(-50%,-115%) scale(1.3)'},{transform:'translate(-50%,-45%) scale(.8)'},{transform:'translate(-50%,-55%)'}],{duration:290});
+      }
+      if(hero===0)pool.children[j].animate?.([{transform:'translateY(6px)'},{transform:'translateY(0)'}],{duration:230});
       const before=pool.children[j];before.animate?.([{transform:'rotateX(0)'},{transform:'rotateX(90deg)'}],{duration:140});
       await wait435(140);
       const newTile=tile(r.answer[j]);before.replaceWith(newTile);
@@ -1573,9 +1615,10 @@ const takoLoto432=(()=>{
       newTile.animate?.([{transform:'rotateX(-90deg)'},{transform:'rotateX(0)'}],{duration:165});tone(440+130*j,.19);
       await wait435(175);
      }
+     fx.remove();
     }
     d.classList.remove('reach433');q('.lotPrompt').textContent='抽選結果';
-    const amount=prizes[hits(r.pick,r.answer)];
+    const amount=prizes[hits(r.pick,r.answer)]*(superWeek?2:1);
     const result=await locked(()=>{
      if(state.sponsorCareerId!==career||state.day!==day)throw Error();
      const grant=sponsorGrant('takoLoto',day,amount);
@@ -1586,6 +1629,7 @@ const takoLoto432=(()=>{
     status.textContent=correct===4?'大当たり！ 全部そろったたこ！':correct?correct+'つ一致！ やったたこ！':'参加賞をどうぞたこ！';
     q('.lotPrizes').textContent=(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
     q('.lotPrizes').classList.add('won');
+    if(!recover)vibrate(correct===4?[70,55,80,55,150]:correct===2?[40,60,55]:25);
     if(correct===4)d.classList.add('win434');
     if(correct===4&&!reduce&&typeof d.animate==='function'){
      [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35),i*110));
@@ -2267,7 +2311,7 @@ $('train').onclick=train;$('rest').onclick=rest;$('food').onclick=food;$('stats'
  ['📅','1週間の流れ','トレーニングで能力を伸ばすか、休養で体力を戻そう。どちらかを週に1回選べます。','イベントでは会話の選択肢を決めてから、次の週へ。家賃と防衛戦が重なる週は家賃の支払いが先です。'],
  ['🌙','夜の防衛戦','12・24・36・48・60・72週に出撃。たこ焼きJETに乗り、夜のモンスターから街を守ろう！','各戦は最大3回。目標スコアに1回でも届けば防衛成功！ 残りの挑戦で記録を伸ばせます。最高スコアが記録されます。','戦闘中の中断も1回に数えます。3回とも目標に届かなければ育成終了です。'],
  ['🍱','ごはんと疲労','ごはんは週1回、OCTOで購入。行動回数を使わず体力を10〜25回復します。','広場でもらったたこ焼き弁当は別枠で週1個まで無料。体力と能力が上がります。','体力が0になると翌週は行動も食事もできません。その次の週に体力が35まで回復します。'],
- ['🎟️','タコロト','第3週から4週ごとに、家賃の前週に無料で1回開催。4人を左から順に選び、位置が一致した人数で賞金が決まります。','全員一致で100,000、2人で20,000、1人で5,000、0人でも1,000 OCTO。行動回数は減りません。'],
+ ['🎟️','タコロト','第3週から4週ごとに、家賃の前週に無料で1回開催。4人を左から順に選び、位置が一致した人数で賞金が決まります。','全員一致で100,000、2人で20,000、1人で5,000、0人でも1,000 OCTO。71週目の超タコロトは全賞金2倍！行動回数は減りません。'],
  ['💰','スポンサーと家賃','育成開始時と防衛成功後にスポンサーを選べます。4週ごとの支援金を受け取っても体力は減りません。','防衛に成功し、契約ミッションも達成すると追加報酬！ 家賃の支払いに備えてOCTOを残しておこう。'],
  ['💾','中断と育成の終了','下の「中断」で育成を保存。OCTOはゲームの街と共通なので、街で稼いでから「つづきから」で再開できます。','育成は最長18ヶ月（72週）。延長はありません。育成したタコ民の記録は10人分まで保存できます。']
  ];
