@@ -68,7 +68,9 @@ function drawFair(){
  const visible=allBooths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(meBooth);if(visible.length===1){const empty=el('p','fairEmptyNotice','ほかの出店者はまだいません。');ground.append(empty);}
  // Keep the four corner positions; reserve slot 3 for the local shop.
  document.querySelector('.zoneNav').hidden=zoneCount()<=1;
- const positions=[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77},{x:50,y:48}];
+ const full=visible.length===5;
+ ground.classList.toggle('fiveEqual',full);
+ const positions=full?[{x:26,y:20},{x:78,y:26},{x:22,y:76},{x:75,y:82},{x:47,y:48.5}]:[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77},{x:50,y:48}];
  const visitorSlots=[0,1,2,4];
  if(visible.length<5){
   const park=el('div','park414');park.setAttribute('aria-hidden','true');if(visible.length===4)Object.assign(park.style,{left:'38%',bottom:'42%',width:'24%'});
@@ -77,12 +79,14 @@ function drawFair(){
  for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:visitorSlots[i],{x,y}=positions[slot];
   const offers=online.state.enabled?online.offers(stall.id):[],shop=btn('','fairBooth booth-'+stall.color,()=>{
    clearTimeout(walkTimer);const token=++walkToken;
-   if(slot===4)step(50,81);
+   if(slot===4)step(47,79);
    else step(x<50?43:57,Math.min(94,y+15));
    const finish=()=>{if(token===walkToken&&tab==='fair')enterBooth(stall.id)};
    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else walkTimer=setTimeout(finish,560);
   });
-  if(slot===4)Object.assign(shop.style,{width:'29%',height:'28%',zIndex:'5'});
+  if(slot===4)shop.style.zIndex='5';
+  if(full&&slot===2)shop.classList.add('lowerLeft');
+  if(full&&slot===3)shop.classList.add('lowerRight');
   shop.style.left=x+'%';shop.style.top=y+'%';shop.setAttribute('aria-label',stall.id==='me'?'自分のカード棚':stall.name+'のカード棚');
   const skin=skinFor(stall.id);
   const sign=el('div','boothSign',stall.id==='me'?'自分の棚':stall.name+'の棚');
@@ -131,20 +135,23 @@ function drawFair(){
    shop.append(bubble);shop.setAttribute('aria-label',(stall.id==='me'?'自分のカード棚':stall.name+'のカード棚')+'。'+message);
    const place=()=>{
     placeVendorSpeech(shop,person,bubble,ground);
-    if(slot!==4)return;
-    const r=bubble.getBoundingClientRect();
-    const crowded=Array.from(ground.querySelectorAll('.fairBooth')).slice(0,2).some(other=>{
-     const b=other.getBoundingClientRect();
-     return r.left<b.right && r.right>b.left && r.top<b.bottom+2;
-    });
-    bubble.style.visibility=crowded?'hidden':'visible';
+    if(!full)return;
+    bubble.style.translate='none';
+    const r=bubble.getBoundingClientRect(),bounds=ground.getBoundingClientRect();
+    const obstacles=Array.from(ground.querySelectorAll('.counterWrap,.counterCards,.boothStock,.boothPerson,.vendorSpeech'))
+     .filter(n=>!shop.contains(n)&&n.style.visibility!=='hidden').map(n=>n.getBoundingClientRect());
+    const dx=[0,-5,5,-10,10,-15,15,-20,20].find(d=>
+     r.left+d>=bounds.left+3&&r.right+d<=bounds.right-3&&
+     !obstacles.some(b=>r.left+d<b.right+3&&r.right+d>b.left-3&&r.top<b.bottom+3&&r.bottom+5>b.top));
+    bubble.style.visibility=dx===undefined?'hidden':'visible';
+    if(dx!==undefined)bubble.style.translate=dx+'px 0';
    };speechPositions.push(place);
-   person.addEventListener('load',place,{once:true});
+   person.addEventListener('load',()=>ground.positionVendorSpeech?.(),{once:true});
   }
   ground.append(shop);
  }
  ground.append(player);
- const positionSpeech=()=>speechPositions.forEach(place=>place());
+ const positionSpeech=()=>{if(full)ground.querySelectorAll('.vendorSpeech').forEach(b=>b.style.visibility='hidden');speechPositions.forEach(place=>place())};
  ground.positionVendorSpeech=positionSpeech;requestAnimationFrame(positionSpeech);
  ground.onclick=e=>{if(e.target.closest?.('button'))return;clearTimeout(walkTimer);walkToken++;const r=ground.getBoundingClientRect();const y=Math.max(15,Math.min(94,(e.clientY-r.top)/r.height*100));
   step(Math.max(43,Math.min(57,(e.clientX-r.left)/r.width*100)),visible.length===5&&y>=34&&y<81?81:y)};
@@ -215,6 +222,7 @@ window.addEventListener('storage',e=>{if(e.key==='roten_v1_octo'||e.key==='tf_v1
 $('zonePrev').onclick=()=>changeZone(zone-1);$('zoneNext').onclick=()=>changeZone(zone+1);
 $('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>{if(tab==='fair'){clearTimeout(walkTimer);walkToken++;drawFair()}else render();window.MarketShopProfile.avatar().then(()=>tell('アバターをオンラインに反映しました')).catch(e=>tell(e.message+'。更新ボタンで再試行できます。'));});
 $('vendorSpeechButton').onclick=()=>window.MARKET_VENDOR_SPEECH.open(value=>{render();tell('ひと言を保存しました');window.MarketShopProfile.save({speech:value}).then(()=>tell('ひと言をオンラインに反映しました')).catch(e=>tell(e.message+'。更新ボタンで再試行できます。'));});
+document.fonts?.ready.then(()=>{if(tab==='fair')$('fairGround').positionVendorSpeech?.()});
 if(window.ResizeObserver)new ResizeObserver(()=>{if(tab==='fair')$('fairGround').positionVendorSpeech?.()}).observe($('fairGround'));
 window.addEventListener('resize',()=>{if(tab==='fair')$('fairGround').positionVendorSpeech?.()});
 $('skinButton').onclick=openSkinShop;$('skinClose').onclick=()=>$('skinShop').close();$('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>{go('buy');expanded=true;shopLayout()};$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('cardKind').onchange=render;$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;online.bind({redraw:()=>{render();if($('skinShop').open)drawSkinShop()},notify:tell,enter:()=>{zone=0;go('fair')}});render();
