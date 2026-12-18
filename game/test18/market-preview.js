@@ -50,6 +50,20 @@ function marketAvatarScale(id){return marketAvatarScales[id]??1}
 const marketCharacterByUrl=new Map(window.SOCIAL_AVATAR.catalog().map(c=>[c.url,c.id]));
 function scaleMarketSprite(sprite,id){const scale=marketAvatarScale(id);if(scale!==1)sprite.style.setProperty('--market-avatar-scale',String(scale))}
 const sampleVendorSpeech=Object.freeze({a:'掘り出し物あるよ！',b:'レアカード入荷！',c:'お気軽にどうぞ♪',d:'交換気分でのぞいてね',e:'ゆっくり見てって！',f:'推しカードを探そう！'});
+function anchorVendor415(shop,person,display,id){
+ // Use only local counter dimensions. Never derive a lift from the page or viewport.
+ const wrap=display.parentElement;
+ if(!shop.isConnected||!wrap?.classList.contains('counterWrap')||!wrap.offsetWidth||!person.offsetHeight)return;
+ const scale=marketAvatarScale(id)*(person.classList.contains('compactVendor') ? .8 : 1);
+ const height=Math.min(person.offsetHeight,person.naturalWidth?person.offsetWidth*person.naturalHeight/person.naturalWidth:Infinity)*scale;
+ const surface=Math.max(0,Math.min(wrap.offsetHeight,wrap.offsetHeight-display.offsetTop-display.offsetHeight));
+ const cards=Math.min(display.offsetHeight,wrap.offsetWidth*.3);
+ const visible=marketRaisedVendors.has(id) ? .65 : .40;
+ const clearance=Math.max(height*.28,Math.min(height,visible*height+cards+3));
+ const overlap=Math.max(2,Math.min(surface+19,surface+height-clearance));
+ person.style.transformOrigin='50% 100%';
+ person.style.bottom=Math.round(19+surface-overlap)+'px';
+}
 function placeVendorSpeech(shop,person,bubble,ground){
  // The sprite is object-fit:contain, anchored at the bottom; calculate the drawn image top.
  const r=person.getBoundingClientRect(),s=shop.getBoundingClientRect(),g=ground.getBoundingClientRect();
@@ -120,16 +134,7 @@ function drawFair(){
    display.className='counterCards';wrap.append(art,display,label);shop.append(person,wrap,stock);
   }else{table.append(display);shop.append(sign,setBoothSkin(shop,skin),person,table,stock)}
   const message=stall.away?'留守番営業中':stall.id==='me'?window.MARKET_VENDOR_SPEECH.read():remote(stall.id)?stall.speech||'':sampleVendorSpeech[stall.id];
-  const positionVendor=()=>{
-   if(!shop.isConnected)return;
-   person.style.translate='none';
-   const r=person.getBoundingClientRect(),cards=display.getBoundingClientRect();
-   const height=person.naturalWidth?Math.min(r.height,r.width*person.naturalHeight/person.naturalWidth):r.height;
-   const head=r.bottom-height;
-   const face=marketRaisedVendors.has(vendorId) ? .59 : .37;
-   const lift=Math.min(Math.max(0,head-ground.getBoundingClientRect().top-36),Math.max(0,head+height*face+3-cards.top));
-   if(lift>0)person.style.translate='0 -'+Math.ceil(lift)+'px';
-  };
+  const positionVendor=()=>anchorVendor415(shop,person,display,vendorId);
   speechPositions.push(positionVendor);
   person.addEventListener('load',positionVendor,{once:true});
   if(message){

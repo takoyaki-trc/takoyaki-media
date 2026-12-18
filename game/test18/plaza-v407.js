@@ -64,7 +64,7 @@
    area.firstElementChild.style.display=child.contentDocument?.getElementById("fairView")?"none":"";
    try{if(child.contentDocument?.getElementById('socialMain')){ready=true;redraw();refresh()}}catch{}
   };
-  child.src='./social-preview.html?v=414';
+  child.src='./social-preview.html?v=415';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
