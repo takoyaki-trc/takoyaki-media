@@ -33,7 +33,7 @@
   players=d.players.flatMap(p=>{
    if(typeof p.player_id!=="string"||!/^pilot-player-[a-f0-9-]{36}$/.test(p.player_id)||typeof p.username!=="string"||(p.room_id!==null&&!valid(p.room_id)))return [];
    const a=av.find(c=>c.id===p.avatar_id&&c.url)||av.find(c=>c.id==="TN-054"),r=byId.get(p.room_id)||defaultRoom;
-   return a?[{key:p.player_id,player:p.username,id:a.id,name:a.name,url:a.url,room:r.url,online:true,activeAt:Number.isFinite(p.inactive)?Date.now()-1000*p.inactive:0}]:[];
+   return a?[{key:p.player_id,player:window.TakoNames444?.display(p.username,p.player_id)??p.username,id:a.id,name:a.name,url:a.url,room:r.url,online:true,activeAt:Number.isFinite(p.inactive)?Date.now()-1000*p.inactive:0}]:[];
   });
   return d.self;
  }
