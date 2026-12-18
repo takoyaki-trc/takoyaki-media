@@ -80,7 +80,20 @@
 #tako432 .cut435 .face433{position:relative;inset:auto;width:29%;aspect-ratio:1;overflow:hidden;flex:none;border:3px solid #fff8ba;box-shadow:0 3px #7f1429;border-radius:50%;transform:rotate(9deg)}
 #tako432 .cut435 b{font:1000 clamp(18px,5.7vw,26px)/1.25 system-ui;color:white;text-shadow:0 3px #63091e,2px 0 #63091e,-2px 0 #63091e,0 -2px #63091e}
 #tako432 .test435{font:700 13px system-ui;background:#fff7d6;color:#471832;border-radius:6px;padding:5px;max-width:95%}
-</style><link rel="stylesheet" href="./takoloto-lights434.css"><p>おためし版・賞金は本編に加算されません</p><button id="play">タコロトを遊ぶ</button><script src="./chronicle-secret-art.js?v=352"></script><script>
+</style><link rel="stylesheet" href="./takoloto-lights434.css"><style>
+#tako432 .rule437{position:relative}
+#tako432 .rule437 .payout440{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;background:#ffda66;color:#5c1b14;font:bold clamp(13px,4vw,18px)/1.1 system-ui;border-radius:6px}
+#tako432 .settled440 .pay437 div:not(.paid440){background:#49304d;color:#fff3cb;border-color:#805772;opacity:.7}
+#tako432 .settled440 .pay437 div:not(.paid440) b{color:#fff0b2}
+#tako432 .pay437 div.paid440{background:#ffdc74;color:#58220d;border-color:#fffaad;box-shadow:0 0 5px #fda733}
+#tako432 .pay437 div.paid440 b{color:#842000}
+#tako432 .lotHost{display:grid;grid-template-columns:auto minmax(0,1fr);margin-inline:10px}
+#tako432 .lotHost span{display:grid;place-items:center;box-sizing:border-box;min-height:40px;padding:3px 4px;font-size:clamp(11px,3.3vw,13px);line-height:16px}
+#tako432 .lotActions .lotSub{width:30%;padding-inline:1px;white-space:nowrap}
+#tako432 .lotActions button{height:44px;font-size:clamp(12px,3.6vw,14px)}
+#tako432 .lotPrompt{display:block;line-height:20px;white-space:nowrap;font-size:clamp(12px,3.6vw,14px)}
+#tako432 .lotRow>*{box-sizing:border-box}
+</style><p>おためし版・賞金は本編に加算されません</p><button id="play">タコロトを遊ぶ</button><script src="./chronicle-secret-art.js?v=352"></script><script>
 (()=>{
 const localStorage={getItem:()=>null,setItem(){}},state={day:3,sponsorCareerId:'preview'},RENT_WEEKS=[4],save=()=>{},render=()=>{},sponsorGrant=()=>({duplicate:false}),CHARACTERS=['072','070','071'].map((n,i)=>({id:'SCR-'+n,name:['たこぴ','かすみぴ','みこぴ'][i],url:SCR_POSES[n][0]})).concat({id:'TN-054',name:'タコにゃん',url:'https://ul.h3z.jp/bnmEBuVy.png'});
 const takoLoto432=(()=>{
@@ -217,7 +230,7 @@ const takoLoto432=(()=>{
    return navigator.locks?navigator.locks.request(key,fn):fn();
   }
   async function draw(recover=false){
-   busy=true;sub.hidden=true;go.disabled=true;go.textContent='抽選中…';
+   busy=true;sub.disabled=true;sub.textContent='予想確定';go.disabled=true;go.textContent='抽選中…';
    pool.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{
     if(!recover){phase='spin';clearInterval(clock);clock=null;startMusic();chime([392,523,784])}
@@ -325,8 +338,15 @@ const takoLoto432=(()=>{
     save();
     status.textContent=correct===4?'大当たり！ 全部そろったたこ！':correct?correct+'つ一致！ やったたこ！':'参加賞をどうぞたこ！';
     if(!recover)chime([[330,392],[523,659,784],[523,659,784,1047],[],[523,659,784,1047,1319,1568]][correct]);
-    q('.lotPrizes').textContent=(correct?correct+'個一致':'参加賞')+'　'+(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
-    q('.lotPrizes').classList.add('won');
+    const rule440=q('.rule437'),payout440=document.createElement('span');
+    const copy440=document.createElement('span');copy440.style.visibility='hidden';
+    copy440.append(...rule440.childNodes);rule440.append(copy440);
+    payout440.className='payout440';payout440.setAttribute('role','status');
+    payout440.textContent=(correct?correct+'個一致':'参加賞')+'　'+(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
+    rule440.append(payout440);
+    q('.lotPrizes').classList.add('settled440');
+    q('.pay437').children[[4,2,1,0].indexOf(correct)].classList.add('paid440');
+    sub.textContent='抽選終了';
     if(!recover)vibrate(correct===4?[70,55,80,55,150]:correct===2?[40,60,55]:25);
     if(correct===4)d.classList.add('win434');
     if(correct===4&&!reduce&&typeof d.animate==='function'){
