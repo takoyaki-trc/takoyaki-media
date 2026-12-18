@@ -86,6 +86,7 @@ function drawFair(){
   const vendorId=stall.characterId||marketCharacterByUrl.get(stall.url);
   scaleMarketSprite(person,vendorId);
   if(slot===3&&stall.id==='me'&&vendorId==='SCR-072')person.style.translate='0 -13px';
+  if(slot===3&&stall.id==='me'&&vendorId==='TN-054')person.style.translate='0 -23px';
   if(marketRaisedVendors.has(vendorId))person.classList.add('raisedVendor');
   for(const l of offers.slice(0,3))display.append(cardImage(l.card,'boothCard'));
   if(!offers.length)display.append(el('span','boothEmpty',stall.id==='me'?'＋ カードを並べる':'売り切れ'));
