@@ -35,7 +35,15 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);
   const t=req.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
   if(!t)return json({error:"Invalid device credential"},400);
-  const existing=await account(req,env);if(existing)return json({player:existing,test:true});
+  const existing=await account(req,env);
+  if(existing){
+   const d=await data(req).catch(()=>null);
+   if(d?.rename===true&&typeof d.name==="string"&&d.name.trim()&&Array.from(d.name).length<=16&&!/[\u0000-\u001f\u007f-\u009f<>]/.test(d.name)&&existing.username!==d.name.trim()){
+    await sql(env,"UPDATE players SET username=? WHERE player_id=?",d.name.trim(),existing.player_id).run();
+    existing.username=d.name.trim();
+   }
+   return json({player:existing,test:true});
+  }
   const d=await data(req),raw=typeof d?.name==="string"?d.name.trim().replace(/[\u0000-\u001f\u007f]/g,""):"";
   const name=Array.from(raw).slice(0,16).join("")||"タコ民";
   const th=await digest(t),id="pilot-player-"+th.slice(0,8)+"-"+th.slice(8,12)+"-"+th.slice(12,16)+"-"+th.slice(16,20)+"-"+th.slice(20,32);
