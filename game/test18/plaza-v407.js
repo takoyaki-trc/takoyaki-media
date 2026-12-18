@@ -118,7 +118,7 @@
    resetHeader();
    try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else bindMarket(child.contentDocument)}catch{}
   };
-  child.src='./social-preview.html?v=443';
+  child.src='./social-preview.html?v=444';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
