@@ -46,7 +46,7 @@ function plaza(){
  art.onerror=()=>{art.classList.add('hidden');map.classList.remove('plazaReady');missing.classList.remove('hidden')};
  picker.onchange=()=>{const f=picker.files?.[0];if(!f||!/^image\//.test(f.type))return;if(localPlazaURL)URL.revokeObjectURL(localPlazaURL);localPlazaURL=URL.createObjectURL(f);art.src=localPlazaURL};
  art.src=localPlazaURL||'./social-plaza-bg.webp?v=28';
- const shop=make('button','plazaShop','トレカ販売所');shop.type='button';shop.onclick=e=>{e.stopPropagation();location.href='./market-preview.html?v=421'};map.append(shop);
+ const shop=make('button','plazaShop','トレカ販売所');shop.type='button';shop.onclick=e=>{e.stopPropagation();location.href='./market-preview.html?v=422'};map.append(shop);
  const actual=window.SocialRooms.players().filter(recent411);if(zone411*6>=actual.length)zone411=0;
  const guides=window.SOCIAL_AVATAR.catalog().filter(a=>/^SCR-07[012]$/.test(a.id)&&a.url).map((a,i)=>({...players[i+1],id:a.id,url:a.url,name:a.name,player:a.name}));
  const plazaPlayers=[selfPlayer(),...(actual.length?actual.slice(zone411*6,zone411*6+6):guides)];
@@ -67,7 +67,7 @@ const buttons=make('div','row');buttons.style.marginTop='7px';buttons.append(act
 function history(){clear();mode='history';title.textContent='交流の記録';tabs();scene.onclick=null;const e=make('div','art room-art'),im=make('img');im.src=selfPlayer().room;im.alt='自分のお部屋';e.append(im);scene.append(e);const mine=actor(selfPlayer(),'roomActor',50,null);scene.append(mine);label('自分のお部屋');
 heading('交流の記録','届いたお知らせと自分が行った交流を確認できます。');window.SocialInteractions.history(body,scene,mine,toast)}
 $('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>{plaza();syncRooms();window.MarketShopProfile.avatar().catch(()=>{});});
-$('marketLink').onclick=()=>{location.href='./market-preview.html?v=421'};
+$('marketLink').onclick=()=>{location.href='./market-preview.html?v=422'};
 $('back').onclick=()=>{if(mode==='plaza')room(selfPlayer());else{plaza();syncRooms()}};for(const el of document.querySelectorAll('[data-tab]'))el.onclick=()=>{if(el.dataset.tab==='plaza'){plaza();syncRooms()}else if(el.dataset.tab==='home')room(selfPlayer());else history()};plaza();syncRooms();
 function refreshPlaza(){
  if(!document.hidden&&mode==='plaza'&&!document.querySelector('dialog[open]')){
