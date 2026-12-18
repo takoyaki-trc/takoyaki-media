@@ -1502,7 +1502,7 @@ const takoLoto432=(()=>{
    try{
     const t=ac.currentTime+delay,o=ac.createOscillator(),v=ac.createGain();
     o.type=wave;o.frequency.value=hz;v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(vol,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+len);
-    o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len+.01);
+    o.connect(v);v.connect(bus442);o.start(t);o.stop(t+len+.01);
    }catch{}
   }
   function tone(freq,length=.13){note(freq,length,.105)}
@@ -1510,23 +1510,46 @@ const takoLoto432=(()=>{
   const tune=[76,79,81,0,79,76,72,0,74,76,79,74,71,0,67,0,69,72,76,81,79,76,72,0,74,77,76,74,72,0,67,0];
   const goldTune=[84,83,81,79,76,79,81,84,86,0,83,79,77,74,71,74,76,79,84,88,86,84,81,79,77,81,79,74,72,76,79,0];
   function music(){
-   if(!active||!audible||!ac||ac.state!=='running'||document.hidden||phase==='end')return;
+   if(!active||!audible||!ac||ac.state!=='running'||document.hidden)return;
    const k=beat++%32,hz=n=>440*2**((n-69)/12);
+   if(phase==='end'){if(k%2===0)note(hz([60,64,67,72,67,64,62,55][(k>>1)%8]),.44,.036);return}
    if(phase==='spin'){note(k%2?185:220,.045,.032,'square');if(k%4===0)note(98,.09,.08);return}
    const n=(superWeek?goldTune:tune)[k];
    if(n)note(hz(n),.19,.026,'square');
    if(k%2===0)note(hz([48,43,47,43,45,40,41,43][k>>2]),.23,.095);
    else note(1400,.032,.013,'triangle');
   }
+  let bus442,shared442=false,intro442=true;
   function startMusic(){
    if(!audible||!Audio437||!active)return;
    try{
-    if(!ac)ac=new Audio437();
-    if(ac.state!=='running')ac.resume().catch(()=>{});
-    if(!clock)clock=setInterval(music,phase==='spin'?90:superWeek?135:165);
+    if(!ac){
+     ac=window.lottery442?.context();shared442=!!ac;
+     if(!ac)ac=new Audio437();
+     bus442=ac.createGain();bus442.connect(ac.destination);
+     bus442.gain.setValueAtTime(.08,ac.currentTime);
+     bus442.gain.linearRampToValueAtTime(1,ac.currentTime+.8);
+    }
+    const ready=()=>{
+     if(!active||!audible||!ac||ac.state!=='running'||clock)return;
+     if(intro442&&phase==='pick'){intro442=false;chime([523,659,784,1047])}
+     music();clock=setInterval(music,phase==='spin'?90:superWeek?135:165);
+    };
+    if(ac.state!=='running')ac.resume().then(ready).catch(()=>{});else ready();
    }catch{}
   }
-  function stopMusic(){clearInterval(clock);clock=null;if(ac){ac.close().catch(()=>{});ac=null}}
+  function stopMusic(fade=false){
+   clearInterval(clock);clock=null;
+   if(!ac)return;
+   const a=ac,b=bus442,own=!shared442,t=a.currentTime;
+   const dispose=()=>{b.disconnect();if(own)a.close().catch(()=>{})};
+   if(fade&&a.state==='running'){
+    if(!document.hidden)[523,659,784,1047].forEach((n,i)=>note(n,.52,.045,'triangle',i*.085));
+    const v=b.gain.value;b.gain.cancelScheduledValues(t);b.gain.setValueAtTime(v,t);
+    b.gain.linearRampToValueAtTime(0,t+.8);setTimeout(dispose,850);
+   }else dispose();
+   ac=bus442=null;
+  }
   sound.onclick=()=>{audible=!audible;try{window.localStorage.setItem('takoSound437',audible?'1':'0')}catch{}soundLabel();if(audible){startMusic();chime([523,784])}else stopMusic()};
   d.addEventListener('pointerdown',e=>{if(e.target!==sound)startMusic()},true);
   d.addEventListener('click',e=>{if(e.target!==sound)startMusic()},true);
@@ -1559,7 +1582,7 @@ const takoLoto432=(()=>{
   }
   function leave(){
    if(!active)return;
-   active=false;stopMusic();d.close();d.remove();render();next();
+   stopMusic(true);active=false;d.close();d.remove();window.lottery442?.exit();render();next();
   }
   function fail(){phase="end";clearInterval(clock);clock=null;
    status.textContent='保存できませんでした。空き容量を確認して再試行してください。';
@@ -1684,6 +1707,7 @@ const takoLoto432=(()=>{
     payout440.textContent=(correct?correct+'個一致':'参加賞')+'　'+(result.duplicate?'受取済み　':'+')+money(amount)+' OCTO';
     rule440.append(payout440);
     q('.lotPrizes').classList.add('settled440');
+    if(!recover)startMusic();
     q('.pay437').children[[4,2,1,0].indexOf(correct)].classList.add('paid440');
     sub.textContent='抽選終了';
     if(!recover)vibrate(correct===4?[70,55,80,55,150]:correct===2?[40,60,55]:25);
@@ -1700,7 +1724,8 @@ const takoLoto432=(()=>{
   }
   sub.onclick=()=>{chime(pick.length?[494,330]:[523,659,784,1047]);pick=pick.length?[]:shuffle();paint()};
   go.onclick=()=>{if(!busy&&pick.length===4)draw()};
-  if(old)draw(true);else paint();
+  window.lottery442?.enter();
+  if(old)draw(true);else{paint();startMusic()}
   return true;
  }
  return run;
