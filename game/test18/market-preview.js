@@ -67,7 +67,11 @@ function drawFair(){
  const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
  const visible=allBooths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(meBooth);if(visible.length===1){const empty=el('p','fairEmptyNotice','ほかの出店者はまだいません。');ground.append(empty);}
  // Slightly stagger the four stalls, keeping the middle passage and page edges clear.
- const positions=[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77}];
+ document.querySelector('.zoneNav').hidden=zoneCount()<=1;
+ const positions=[{x:24,y:30},{x:76,y:32},{x:24,y:76},{x:76,y:78}];
+ if(visible.length<4){
+  const park=el('div','park414');park.setAttribute('aria-hidden','true');ground.append(park);
+ }
  for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:i,{x,y}=positions[slot];
   const offers=online.state.enabled?online.offers(stall.id):[],shop=btn('','fairBooth booth-'+stall.color,()=>{
    clearTimeout(walkTimer);const token=++walkToken;
@@ -116,6 +120,18 @@ function drawFair(){
    display.className='counterCards';wrap.append(art,display,label);shop.append(person,wrap,stock);
   }else{table.append(display);shop.append(sign,setBoothSkin(shop,skin),person,table,stock)}
   const message=stall.away?'留守番営業中':stall.id==='me'?window.MARKET_VENDOR_SPEECH.read():remote(stall.id)?stall.speech||'':sampleVendorSpeech[stall.id];
+  const positionVendor=()=>{
+   if(!shop.isConnected)return;
+   person.style.translate='none';
+   const r=person.getBoundingClientRect(),cards=display.getBoundingClientRect();
+   const height=person.naturalWidth?Math.min(r.height,r.width*person.naturalHeight/person.naturalWidth):r.height;
+   const head=r.bottom-height;
+   const face=marketRaisedVendors.has(vendorId) ? .59 : .37;
+   const lift=Math.min(Math.max(0,head-ground.getBoundingClientRect().top-36),Math.max(0,head+height*face+3-cards.top));
+   if(lift>0)person.style.translate='0 -'+Math.ceil(lift)+'px';
+  };
+  speechPositions.push(positionVendor);
+  person.addEventListener('load',positionVendor,{once:true});
   if(message){
    const bubble=el('span','vendorSpeech',message);
    shop.append(bubble);shop.setAttribute('aria-label',(stall.id==='me'?'自分のカード棚':stall.name+'のカード棚')+'。'+message);
@@ -137,7 +153,7 @@ function shopLayout(){
  document.body.classList.toggle('inShop',!fair);
  const refresh=$('marketOnlineRefresh');
  $('fairBack').hidden=fair;document.querySelector('.wallet').prepend($('fairBack'));$('fairBack').textContent='◀ 青空フリマ';
- if(fair){modeBar.append(refresh,collection);return}
+ if(fair){document.querySelector('.wallet').append(refresh);document.querySelector('.fairTools').append(collection);return}
  heading.append(collection,refresh);
  collection.textContent='🎨 所持';collection.setAttribute('aria-label','所持クリエイターズカード');
  $('toggleSearch').hidden=tab==='history';
@@ -186,7 +202,7 @@ function paintBalance413(value){
  }
  tick(begin);
 }
-function render(){const me=m.account('me'),list=$('list');paintBalance413(me.wallet);$('marketWalletNotice').textContent=me.error||'';$('marketWalletNotice').hidden=!me.error;$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){shopLayout();collection.textContent='🎨 所持クリエイターズカード';drawFair();return}
+function render(){const me=m.account('me'),list=$('list');paintBalance413(me.wallet);$('marketWalletNotice').textContent=me.error||'';$('marketWalletNotice').hidden=!me.error;$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){shopLayout();collection.textContent='🎨 所持カード';drawFair();return}
 list.replaceChildren();list.classList.toggle('showcase',tab!=='history');$('ownerTools').hidden=tab==='buy';$('skinButton').hidden=tab!=='mine';$('vendorSpeechButton').hidden=tab!=='mine'&&tab!=='sell';$('addStock').hidden=tab==='sell';$('showHistory').hidden=tab==='history';$('backShelf').hidden=tab==='mine';$('shelfTitle').textContent=({buy:'陳列カード',sell:'棚に並べるカードを選ぶ',mine:'自分の陳列カード',history:'取引履歴'})[tab];shopLayout();$('sort').hidden=tab!=='buy';
 if(tab==='sell'){for(const c of m.catalog.filter(c=>me.stock[c.id]>0&&match(c))){const ready=online.state.enabled&&online.state.officialReady&&online.state.walletReady;const b=btn(ready?'出品する':'オンライン同期が必要',ready?'primary':'secondary',()=>online.sellOfficial(c));b.disabled=!ready;list.append(rowCard(c,[['meta','所持 '+me.stock[c.id]+'枚'],['meta',ready?'公式トレカ・1枚ずつ出品できます':(online.state.officialError||'公式カード取引の接続を確認してください。')]],[b]));}if(me.error)list.append(el('p','empty',me.error));}
 online.renderShelf(tab,seller,{list,rowCard,btn,match});$('shelfCount').textContent=list.children.length+' 件';if(!list.children.length)list.append(el('p','empty','該当するカードはありません。'))}
@@ -195,6 +211,7 @@ window.addEventListener('storage',e=>{if(e.key==='roten_v1_octo'||e.key==='tf_v1
 $('zonePrev').onclick=()=>changeZone(zone-1);$('zoneNext').onclick=()=>changeZone(zone+1);
 $('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>{if(tab==='fair'){clearTimeout(walkTimer);walkToken++;drawFair()}else render();window.MarketShopProfile.avatar().then(()=>tell('アバターをオンラインに反映しました')).catch(e=>tell(e.message+'。更新ボタンで再試行できます。'));});
 $('vendorSpeechButton').onclick=()=>window.MARKET_VENDOR_SPEECH.open(value=>{render();tell('ひと言を保存しました');window.MarketShopProfile.save({speech:value}).then(()=>tell('ひと言をオンラインに反映しました')).catch(e=>tell(e.message+'。更新ボタンで再試行できます。'));});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(tab==='fair')$('fairGround').positionVendorSpeech?.()}).observe($('fairGround'));
 window.addEventListener('resize',()=>{if(tab==='fair')$('fairGround').positionVendorSpeech?.()});
-$('skinButton').onclick=openSkinShop;$('skinClose').onclick=()=>$('skinShop').close();$('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>go('buy');$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('cardKind').onchange=render;$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;online.bind({redraw:()=>{render();if($('skinShop').open)drawSkinShop()},notify:tell,enter:()=>{zone=0;go('fair')}});render();
+$('skinButton').onclick=openSkinShop;$('skinClose').onclick=()=>$('skinShop').close();$('fairBack').onclick=()=>go('fair');$('findAll').onclick=()=>{go('buy');expanded=true;shopLayout()};$('ownShop').onclick=()=>enterBooth('me');$('addStock').onclick=()=>go('sell','me');$('showHistory').onclick=()=>go('history','me');$('backShelf').onclick=()=>go('mine','me');$('cardKind').onchange=render;$('rank').onchange=render;$('search').oninput=render;$('sort').onchange=render;online.bind({redraw:()=>{render();if($('skinShop').open)drawSkinShop()},notify:tell,enter:()=>{zone=0;go('fair')}});render();
 })();
