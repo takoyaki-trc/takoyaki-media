@@ -54,17 +54,16 @@
  }
  function enter(fromTitle){
   if(panel.open||frame)return;
-  area.firstElementChild.style.display="";back.textContent=fromTitle?'◀ タイトルに戻る':'◀ 育成に戻る';
+  back.textContent=fromTitle?'◀ タイトルに戻る':'◀ 育成に戻る';
   note.textContent='タコ民交流広場';
   ready=false;shown.clear();
   const child=document.createElement('iframe');frame=child;
   child.title='交流広場・青空フリマ';child.allow='clipboard-write';
   child.onload=()=>{
    if(frame!==child)return;
-   area.firstElementChild.style.display=child.contentDocument?.getElementById("fairView")?"none":"";
    try{if(child.contentDocument?.getElementById('socialMain')){ready=true;redraw();refresh()}}catch{}
   };
-  child.src='./social-preview.html?v=416';
+  child.src='./social-preview.html?v=417';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
