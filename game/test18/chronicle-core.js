@@ -1527,6 +1527,25 @@ const takoLoto432=(()=>{
     guess.replaceChildren(...r.pick.map(i=>tile(i)));pool.replaceChildren(...r.pick.map(()=>tile()));
     q('.lotPrompt').textContent='抽選結果';status.textContent='左から順に開くたこ！';
     const reduce=recover||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finalHits=hits(r.pick,r.answer);
+    const mode435='';
+    const roll435=reduce?1:Math.random();
+    const revive435=!reduce&&finalHits>=2&&(mode435==='revive'||mode435==='jack'||(!mode435&&roll435<.34));
+    const preview435=revive435?r.pick.slice(1).concat(r.pick[0]):r.answer;
+    const wait435=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    async function cut435(words,gold){
+     const layer=document.createElement('div'),band=document.createElement('div'),label=document.createElement('b');
+     layer.className='cut435'+(gold?' gold':'');label.textContent=words;status.textContent=words;
+     band.append(face(0),label);layer.append(band);d.append(layer);
+     band.animate?.([{transform:'translateX(-105%) rotate(-5deg)'},{transform:'translateX(0) rotate(-5deg)'}],{duration:200});
+     [392,523,659,gold?1047:784].forEach((n,k)=>setTimeout(()=>tone(n,.22),k*90));
+     await wait435(1050);layer.remove();
+    }
+    if(!reduce&&!revive435&&(mode435==='chance'||finalHits===4||roll435>.78)){
+     await cut435(finalHits===4?'激アツたこ！！':'なんか来そうたこ…！',finalHits===4);
+     status.textContent='左から順に開くたこ！';
+    }
+    if(!reduce)q('.lotPrompt').textContent='抽選中';
     if(!reduce)Array.from(pool.children).forEach((slot,k)=>{
      const strip=document.createElement('div');strip.className='reels433';strip.style.animationDelay=(-k*.13)+'s';
      for(let n=0;n<5;n++){const f=face((n+k)%4);f.style.setProperty('--n',n);strip.append(f)}
@@ -1535,10 +1554,25 @@ const takoLoto432=(()=>{
     let correct=0;
     for(let i=0;i<4;i++){
      if(!reduce)await new Promise(resolve=>setTimeout(resolve,i===2&&correct===2?1250:570));
-     const t=tile(r.answer[i]);pool.children[i].replaceWith(t);
+     const t=tile(preview435[i]);pool.children[i].replaceWith(t);
      if(!reduce)t.animate?.([{transform:'rotateY(90deg)'},{transform:'rotateY(0)'}],{duration:250});
-     if(r.answer[i]===r.pick[i]){correct++;t.classList.add('hit');tone(523+correct*120)}else tone(245);
+     if(preview435[i]===r.pick[i]){correct++;t.classList.add('hit');tone(523+correct*120)}else tone(245);
      if(i===1&&correct===2&&!reduce){d.classList.add('reach433');q('.lotPrompt').textContent='★ リーチ ★';status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
+    }
+    if(revive435){
+     status.textContent='あれれ…そろわないたこ…';await wait435(720);
+     await cut435('ちょっと待ったこ！！',true);
+     q('.lotPrompt').textContent='★ 復活チャンス ★';
+     status.textContent='パネルをひっくり返すたこ！';
+     correct=0;
+     for(let j=0;j<4;j++){
+      const before=pool.children[j];before.animate?.([{transform:'rotateX(0)'},{transform:'rotateX(90deg)'}],{duration:140});
+      await wait435(140);
+      const newTile=tile(r.answer[j]);before.replaceWith(newTile);
+      if(r.answer[j]===r.pick[j]){correct++;newTile.classList.add('hit')}
+      newTile.animate?.([{transform:'rotateX(-90deg)'},{transform:'rotateX(0)'}],{duration:165});tone(440+130*j,.19);
+      await wait435(175);
+     }
     }
     d.classList.remove('reach433');q('.lotPrompt').textContent='抽選結果';
     const amount=prizes[hits(r.pick,r.answer)];
