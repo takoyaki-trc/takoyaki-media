@@ -4,7 +4,7 @@
  const API="https://takomin-chronicle-api.japan47pixel.workers.dev/pilot/social-interactions";
  const make=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
  const button=(txt,cls,fn)=>{const b=make("button",cls,txt);b.type="button";b.onclick=fn;return b;};
- const stampKinds=["hello","like","bye"],labels={visit:"遊びに来ました",hello:"こんにちは！",like:"いいお部屋！",bye:"また来るね！",gift:"たこ焼きの手土産"},icons={visit:"🏠",hello:"😊",like:"❤️",bye:"👋",gift:"🎁"};
+ const stampKinds=["hello","like","bye"],labels={visit:"遊びに来ました",hello:"こんにちは！",like:"すてきな家！",bye:"また来るね！",gift:"たこ焼きの手土産"},icons={visit:"🏠",hello:"😊",like:"❤️",bye:"👋",gift:"🎁"};
  const messages={visit:"遊びに来ました！",hello:"こんにちは！ 来てくれてありがとう！",like:"気に入ってくれてありがとう！",bye:"また遊びに来てね！",gift:"たこ焼きありがとう！"};
  const catalog=window.SocialBentoCatalog,flavor=id=>catalog.find(f=>f.id===id)||catalog.find(f=>f.id==="plain");
  function foodImg(f){const img=make("img","bentoSprite");img.src=f.img;img.alt=f.name;return img;}
@@ -51,7 +51,7 @@
     if(d.saved!==true)throw Error("送信結果を確認できません");
     today.add(d.kind);
     if(d.created&&box.isConnected){bubble.textContent=messages[d.kind];animate(scene,mine,host,d.kind);toast(kind==="gift"?(chosen?.name||"たこ焼き")+"を届けました！":"スタンプを届けました！");if(kind==="gift"&&chosen){const mark=make("div","socialReaction");mark.append(foodImg(chosen));scene.append(mark);setTimeout(()=>mark.remove(),1700);}}
-    status.textContent=d.created?"相手のお部屋に届きました！":"今日はすでに送信済みです。";
+    status.textContent=d.created?"相手の家に届きました！":"今日はすでに送信済みです。";
    }catch(e){status.textContent=e.message+"。更新して再試行してください。";ready=false;}finally{busy=false;draw();}
   }
   for(const kind of stampKinds){const b=button("","stamp",()=>send(kind));buttons.set(kind,b);row.append(b);}
@@ -67,7 +67,7 @@
   }
   draw();void load();
  }
- const eventText=e=>icons[e.kind]+" "+e.sender_name+"さんが"+({visit:"遊びに来ました！",hello:"挨拶してくれました！",like:"お部屋を気に入りました！",bye:"また来るね、と伝えてくれました！",gift:flavor(e.flavor).name+"を届けてくれました！"}[e.kind]||"交流しました。");
+ const eventText=e=>icons[e.kind]+" "+e.sender_name+"さんが"+({visit:"遊びに来ました！",hello:"挨拶してくれました！",like:"マイホームを気に入りました！",bye:"また来るね、と伝えてくれました！",gift:flavor(e.flavor).name+"を届けてくれました！"}[e.kind]||"交流しました。");
  function dateText(v){const d=new Date(String(v||"").replace(" ","T")+"Z");return Number.isNaN(+d)?"":d.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});}
  function modal(id,title){
   const old=document.getElementById(id);if(old?.open)return null;if(old)old.remove();const d=make("dialog","socialRoomDialog");d.id=id;
@@ -117,7 +117,7 @@
   void render();
  }
  function ranking(){
-  const d=modal("socialRanking","月間お部屋ランキング");if(!d)return;
+  const d=modal("socialRanking","月間マイホームランキング");if(!d)return;
   const root=make("div","socialRankRoot");d.append(root);let category="visitors";
   async function load(){
    root.replaceChildren(make("p","socialRoomHint","読み込み中…"));
