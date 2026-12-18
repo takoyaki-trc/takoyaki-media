@@ -18,7 +18,13 @@
      const tile=document.createElement('button'),img=document.createElement('img');
      tile.type='button';tile.className='officialTile';
      img.src=c.img;img.loading='lazy';img.alt=c.name;
-     tile.append(img,c.id+' '+c.rarity+' ×'+stock[c.id]);
+     tile.append(img,c.id+' '+c.rarity);
+     if(stock[c.id]>1){
+      const ribbon=document.createElement('span');
+      ribbon.className='ownedRibbon';
+      ribbon.textContent='×'+stock[c.id];
+      tile.append(ribbon);
+     }
      tile.onclick=()=>{
       byId('largeCard').src=c.img;
       byId('largeCard').alt=c.name;
