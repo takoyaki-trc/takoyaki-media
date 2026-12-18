@@ -85,6 +85,13 @@ function refreshPlaza(){
  if(!selected)syncRooms();
  }
 }
+$('socialMain').addEventListener('profileSaved446',()=>{
+ if(mode==='plaza'){
+  if(!selected)plaza();
+  toast('名前を保存しました');
+  syncRooms();
+ }
+});
 setInterval(refreshPlaza,60000);
 document.addEventListener('visibilitychange',refreshPlaza);
 })();
