@@ -50,20 +50,6 @@ function marketAvatarScale(id){return marketAvatarScales[id]??1}
 const marketCharacterByUrl=new Map(window.SOCIAL_AVATAR.catalog().map(c=>[c.url,c.id]));
 function scaleMarketSprite(sprite,id){const scale=marketAvatarScale(id);if(scale!==1)sprite.style.setProperty('--market-avatar-scale',String(scale))}
 const sampleVendorSpeech=Object.freeze({a:'掘り出し物あるよ！',b:'レアカード入荷！',c:'お気軽にどうぞ♪',d:'交換気分でのぞいてね',e:'ゆっくり見てって！',f:'推しカードを探そう！'});
-function anchorVendor415(shop,person,display,id){
- // Use only local counter dimensions. Never derive a lift from the page or viewport.
- const wrap=display.parentElement;
- if(!shop.isConnected||!wrap?.classList.contains('counterWrap')||!wrap.offsetWidth||!person.offsetHeight)return;
- const scale=marketAvatarScale(id)*(person.classList.contains('compactVendor') ? .8 : 1);
- const height=Math.min(person.offsetHeight,person.naturalWidth?person.offsetWidth*person.naturalHeight/person.naturalWidth:Infinity)*scale;
- const surface=Math.max(0,Math.min(wrap.offsetHeight,wrap.offsetHeight-display.offsetTop-display.offsetHeight));
- const cards=Math.min(display.offsetHeight,wrap.offsetWidth*.3);
- const visible=marketRaisedVendors.has(id) ? .65 : .40;
- const clearance=Math.max(height*.28,Math.min(height,visible*height+cards+3));
- const overlap=Math.max(2,Math.min(surface+19,surface+height-clearance));
- person.style.transformOrigin='50% 100%';
- person.style.bottom=Math.round(19+surface-overlap)+'px';
-}
 function placeVendorSpeech(shop,person,bubble,ground){
  // The sprite is object-fit:contain, anchored at the bottom; calculate the drawn image top.
  const r=person.getBoundingClientRect(),s=shop.getBoundingClientRect(),g=ground.getBoundingClientRect();
@@ -82,7 +68,7 @@ function drawFair(){
  const visible=allBooths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(meBooth);if(visible.length===1){const empty=el('p','fairEmptyNotice','ほかの出店者はまだいません。');ground.append(empty);}
  // Slightly stagger the four stalls, keeping the middle passage and page edges clear.
  document.querySelector('.zoneNav').hidden=zoneCount()<=1;
- const positions=[{x:24,y:30},{x:76,y:32},{x:24,y:76},{x:76,y:78}];
+ const positions=[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77}];
  if(visible.length<4){
   const park=el('div','park414');park.setAttribute('aria-hidden','true');ground.append(park);
  }
@@ -134,9 +120,6 @@ function drawFair(){
    display.className='counterCards';wrap.append(art,display,label);shop.append(person,wrap,stock);
   }else{table.append(display);shop.append(sign,setBoothSkin(shop,skin),person,table,stock)}
   const message=stall.away?'留守番営業中':stall.id==='me'?window.MARKET_VENDOR_SPEECH.read():remote(stall.id)?stall.speech||'':sampleVendorSpeech[stall.id];
-  const positionVendor=()=>anchorVendor415(shop,person,display,vendorId);
-  speechPositions.push(positionVendor);
-  person.addEventListener('load',positionVendor,{once:true});
   if(message){
    const bubble=el('span','vendorSpeech',message);
    shop.append(bubble);shop.setAttribute('aria-label',(stall.id==='me'?'自分のカード棚':stall.name+'のカード棚')+'。'+message);
