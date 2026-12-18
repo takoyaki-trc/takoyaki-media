@@ -1,4 +1,4 @@
-(()=>{'use strict';const m=createMarketLiveData(window.MARKET_CARDS,window.MARKET_SKINS),cards=new Map(m.catalog.map(c=>[c.id,c])),$=id=>document.getElementById(id),f=n=>n==null?'—':Number(n).toLocaleString('ja-JP');let tab='fair',pending=false,seller=null,walkTimer=0,walkToken=0;const booths=[{id:'me',name:'あなた',url:'https://ul.h3z.jp/bnmEBuVy.png',color:'gold'}];let zone=0;const online=window.MARKET_ONLINE,PER_ZONE=3;const activeBooths=()=>online.state.enabled?online.booths(window.SOCIAL_AVATAR.current()):booths;const remote=id=>typeof id==='string'&&id.startsWith('pilot-player-');const ownerName=id=>online.state.enabled&&(id==='me'||remote(id))?online.name(id):m.account('me').name;const zoneCount=()=>Math.max(1,Math.ceil(activeBooths().filter(s=>s.id!=='me').length/PER_ZONE));
+(()=>{'use strict';const m=createMarketLiveData(window.MARKET_CARDS,window.MARKET_SKINS),cards=new Map(m.catalog.map(c=>[c.id,c])),$=id=>document.getElementById(id),f=n=>n==null?'—':Number(n).toLocaleString('ja-JP');let tab='fair',pending=false,seller=null,walkTimer=0,walkToken=0;const booths=[{id:'me',name:'あなた',url:'https://ul.h3z.jp/bnmEBuVy.png',color:'gold'}];let zone=0;const online=window.MARKET_ONLINE,PER_ZONE=4;const activeBooths=()=>online.state.enabled?online.booths(window.SOCIAL_AVATAR.current()):booths;const remote=id=>typeof id==='string'&&id.startsWith('pilot-player-');const ownerName=id=>online.state.enabled&&(id==='me'||remote(id))?online.name(id):m.account('me').name;const zoneCount=()=>Math.max(1,Math.ceil(activeBooths().filter(s=>s.id!=='me').length/PER_ZONE));
 const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x},btn=(txt,cls,fn)=>{const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b},tell=s=>$('status').textContent=s;
 function match(c){const r=$('rank').value,q=$('search').value.trim().toLowerCase(),kind=$('cardKind').value;return(kind==='all'||(kind==='creator'?(!!c.onlineId||!!c.isCreator):!c.onlineId&&!c.isCreator))&&(r==='all'||c.rarity===r)&&(!q||((c.isCreator?(c.number||'')+' '+(c.creator||''):c.id)+' '+c.name).toLowerCase().includes(q))}
 function historyRow(c,lines,buttons){const row=el('article','cardRow'),img=el('img','cardArt'),info=el('div','info'),actions=el('div','actions');img.src=c.img;img.alt=c.name;img.loading='lazy';info.append(el('small','rank rank-'+c.rarity,c.id+'　'+c.rarity),el('h3','',c.name));lines.forEach(([cls,txt])=>info.append(el('p',cls,txt)));actions.append(...buttons);info.append(actions);row.append(img,info);return row}
@@ -66,19 +66,23 @@ function drawFair(){
  scaleMarketSprite(walkingArt,avatar.id);player.append(walkingArt,el('span','','あなた'));player.style.left='50%';player.style.top='91%';
  const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
  const visible=allBooths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(meBooth);if(visible.length===1){const empty=el('p','fairEmptyNotice','ほかの出店者はまだいません。');ground.append(empty);}
- // Slightly stagger the four stalls, keeping the middle passage and page edges clear.
+ // Keep the four corner positions; reserve slot 3 for the local shop.
  document.querySelector('.zoneNav').hidden=zoneCount()<=1;
- const positions=[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77}];
- if(visible.length<4){
-  const park=el('div','park414');park.setAttribute('aria-hidden','true');ground.append(park);
+ const positions=[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77},{x:50,y:48}];
+ const visitorSlots=[0,1,2,4];
+ if(visible.length<5){
+  const park=el('div','park414');park.setAttribute('aria-hidden','true');if(visible.length===4)Object.assign(park.style,{left:'38%',bottom:'42%',width:'24%'});
+  ground.append(park);
  }
- for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:i,{x,y}=positions[slot];
+ for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:visitorSlots[i],{x,y}=positions[slot];
   const offers=online.state.enabled?online.offers(stall.id):[],shop=btn('','fairBooth booth-'+stall.color,()=>{
    clearTimeout(walkTimer);const token=++walkToken;
-   step(x<50?43:57,Math.min(94,y+15));
+   if(slot===4)step(50,81);
+   else step(x<50?43:57,Math.min(94,y+15));
    const finish=()=>{if(token===walkToken&&tab==='fair')enterBooth(stall.id)};
    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else walkTimer=setTimeout(finish,560);
   });
+  if(slot===4)Object.assign(shop.style,{width:'29%',height:'28%',zIndex:'5'});
   shop.style.left=x+'%';shop.style.top=y+'%';shop.setAttribute('aria-label',stall.id==='me'?'自分のカード棚':stall.name+'のカード棚');
   const skin=skinFor(stall.id);
   const sign=el('div','boothSign',stall.id==='me'?'自分の棚':stall.name+'の棚');
@@ -125,7 +129,16 @@ function drawFair(){
   if(message){
    const bubble=el('span','vendorSpeech',message);
    shop.append(bubble);shop.setAttribute('aria-label',(stall.id==='me'?'自分のカード棚':stall.name+'のカード棚')+'。'+message);
-   const place=()=>placeVendorSpeech(shop,person,bubble,ground);speechPositions.push(place);
+   const place=()=>{
+    placeVendorSpeech(shop,person,bubble,ground);
+    if(slot!==4)return;
+    const r=bubble.getBoundingClientRect();
+    const crowded=Array.from(ground.querySelectorAll('.fairBooth')).slice(0,2).some(other=>{
+     const b=other.getBoundingClientRect();
+     return r.left<b.right && r.right>b.left && r.top<b.bottom+2;
+    });
+    bubble.style.visibility=crowded?'hidden':'visible';
+   };speechPositions.push(place);
    person.addEventListener('load',place,{once:true});
   }
   ground.append(shop);
@@ -133,7 +146,8 @@ function drawFair(){
  ground.append(player);
  const positionSpeech=()=>speechPositions.forEach(place=>place());
  ground.positionVendorSpeech=positionSpeech;requestAnimationFrame(positionSpeech);
- ground.onclick=e=>{if(e.target.closest?.('button'))return;clearTimeout(walkTimer);walkToken++;const r=ground.getBoundingClientRect();step(Math.max(43,Math.min(57,(e.clientX-r.left)/r.width*100)),Math.max(15,Math.min(94,(e.clientY-r.top)/r.height*100)))};
+ ground.onclick=e=>{if(e.target.closest?.('button'))return;clearTimeout(walkTimer);walkToken++;const r=ground.getBoundingClientRect();const y=Math.max(15,Math.min(94,(e.clientY-r.top)/r.height*100));
+  step(Math.max(43,Math.min(57,(e.clientX-r.left)/r.width*100)),visible.length===5&&y>=34&&y<81?81:y)};
 }
 let expanded=false;
 const modeBar=document.querySelector('.marketOnlineMode'),heading=document.querySelector('.shelfHeading'),collection=modeBar.querySelector('a');
