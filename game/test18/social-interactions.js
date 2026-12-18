@@ -21,8 +21,23 @@
   const actor=kind==="gift"?host:mine;if(actor){actor.classList.remove("socialReactJump","socialReactBow","socialReactWave");void actor.offsetWidth;actor.classList.add(kind==="hello"?"socialReactBow":kind==="bye"?"socialReactWave":"socialReactJump");}
   setTimeout(()=>{mark.remove();actor?.classList.remove("socialReactJump","socialReactBow","socialReactWave");},1700);
  }
+ const guideLines={
+  "SCR-070":{welcome:"……いらっしゃい。そこ、座って。",hello:"……来てくれたんだ。イカ墨のお茶、飲む？",like:"……ありがと。あの絵、じつは墨で描いたの。",bye:"……またね。次は白い服、やめときな。"},
+  "SCR-071":{welcome:"いらっしゃい！ 一枚引いてく？",hello:"こんにちは！ 今日の運勢は……たこ吉！",like:"うれしい！ 模様替えもおみくじで決めたの。",bye:"またね！ 帰り道の運勢は……大吉っ！"},
+  "SCR-072":{welcome:"待ってたたこ！ 今ちょうど焼けたたこ！",hello:"やっほー！ 最初の一個、あげるたこ！",like:"照れるたこ！ 押し入れは開けちゃダメたこ！",bye:"また来るたこ！ 次は大盛りで焼くたこ！"}
+ };
  function visit(root,p,scene,mine,host,bubble,toast){
   const box=make("section","socialInteractionPanel"),status=make("p","socialFeedback",""),row=make("div","stamps"),bottom=make("div","row");status.setAttribute("role","status");
+  if(!p.online){
+   const lines=guideLines[p.id];if(!lines)return;
+   bubble.setAttribute("aria-live","polite");bubble.textContent=lines.welcome;
+   for(const kind of stampKinds){
+    row.append(button(icons[kind]+" "+labels[kind].replace(/！$/,""),"stamp",()=>{
+     bubble.textContent=lines[kind];animate(scene,host,mine,kind);
+    }));
+   }
+   box.append(row);root.append(box);return;
+  }
   let busy=false,ready=false,today=new Set();
   const buttons=new Map();
   function draw(){
@@ -45,7 +60,7 @@
   async function load(){
    if(busy)return;busy=true;ready=false;draw();status.textContent="交流情報を確認中…";
    try{
-    if(!p.online){status.textContent="サンプルのお部屋には送信できません。";return;}
+
     const v=await call("",{recipient_id:p.key,kind:"visit"});if(v.saved!==true)throw Error("訪問を記録できません");
     const d=await snapshot(p.key);today=new Set(d.today);ready=true;status.textContent="スタンプ1回・手土産1個まで（同じ相手に1日1回／日本時間）";
    }catch(e){status.textContent=e.message+"。更新で再試行できます。";}finally{busy=false;draw();}
