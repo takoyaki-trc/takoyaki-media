@@ -118,7 +118,7 @@
  }
  function enter(fromTitle){
   if(panel.open||frame)return;
-  back.textContent=fromTitle?'◀ タイトルに戻る':'◀ 育成に戻る';
+  back.textContent=fromTitle?'◀ タイトルに戻る':'◀ 育成ルームへ';
   note.textContent='';
   ready=false;shown.clear();
   const child=document.createElement('iframe');frame=child;
@@ -128,7 +128,7 @@
    resetHeader();
    try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else bindMarket(child.contentDocument)}catch{}
   };
-  child.src='./social-preview.html?v=446';
+  child.src='./social-preview.html?v=447';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
