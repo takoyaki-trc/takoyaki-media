@@ -20,7 +20,7 @@ async function jrSync(){
  try{await jrQueueRequest();const now=jetProfile();if(p.withdrawPending&&!p.publicRanking&&now?.id===p.id&&!now.publicRanking){now.withdrawPending=false;localStorage.setItem(JET_PROFILE_KEY,JSON.stringify(now));}return true;}catch(e){console.warn('Monthly ranking',e);return false;}
 }
 function jrRankTiles(history=false){
- const items=[['jet1','🚀','たこ焼きJET','6大会のハイスコア'],['training','💪','育成','能力合計で勝負'],['card','🎨','クリエイターズカード','たこぴの採点']];
+ const items=[['jet1','🚀','たこ焼きJET','全6戦のハイスコア'],['training','💪','育成','能力合計で勝負'],['card','🎨','クリエイターズカード','たこぴの採点']];
  if(!history)items.push(['history','👑','歴代入賞者','過去の月間 TOP3']);
  return '<div class="jrHubButtons jrArtGrid">'+items.map(([key,icon,name,desc])=>{const label=name+(key==='history'?'':'部門'),asset=key==='jet1'?'jet':key;return '<button type="button" data-rank="'+key+'" class="jrTile jrTile-'+key+' jrArtTile" aria-label="'+label+'：'+desc+'"><img src="./ranking-art/'+asset+'.webp?v=282" alt="'+label+'"><span class="jrArtFallback">'+label+'<small>'+desc+'</small></span></button>';}).join('')+'</div>';
 }
@@ -38,7 +38,7 @@ function jrHistoryHub(){
 }
 function jrMonthlyPage(initial,history){
  const section=initial==='training'?'育成部門':initial==='card'?'クリエイターズカード部門':'たこ焼きJET部門';const layer=jetRankLayer((history?'👑 ':'🏆 ')+section+(history?'・歴代入賞者':'')),body=layer.querySelector('#jrBody');let selected=initial,month=jrNowMonth(),seq=0,months=[];
- const label=k=>k==='training'?'育成部門':k==='card'?'クリエイターズカード部門':k==='jet6'?'最終大会':'第'+k.slice(3)+'大会';
+ const label=k=>k==='training'?'育成部門':k==='card'?'クリエイターズカード部門':k==='jet6'?'最終決戦':'第'+k.slice(3)+'防衛戦';
  body.innerHTML='<div class="jrDetailNav"><button type="button" class="jrBackLink" id="jrBack">‹ '+(history?'歴代入賞者':'ランキング入口')+'</button><button type="button" class="jrRefreshLink" id="jrMonthlyRefresh">↻ 更新</button></div><div class="jrDetailHeading"><small>'+section+'</small><h3 id="jrMonthTitle">'+(history?'過去の月間ランキング':jrMonthLabel(month)+'ランキング')+'</h3></div>'+(initial.startsWith('jet')?'<div class="jrTabs jrRaceTabs" id="jrRaces"></div>':'')+(history?'<label class="jrMonthSelectWrap">対象月<select id="jrMonthSelect" aria-label="対象月"></select></label>':'')+'<p class="jrNote" id="jrMonthNote"></p><div id="jrMonthlyList" class="jrResultList" aria-live="polite"></div>';
  const list=body.querySelector('#jrMonthlyList'),races=body.querySelector('#jrRaces'),sel=body.querySelector('#jrMonthSelect');
  body.querySelector('#jrBack').onclick=history?jrHistoryHub:jrRankHub;
@@ -47,7 +47,7 @@ function jrMonthlyPage(initial,history){
  if(selected==='card'){row.tabIndex=0;row.setAttribute('role','button');const show=()=>{const d=document.createElement('dialog');d.className='jrCardDialog';const close=document.createElement('button');close.textContent='閉じる ×';close.onclick=()=>d.close();const art=document.createElement('img');if(image)art.src=image;art.alt=r.title||'作品';const desc=document.createElement('p');desc.textContent=(r.title||'')+' ／ '+r.userName+' ／ '+r.value+'点';const review=document.createElement('p');review.textContent='🐙 たこぴの総評：'+(r.review||'');const meta=document.createElement('p');meta.textContent=[r.rarity,r.attribute,'攻撃 '+r.attack,'防御 '+r.defense,r.skill,r.date?new Date(r.date).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'}):''].filter(Boolean).join(' ／ ');d.append(close,art,desc,review,meta);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();};row.onclick=show;row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}};}
  list.append(row);if(selected==='training'&&r.stats){const stats=document.createElement('div');stats.className='jrStats';stats.textContent=ABILITY_KEYS.map(k=>STAT_NAMES[k]+' '+jetRankValue(r.stats[k],999)).join(' ／ ');list.append(stats);}});}
  async function update(){const ticket=++seq,cat=selected;if(races){races.innerHTML=JET_RANK_CATEGORIES.slice(0,6).map(k=>'<button type="button" data-race="'+k+'" aria-pressed="'+(k===cat)+'">'+label(k)+'</button>').join('');races.querySelectorAll('[data-race]').forEach(b=>b.onclick=()=>{selected=b.dataset.race;void update();});}
- list.textContent='読み込み中…';body.querySelector('#jrMonthNote').textContent=cat==='card'?'たこぴの採点100点満点。公開を選んだ作品のみ。':cat==='training'?'育成終了時の5能力合計。':'大会確定時の最大3回中の最高得点。';
+ list.textContent='読み込み中…';body.querySelector('#jrMonthNote').textContent=cat==='card'?'たこぴの採点100点満点。公開を選んだ作品のみ。':cat==='training'?'育成終了時の5能力合計。':'防衛戦ごとに最大3回挑戦した中での最高得点。';
  try{if(history&&!months.length){const d=await jrFetch('GET','months',jrNowMonth());if(ticket!==seq)return;months=d.months||[];sel.replaceChildren();months.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=jrMonthLabel(m);sel.append(o);});month=months[0]||'';if(!month){body.querySelector('#jrMonthTitle').textContent='過去の月間ランキング';list.textContent='まだ終了した月の記録はありません。';return;}}
  if(!history){month=jrNowMonth();await Promise.race([syncJETRank(),new Promise(resolve=>setTimeout(resolve,3000))]);}if(ticket!==seq)return;
  body.querySelector('#jrMonthTitle').textContent=jrMonthLabel(month)+' '+label(cat)+(history?' TOP3':'');const d=await jrFetch('GET',cat,month);if(ticket===seq&&layer.isConnected)draw(d.ranking||[]);
