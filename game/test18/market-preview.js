@@ -25,6 +25,62 @@ function rowCard(c,lines,buttons){
 function dialog(title,detail,fn,card){if(pending)return;pending=true;const d=$('confirm');d.replaceChildren(el('h2','',title),el('p','meta',detail));let qty,price;if(card){qty=el('input');price=el('input');qty.type=price.type='number';qty.min=price.min='1';qty.max=String(Math.min(99,m.account('me').stock[card.id]));qty.value='1';price.step='1';price.placeholder='1枚あたりのOCTO';const q=el('label','','枚数'),p=el('label','','価格（OCTO / 枚）');q.append(qty);p.append(price);d.append(q,p)}const err=el('p','meta',''),actions=el('div','actions');function close(){pending=false;d.close()}actions.append(btn('やめる','secondary',close),btn('確定する','primary',()=>{if(!pending)return;try{const result=fn(qty?.value,price?.value);close();render();tell(result)}catch(e){err.textContent=e.message}}));d.append(err,actions);d.oncancel=()=>{pending=false};d.showModal()}
 function resetFilters(){$('rank').value='all';$('search').value='';$('sort').value='new';$('cardKind').value='all'}
 function go(next,owner=null){clearTimeout(walkTimer);walkToken++;tab=next;seller=owner;expanded=false;resetFilters();tell('');render();window.scrollTo(0,0)}
+// Market bulletin uses the same snapshot as the stalls, across all zones.
+function fairBulletins(state,catalog,now){
+ const shops=new Map(),recent=[],rare=[],art=[],regular=[];
+ const ago=value=>{
+  const t=Number(value)||Date.parse(value);
+  const age=now-(t<1e12?t*1000:t);
+  return age>=0&&age<86400000?age:Infinity;
+ };
+ for(const l of state.listings){
+  const id=l.seller_id===state.me.player_id?'me':l.seller_id;
+  if(!shops.has(id))shops.set(id,[]);
+  shops.get(id).push(l);
+ }
+ for(const [id,rows] of shops){
+  const name=id==='me'?'あなた':rows[0].seller_name||'タコ民';
+  const shop=name+'のお店';
+  const age=Math.min(...rows.map(l=>ago(l.listed_at||l.created_at)));
+  if(isFinite(age))recent.push({id,age,msg:'🆕 '+shop+'に新しいカードが並びました！'});
+  if(rows.some(l=>(catalog.get(l.official_id)?.rarity||l.rarity)==='LR'))rare.push({id,msg:'🌈 '+shop+'でLRカードを出品中！'});
+  if(rows.some(l=>!l.official_id))art.push({id,msg:'🎨 '+shop+'でクリエイターズカードを出品中！'});
+  regular.push({id,msg:'🃏 '+shop+'にカードが'+rows.length+'枚並んでいます！'});
+ }
+ const sold=state.history.find(t=>t.seller_id===state.me.player_id&&(t.official_id||t.transaction_id?.startsWith('live-tx-'))&&isFinite(ago(t.created_at)));
+ if(sold)recent.push({id:'me',age:ago(sold.created_at),msg:'💰 あなたのお店でカードが売れました！'});
+ recent.sort((a,b)=>a.age-b.age);
+ const items=[],groups=[recent,rare,art,regular];
+ for(let i=0;i<Math.max(...groups.map(g=>g.length));i++)for(const group of groups)if(group[i])items.push(group[i]);
+ return {items,stores:shops.size,total:state.listings.length};
+}
+const board=el('aside','fairNews'),headline=btn('','newsLink',()=>{
+ if(currentNews){const id=currentNews.id;if(id!=='me'){const index=activeBooths().filter(s=>s.id!=='me').findIndex(s=>s.id===id);if(index<0)return;zone=Math.floor(index/PER_ZONE);}enterBooth(id);}
+}),totals=el('div','newsTotals'),message=el('span','newsText');
+let currentNews=null,newsTimer=0;
+headline.append(message,el('span','newsArrow','▶'));
+board.append(el('strong','newsTitle','📣 フリマ速報'),headline,totals);
+document.querySelector('.fairTools').before(board);
+function updateNews(){
+ clearInterval(newsTimer);
+ if(tab!=='fair')return;
+ const state=online.state,ready=state.enabled&&state.me;
+ const {items,stores,total}=ready?fairBulletins(state,cards,Date.now()):{items:[]};
+ totals.textContent=ready?(state.officialReady?'全区画':'取得分')+'　🏪 '+stores+'店舗　｜　🃏 出品 '+total+'枚':'';
+ let i=0;
+ function show(){
+  currentNews=items[i];
+  headline.disabled=!currentNews;
+  message.textContent=currentNews?.msg||(ready?'現在、出品中のカードはありません':'更新ボタンで出品情報を確認できます');
+  if(currentNews&&message.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+   message.animate([{opacity:.45,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:240});
+ }
+ show();
+ if(items.length>1)newsTimer=setInterval(()=>{
+  if(document.hidden||headline.matches(':active,:focus-visible,:hover'))return;
+  i=(i+1)%items.length;show();
+ },5000);
+}
 function enterBooth(id){go(id==='me'?'mine':'buy',id)}
 const skins=new Map(window.MARKET_SKINS.map(s=>[s.id,s]));
 function skinFor(id){return skins.get(online.skinFor(id))||skins.get('wood')}
@@ -213,7 +269,7 @@ function paintBalance413(value){
  }
  tick(begin);
 }
-function render(){const me=m.account('me'),list=$('list');paintBalance413(me.wallet);$('marketWalletNotice').textContent=me.error||'';$('marketWalletNotice').hidden=!me.error;$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){shopLayout();collection.textContent='🎨 所持カード';drawFair();return}
+function render(){updateNews();const me=m.account('me'),list=$('list');paintBalance413(me.wallet);$('marketWalletNotice').textContent=me.error||'';$('marketWalletNotice').hidden=!me.error;$('fairView').hidden=tab!=='fair';$('shopView').hidden=tab==='fair';if(tab==='fair'){shopLayout();collection.textContent='🎨 所持カード';drawFair();return}
 list.replaceChildren();list.classList.toggle('showcase',tab!=='history');$('ownerTools').hidden=tab==='buy';$('skinButton').hidden=tab!=='mine';$('vendorSpeechButton').hidden=tab!=='mine'&&tab!=='sell';$('addStock').hidden=tab==='sell';$('showHistory').hidden=tab==='history';$('backShelf').hidden=tab==='mine';$('shelfTitle').textContent=({buy:'陳列カード',sell:'棚に並べるカードを選ぶ',mine:'自分の陳列カード',history:'取引履歴'})[tab];shopLayout();$('sort').hidden=tab!=='buy';
 if(tab==='sell'){for(const c of m.catalog.filter(c=>me.stock[c.id]>0&&match(c))){const ready=online.state.enabled&&online.state.officialReady&&online.state.walletReady;const b=btn(ready?'出品する':'オンライン同期が必要',ready?'primary':'secondary',()=>online.sellOfficial(c));b.disabled=!ready;list.append(rowCard(c,[['meta','所持 '+me.stock[c.id]+'枚'],['meta',ready?'公式トレカ・1枚ずつ出品できます':(online.state.officialError||'公式カード取引の接続を確認してください。')]],[b]));}if(me.error)list.append(el('p','empty',me.error));}
 online.renderShelf(tab,seller,{list,rowCard,btn,match});$('shelfCount').textContent=list.children.length+' 件';if(!list.children.length)list.append(el('p','empty','該当するカードはありません。'))}
