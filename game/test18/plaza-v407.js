@@ -26,7 +26,7 @@
    b.classList.toggle('hasNews407',list.length>0);
    b.setAttribute('aria-label',b.dataset.name+(list.length?'、'+list.join('、'):''));
   }
-  if(panel.open&&ready)note.textContent=list.join('・')||'タコ民交流広場';
+  if(panel.open&&ready)note.textContent=list.join('・');
  }
  async function refresh(){
   if(document.hidden||!session)return;
@@ -55,7 +55,7 @@
  function enter(fromTitle){
   if(panel.open||frame)return;
   back.textContent=fromTitle?'◀ タイトルに戻る':'◀ 育成に戻る';
-  note.textContent='タコ民交流広場';
+  note.textContent='';
   ready=false;shown.clear();
   const child=document.createElement('iframe');frame=child;
   child.title='交流広場・青空フリマ';child.allow='clipboard-write';
