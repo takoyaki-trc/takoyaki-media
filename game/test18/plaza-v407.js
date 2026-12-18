@@ -59,6 +59,10 @@
   headerObserver=null;
   panel.classList.remove('atPlaza426');
   avatarButton.onclick=null;
+  panel.classList.remove('market427');
+  area.querySelector('strong').textContent='タコ民交流広場';
+  avatarButton.textContent='アバター変更';
+  avatarButton.removeAttribute('aria-label');
  }
  function bindHeader(main){
   const header=main.querySelector('header'),avatar=main.querySelector('#socialAvatarButton');
@@ -73,6 +77,35 @@
   headerObserver.observe(main,{attributes:true,attributeFilter:['class']});
   sync();
  }
+ function bindMarket(doc){
+  if(!doc?.getElementById('fairGround'))return;
+  const link=doc.querySelector('main>header a'),avatar=doc.getElementById('socialAvatarButton'),wallet=doc.querySelector('main>.wallet');
+  if(!link||!avatar||!wallet)return;
+  const go=link.cloneNode(true);
+  go.id='plazaLink427';
+  wallet.prepend(go);
+  const style=doc.createElement('style');
+  style.textContent=`
+   #plazaLink427{display:none}
+   body:not(.inShop) main>header,body:not(.inShop) #marketWalletLabel{display:none!important}
+   body:not(.inShop) main>.wallet{gap:5px;padding-inline:6px}
+   body:not(.inShop) #plazaLink427{display:grid;place-items:center;flex:none;min-height:34px;padding:0 7px;color:#fff1c6;background:#69402d;border:1px solid #e6b869;border-radius:8px;font:bold 12px system-ui;text-decoration:none}
+   @media(max-width:360px){body:not(.inShop) #wallet{font-size:14px}body:not(.inShop) #plazaLink427{padding-inline:4px}}
+  `;
+  doc.head.append(style);
+  const sync=()=>{
+   const fair=!doc.body.classList.contains('inShop');
+   panel.classList.toggle('market427',fair);
+   panel.classList.toggle('atPlaza426',fair);
+  };
+  area.querySelector('strong').textContent='青空フリマ';
+  avatarButton.textContent='⚙️';
+  avatarButton.setAttribute('aria-label','アバター変更');
+  avatarButton.onclick=()=>avatar.click();
+  headerObserver=new MutationObserver(sync);
+  headerObserver.observe(doc.body,{attributes:true,attributeFilter:['class']});
+  sync();
+ }
  function enter(fromTitle){
   if(panel.open||frame)return;
   back.textContent=fromTitle?'◀ タイトルに戻る':'◀ 育成に戻る';
@@ -83,7 +116,7 @@
   child.onload=()=>{
    if(frame!==child)return;
    resetHeader();
-   try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}}catch{}
+   try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else bindMarket(child.contentDocument)}catch{}
   };
   child.src='./social-preview.html?v=424';
   area.append(child);panel.showModal();back.focus();
