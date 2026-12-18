@@ -144,7 +144,7 @@ function shopLayout(){
  $('fairBack').hidden=fair;document.querySelector('.wallet').prepend($('fairBack'));$('fairBack').textContent='◀ 青空フリマ';
  if(fair){document.querySelector('.wallet').append(refresh);document.querySelector('.fairTools').append(collection);return}
  heading.append(collection,refresh);
- collection.textContent='🎨 所持';collection.setAttribute('aria-label','所持クリエイターズカード');
+ collection.textContent='🎨 所持';collection.setAttribute('aria-label','所持カード');
  $('toggleSearch').hidden=tab==='history';
  $('toggleSearch').setAttribute('aria-expanded',String(expanded));
  $('toggleSearch').textContent=expanded?'閉じる':'🔍'+($('search').value||$('rank').value!=='all'||$('cardKind').value!=='all'||$('sort').value!=='new'?'●':'');
