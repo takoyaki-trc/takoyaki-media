@@ -13,8 +13,31 @@ function actor(p,cls,x,y){const b=make('button','actor '+cls+(p.key===0?' mine':
 function clear(){clearInterval(timer);scene.replaceChildren();body.replaceChildren();$('socialMain').classList.remove('plazaMode');scene.classList.remove('plazaScene');selected=null;guest=null}
 function label(t){scene.append(make('div','sceneLabel',t))}
 function syncRooms(){return window.SocialRooms.sync().then(()=>{if(mode==="plaza"&&!selected)plaza();else if(mode==="home")room(selfPlayer());else if(mode==="history")history();}).catch(e=>{if(mode==="home"||mode==="plaza")toast(e.message+"。更新で再試行できます。");});}
-function plazaHeading(){heading("誰かに会いに行こう","🟢 5分以内　🟡 30分以内のタコ民");const list=window.SocialRooms.players();const row=make("div","row");row.append(action("お部屋一覧（"+list.length+"人）","secondary",roomDirectory),action("更新","secondary",syncRooms));body.append(row);}
-function roomDirectory(){const existing=document.getElementById("socialRoomDirectory");if(existing?.open)return;if(existing)existing.remove();const d=make("dialog","socialRoomDialog");d.id="socialRoomDirectory";const top=make("div","socialRoomTop"),h=make("h2","","みんなのお部屋");top.append(h,action("×","socialRoomClose",()=>d.close()));d.append(top);const list=window.SocialRooms.players();if(!list.length)d.append(make("p","socialRoomHint","公開されたお部屋はまだありません。"));for(const p of list){const b=action("","socialVisitItem",()=>{d.close();room(p)}),img=make("img"),info=make("div");img.src=p.url;img.alt="";info.append(make("b","",p.player),make("small","",p.name+" ／ お部屋へ ›"));b.append(img,info);d.append(b);}document.body.append(d);d.showModal();}
+let zone411=0;
+function recent411(p){return p.activeAt>0&&Date.now()-p.activeAt<=21600000}
+function plazaHeading(){heading("誰かに会いに行こう","🟢 5分以内　🟡 6時間以内のタコ民");const list=window.SocialRooms.players();const row=make("div","row");row.append(action("お部屋一覧（"+list.length+"人）","secondary",roomDirectory),action("更新","secondary",syncRooms));const total=Math.ceil(list.filter(recent411).length/6);
+ if(total>1)row.append(action('次の区画 '+(zone411+1)+'/'+total,'secondary',()=>{zone411=(zone411+1)%total;plaza()}));
+ body.append(row);}
+function roomDirectory(){const existing=document.getElementById("socialRoomDirectory");if(existing?.open)return;if(existing)existing.remove();const d=make("dialog","socialRoomDialog");d.id="socialRoomDirectory";const top=make("div","socialRoomTop"),h=make("h2","","みんなのお部屋");top.append(h,action("×","socialRoomClose",()=>d.close()));d.append(top);const list=window.SocialRooms.players();if(!list.length)d.append(make("p","socialRoomHint","公開されたお部屋はまだありません。"));if(list.length){
+ const input=make("input"),items=make("div"),nav=make("div","row");
+ input.type="search";input.placeholder="名前・タコ民で探す";input.setAttribute("aria-label",input.placeholder);
+ input.style.cssText="width:100%;border:1px solid #bd995f;border-radius:8px;padding:8px;font-size:16px;margin:6px 0";
+ let page=0;
+ function draw(){
+ const q=input.value.trim().normalize("NFKC").toLowerCase();
+ const hits=list.filter(p=>(p.player+" "+p.name).normalize("NFKC").toLowerCase().includes(q));
+ items.replaceChildren();nav.replaceChildren();nav.hidden=hits.length<=5;
+ if(!hits.length)items.append(make("p","socialRoomHint","該当するお部屋がありません。"));
+ for(const p of hits.slice(page*5,page*5+5)){const b=action("","socialVisitItem",()=>{d.close();room(p)}),img=make("img"),info=make("div");img.src=p.url;img.alt="";info.append(make("b","",p.player),make("small","",p.name+" ／ お部屋へ ›"));b.append(img,info);img.loading="lazy";items.append(b);}
+ if(hits.length>5){
+ const prev=action("◀ 前へ","secondary",()=>{page--;draw()}),next=action("次へ ▶","secondary",()=>{page++;draw()});
+ prev.disabled=page===0;next.disabled=(page+1)*5>=hits.length;
+ nav.append(prev,make("b","",(page+1)+" / "+Math.ceil(hits.length/5)),next);
+ }
+ }
+ input.oninput=()=>{page=0;draw()};d.append(input,nav,items);draw();
+ }
+ document.body.append(d);d.showModal();}
 function plaza(){
  clear();mode='plaza';title.textContent='タコ民交流広場';tabs();$('socialMain').classList.add('plazaMode');scene.classList.add('plazaScene');
  const map=make('div','plazaMap'),art=make('img','plazaImage');art.alt='交流広場の背景';art.draggable=false;map.append(art);scene.append(map);
@@ -23,11 +46,11 @@ function plaza(){
  art.onerror=()=>{art.classList.add('hidden');map.classList.remove('plazaReady');missing.classList.remove('hidden')};
  picker.onchange=()=>{const f=picker.files?.[0];if(!f||!/^image\//.test(f.type))return;if(localPlazaURL)URL.revokeObjectURL(localPlazaURL);localPlazaURL=URL.createObjectURL(f);art.src=localPlazaURL};
  art.src=localPlazaURL||'./social-plaza-bg.webp?v=28';
- const shop=make('button','plazaShop','トレカ販売所');shop.type='button';shop.onclick=e=>{e.stopPropagation();location.href='./market-preview.html?v=410'};map.append(shop);
- const actual=window.SocialRooms.players().filter(p=>Date.now()-p.activeAt<1800000);
+ const shop=make('button','plazaShop','トレカ販売所');shop.type='button';shop.onclick=e=>{e.stopPropagation();location.href='./market-preview.html?v=411'};map.append(shop);
+ const actual=window.SocialRooms.players().filter(recent411);if(zone411*6>=actual.length)zone411=0;
  const guides=window.SOCIAL_AVATAR.catalog().filter(a=>/^SCR-07[012]$/.test(a.id)&&a.url).map((a,i)=>({...players[i+1],id:a.id,url:a.url,name:a.name,player:a.name}));
- const plazaPlayers=[selfPlayer(),...(actual.length?actual.slice(0,6):guides)];
- const nodes=plazaPlayers.map((p,i)=>{const node=actor(p,'',...points[i]);if(p.online)node.querySelector('span').prepend(Date.now()-p.activeAt<300000?'🟢 ':'🟡 ');node.onclick=e=>{e.stopPropagation();choose(p,node,nodes)};map.append(node);return node});
+ const plazaPlayers=[selfPlayer(),...(actual.length?actual.slice(zone411*6,zone411*6+6):guides)];
+ const nodes=plazaPlayers.map((p,i)=>{const node=actor(p,'',...points[i]);if(p.online)node.querySelector('span').prepend(Date.now()-p.activeAt<=300000?'🟢 ':'🟡 ');node.onclick=e=>{e.stopPropagation();choose(p,node,nodes)};map.append(node);return node});
  scene.onclick=e=>{if(mode!=='plaza'||e.target.closest?.('.plazaMissing,button,input'))return;const r=map.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(x<16||x>84||y<40||y>74)return;nodes[0].style.left=x+'%';nodes[0].style.top=y+'%'};
  plazaHeading();
  let tick=0;timer=setInterval(()=>{if(mode!=='plaza'||actual.length||nodes.length<2)return;tick++;const i=1+tick%(nodes.length-1);if(selected?.key===i)return;const [x,y]=spots[(tick*3+i)%spots.length];nodes[i].style.left=x+'%';nodes[i].style.top=y+'%'},3300)
@@ -44,11 +67,11 @@ const buttons=make('div','row');buttons.style.marginTop='7px';buttons.append(act
 function history(){clear();mode='history';title.textContent='交流の記録';tabs();scene.onclick=null;const e=make('div','art room-art'),im=make('img');im.src=selfPlayer().room;im.alt='自分のお部屋';e.append(im);scene.append(e);const mine=actor(selfPlayer(),'roomActor',50,null);scene.append(mine);label('自分のお部屋');
 heading('交流の記録','届いたお知らせと自分が行った交流を確認できます。');window.SocialInteractions.history(body,scene,mine,toast)}
 $('socialAvatarButton').onclick=()=>window.SOCIAL_AVATAR.open(()=>{plaza();syncRooms();window.MarketShopProfile.avatar().catch(()=>{});});
-$('marketLink').onclick=()=>{location.href='./market-preview.html?v=410'};
+$('marketLink').onclick=()=>{location.href='./market-preview.html?v=411'};
 $('back').onclick=()=>{if(mode==='plaza')room(selfPlayer());else{plaza();syncRooms()}};for(const el of document.querySelectorAll('[data-tab]'))el.onclick=()=>{if(el.dataset.tab==='plaza'){plaza();syncRooms()}else if(el.dataset.tab==='home')room(selfPlayer());else history()};plaza();syncRooms();
 function refreshPlaza(){
  if(!document.hidden&&mode==='plaza'&&!document.querySelector('dialog[open]')){
- if(selected?.online&&Date.now()-selected.activeAt>=1800000)selected=null;
+ if(selected?.online&&!recent411(selected))selected=null;
  if(!selected)syncRooms();
  }
 }

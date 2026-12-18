@@ -142,7 +142,13 @@
    if(localError)list.append(create("p","empty","端末の作品を一部読み込めませんでした。"));
   }else{
    if(!state.enabled)return;
-   for(const t of state.history){const row=create("article","cardRow"),info=create("div","info");info.append(create("h3","",t.title),create("p","meta",(t.buyer_id===state.me.player_id?"購入":"販売")+" ／ "+t.created_at),create("p","price",money(t.price)+" OCTO"+((t.official_id||t.transaction_id?.startsWith("live-tx-"))?"":"（旧試験取引）")));row.append(info);list.append(row);}
+   for(const t of state.history){
+    const buy=t.buyer_id===state.me.player_id,sold=t.seller_id===state.me.player_id;
+    const row=create("article","trade411 "+(buy?"bought":sold?"sold":"")),info=create("div","tradeInfo");
+    const old=!t.official_id&&!t.transaction_id?.startsWith("live-tx-");
+    info.append(create("b","",t.title),create("strong","",(buy?"−":sold?"＋":"")+money(t.price)+" OCTO"),create("small","",t.created_at+(old?"（旧試験取引）":"")));
+    row.append(create("span","",buy?"購入":sold?"売却":"取引"),info);list.append(row);
+   }
   }
  }
  window.MARKET_ONLINE={slots,capacity,usage,state,bind,booths,name,offers,fetchImage,renderShelf,sellOfficial:c=>run(()=>sellOfficial(c)),skinFor,changeSkin:id=>run(()=>changeSkin(id))};
