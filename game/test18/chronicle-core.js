@@ -79,8 +79,8 @@ const ROOM_URLS=[
 'https://ul.h3z.jp/xs9SYCk4.png','https://ul.h3z.jp/HYd0Zk12.png','https://ul.h3z.jp/qJ8aMc9l.png','https://ul.h3z.jp/HS4caHhd.png','https://ul.h3z.jp/QXb2VpVj.png','https://ul.h3z.jp/Dt3uIlbJ.png','https://ul.h3z.jp/hFvwC4mn.png','https://ul.h3z.jp/yK2HXd6c.png','https://ul.h3z.jp/eNfN3qYs.png','https://ul.h3z.jp/gj6Y4sja.png','https://ul.h3z.jp/nCXcwTxP.png','https://ul.h3z.jp/93brGXUy.png','https://ul.h3z.jp/L45w08Dk.png'];
 // 画像の見た目を未確認のため、部屋名・ランクは仮割当。URLの順序は維持。
 const ROOM_RANKS=['N','R','N','UR','R','N','R','UR','R','LR','N','UR','LR'];
-const ROOM_BONUS={N:1,R:1.20,UR:1.50,LR:3.00};
-const RENT={N:4000,R:8000,UR:16000,LR:40000};
+const ROOM_BONUS={N:1,R:1.20,UR:1.50,LR:2.00};
+const RENT={N:4000,R:8000,UR:16000,LR:30000};
 const DEDICATED_ROOM_URLS={}; // actual dedicated room image URLs keyed by TN number
 const ROOMS=ROOM_URLS.map((url,i)=>({id:i,name:'お部屋 '+String(i+1).padStart(2,'0'),url,rarity:ROOM_RANKS[i],bonus:ROOM_BONUS[ROOM_RANKS[i]]}));
 CHARACTERS.forEach((ch,i)=>{const url=DEDICATED_ROOM_URLS[ch.id];if(url)ROOMS.push({id:ROOM_URLS.length+i,name:ch.name+'の部屋',characterId:ch.id,url,rarity:'R',bonus:ROOM_BONUS.R});});
