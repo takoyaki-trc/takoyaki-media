@@ -1,4 +1,5 @@
 /* Server-authoritative social events, with no economy or training mutations. */
+import {ensureRoomSchema} from './social-rooms.js';
 const PID=/^pilot-player-[a-f0-9-]{36}$/;
 const BONUS=Object.freeze({"agedama":{"power":5},"salt":{"speed":5},"spicy":{"guts":5},"oyster":{"stamina":5},"mentai":{"tech":5},"teritama":{"power":3,"stamina":2},"plain":{"speed":1,"power":1,"tech":1,"stamina":1,"guts":1}});
 const FLAVORS=new Set(Object.keys(BONUS));
@@ -7,14 +8,13 @@ const q=(env,s,...a)=>env.DB.prepare(s).bind(...a);
 const json=(x,status=200)=>Response.json(x,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const day=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 let ready;
-function schema(env){return ready||(ready=env.DB.batch([
- env.DB.prepare("CREATE TABLE IF NOT EXISTS social_room_profiles (player_id TEXT PRIMARY KEY REFERENCES players(player_id), room_id INTEGER CHECK(room_id IS NULL OR room_id BETWEEN 0 AND 12), avatar_id TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"),
+function schema(env){return ready||(ready=ensureRoomSchema(env).then(()=>env.DB.batch([
  env.DB.prepare("CREATE TABLE IF NOT EXISTS social_room_events (event_id TEXT PRIMARY KEY, sender_id TEXT NOT NULL REFERENCES players(player_id), recipient_id TEXT NOT NULL REFERENCES players(player_id), day_jst TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('visit','hello','like','bye','gift')), bucket TEXT NOT NULL CHECK(bucket IN ('visit','stamp','gift')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, read_at TEXT, claimed_at TEXT, CHECK(sender_id<>recipient_id), UNIQUE(sender_id,recipient_id,day_jst,bucket))"),
  env.DB.prepare("CREATE TABLE IF NOT EXISTS social_gift_flavors (event_id TEXT PRIMARY KEY REFERENCES social_room_events(event_id), flavor TEXT NOT NULL)"),
  env.DB.prepare("CREATE TABLE IF NOT EXISTS social_gift_uses (event_id TEXT PRIMARY KEY REFERENCES social_room_events(event_id), player_id TEXT NOT NULL REFERENCES players(player_id), career_id TEXT NOT NULL, week INTEGER NOT NULL, used_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(player_id,career_id,week))"),
  env.DB.prepare("CREATE INDEX IF NOT EXISTS social_room_events_inbox ON social_room_events(recipient_id,created_at)"),
  env.DB.prepare("CREATE INDEX IF NOT EXISTS social_room_events_month ON social_room_events(day_jst,recipient_id,kind)")
-]).catch(e=>{ready=null;throw e;}));}
+])).catch(e=>{ready=null;throw e;}));}
 export async function sendInteraction(env,id,d){
  const target=d?.recipient_id,kind=d?.kind;
  if(typeof target!=="string"||!PID.test(target)||target===id||!TYPES.has(kind))return json({error:"交流相手または操作が不正です"},400);

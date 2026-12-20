@@ -75,14 +75,51 @@ CHARACTERS.push(...SCR_CHARACTERS);
 CHARACTERS.forEach(ch=>{ch.rarity=characterRarity(ch.id);ch.initialStats=initialStats(ch.id);});
 function characterTraits(card){return {rarity:card.rarity,growth:card.growth,personality:card.personality};}
 function portrait(){return (CHARACTERS.find(c=>c.id===state.characterId)||CHARACTERS[0]).url}
+// ID 0..12 は旧セーブ互換のため固定。新規23種は13..35に追加。
 const ROOM_URLS=[
-'https://ul.h3z.jp/xs9SYCk4.png','https://ul.h3z.jp/HYd0Zk12.png','https://ul.h3z.jp/qJ8aMc9l.png','https://ul.h3z.jp/HS4caHhd.png','https://ul.h3z.jp/QXb2VpVj.png','https://ul.h3z.jp/Dt3uIlbJ.png','https://ul.h3z.jp/hFvwC4mn.png','https://ul.h3z.jp/yK2HXd6c.png','https://ul.h3z.jp/eNfN3qYs.png','https://ul.h3z.jp/gj6Y4sja.png','https://ul.h3z.jp/nCXcwTxP.png','https://ul.h3z.jp/93brGXUy.png','https://ul.h3z.jp/L45w08Dk.png'];
-// 画像の見た目を未確認のため、部屋名・ランクは仮割当。URLの順序は維持。
-const ROOM_RANKS=['N','R','N','UR','R','N','R','UR','R','LR','N','UR','LR'];
+"https://ul.h3z.jp/xs9SYCk4.png",
+"https://ul.h3z.jp/HYd0Zk12.png",
+"https://ul.h3z.jp/qJ8aMc9l.png",
+"https://ul.h3z.jp/HS4caHhd.png",
+"https://ul.h3z.jp/QXb2VpVj.png",
+"https://ul.h3z.jp/Dt3uIlbJ.png",
+"https://ul.h3z.jp/hFvwC4mn.png",
+"https://ul.h3z.jp/yK2HXd6c.png",
+"https://ul.h3z.jp/eNfN3qYs.png",
+"https://ul.h3z.jp/gj6Y4sja.png",
+"https://ul.h3z.jp/nCXcwTxP.png",
+"https://ul.h3z.jp/93brGXUy.png",
+"https://ul.h3z.jp/L45w08Dk.png",
+"/game/test18/room-assets/room-14.webp",
+"/game/test18/room-assets/room-15.webp",
+"/game/test18/room-assets/room-16.webp",
+"/game/test18/room-assets/room-17.webp",
+"/game/test18/room-assets/room-18.webp",
+"/game/test18/room-assets/room-19.webp",
+"/game/test18/room-assets/room-20.webp",
+"/game/test18/room-assets/room-21.webp",
+"/game/test18/room-assets/room-22.webp",
+"/game/test18/room-assets/room-23.webp",
+"/game/test18/room-assets/room-24.webp",
+"/game/test18/room-assets/room-25.webp",
+"/game/test18/room-assets/room-26.webp",
+"/game/test18/room-assets/room-27.webp",
+"/game/test18/room-assets/room-28.webp",
+"/game/test18/room-assets/room-29.webp",
+"/game/test18/room-assets/room-30.webp",
+"/game/test18/room-assets/room-31.webp",
+"/game/test18/room-assets/room-32.webp",
+"/game/test18/room-assets/room-33.webp",
+"/game/test18/room-assets/room-34.webp",
+"/game/test18/room-assets/room-35.webp",
+"/game/test18/room-assets/room-36.webp"
+];
+const ROOM_NAMES=["はじまりの茶の間","山あいのキャンプ場","陽だまりのリビング","ネオンゲーミングルーム","雪国の暖炉部屋","桜咲く城下町の和室","ボロアパート","タコ王の謁見の間","未来都市のサイバールーム","大富豪のペントハウス","夢見るプリンセスルーム","月夜の忍者屋敷","原始時代の洞窟","巨大クレーンゲームの中","呪われた洋館","オクト大金庫","旅するローカル列車","昭和の駄菓子屋","雪降る露天風呂","夏祭りのたこ焼き屋台","サーカス団の楽屋","魔法使いの研究室","星空を旅する寝台列車","湯けむり温泉旅館","キノコの森の小さな家","魔王の玉座","雲の上の天空宮殿","海賊船長の船室","森のツリーハウス","トレカコレクターの部屋","おばあちゃん家の夏休み","巨大たこ焼きの中","ジンベエザメの海底ラウンジ","地球を望む宇宙ステーション","レトロゲームセンター","かつお節に埋もれる猫の楽園"];
+const ROOM_RANKS=["N","N","N","R","R","R","N","LR","UR","LR","UR","UR","R","UR","UR","LR","R","N","UR","UR","R","R","UR","R","R","UR","LR","UR","N","N","N","LR","UR","LR","R","R"];
 const ROOM_BONUS={N:1,R:1.20,UR:1.50,LR:2.00};
 const RENT={N:4000,R:8000,UR:16000,LR:30000};
 const DEDICATED_ROOM_URLS={}; // actual dedicated room image URLs keyed by TN number
-const ROOMS=ROOM_URLS.map((url,i)=>({id:i,name:'お部屋 '+String(i+1).padStart(2,'0'),url,rarity:ROOM_RANKS[i],bonus:ROOM_BONUS[ROOM_RANKS[i]]}));
+const ROOMS=ROOM_URLS.map((url,i)=>({id:i,name:ROOM_NAMES[i],url,rarity:ROOM_RANKS[i],bonus:ROOM_BONUS[ROOM_RANKS[i]]}));
 CHARACTERS.forEach((ch,i)=>{const url=DEDICATED_ROOM_URLS[ch.id];if(url)ROOMS.push({id:ROOM_URLS.length+i,name:ch.name+'の部屋',characterId:ch.id,url,rarity:'R',bonus:ROOM_BONUS.R});});
 
 const ROOM_BOOK_KEY='test18_chronicle_room_collection_v1';
