@@ -2544,9 +2544,9 @@ function chronicleWalletRefresh(){const el=$('chronicleWallet');if(el)el.textCon
 function chronicleShowTitle(){
  chronicleWalletRefresh();
  window.__chronicleTitleActive=true;document.body.classList.add('chronicleTitleActive');document.querySelector('.app').inert=true;
- $('chronicleTitle').hidden=false;const c=chronicleContinueData();$('chronicleContinue').disabled=!c;$('chronicleSaveNote').textContent=c?(c.characterName||'育成準備中')+' / WEEK '+String(c.day).padStart(2,'0'):'セーブデータなし';roomBookSeed();
+ $('chronicleTitle').hidden=false;const c=chronicleContinueData();$('chronicleContinue').disabled=!c;$('chronicleSaveNote').textContent=c?(c.characterName||'育成準備中')+' / WEEK '+String(c.day).padStart(2,'0'):'セーブデータなし';roomBookSeed();window.__chronicleBgmController?.sceneChanged();
 }
-function chronicleHideTitle(){window.__chronicleTitleActive=false;document.body.classList.remove('chronicleTitleActive');document.querySelector('.app').inert=false;$('chronicleTitle').hidden=true;}
+function chronicleHideTitle(){window.__chronicleTitleActive=false;document.body.classList.remove('chronicleTitleActive');document.querySelector('.app').inert=false;$('chronicleTitle').hidden=true;window.__chronicleBgmController?.sceneChanged();}
 function chronicleCloseMovie(){chronicleStarting=false;$('chronicleOpening').hidden=true;const tools=$('chronicleOpening').querySelector('.chronicleMovieTools');if(tools)tools.style.display='';$('chronicleMovie').removeAttribute('src');}
 function chronicleLaunch(){
  chronicleHideTitle();close();ensureGrowth();render();

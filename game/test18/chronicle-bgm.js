@@ -37,18 +37,32 @@ for(let i=0;i<n;i++){L[i]*=.91/peak;R[i]*=.91/peak;}return {L,R,sr};
 (function installBGM(){
 "use strict";
 if(window.parent!==window&&new URLSearchParams(location.search).get("embed")==="1")return;
+// One manager per document, even when the script is inadvertently loaded again.
+if(window.__chronicleBgmController)return;
 const standalone=!document.getElementById("chronicleTitle"),key="takomin_chronicle_bgm_enabled_v1",get=id=>document.getElementById(id);
 let enabled=true;try{enabled=localStorage.getItem(key)!=="0"}catch(e){}
-let ctx=null,gain=null,source=null,track="",offset=0,startedAt=0,activeTrack="",unlocked=false,worker=null,request=0;const cache=new Map(),pending=new Map();
+let ctx=null,gain=null,source=null,track="",offset=0,startedAt=0,activeTrack="",unlocked=false,request=0,pageInactive=false;const cache=new Map(),pending=new Map();
 const vols={opening:.29,room:.26,jet:.31};
 function prepare(name){if(cache.has(name))return Promise.resolve(cache.get(name));if(pending.has(name))return pending.get(name);
 const job=new Promise((resolve,reject)=>{
 const fallback=()=>setTimeout(()=>{try{resolve(renderMusic(name))}catch(e){reject(e)}},0);
 try{const url=URL.createObjectURL(new Blob(["const renderMusic="+renderMusic.toString()+";self.onmessage=e=>{try{const a=renderMusic(e.data);self.postMessage(a,[a.L.buffer,a.R.buffer])}catch(err){self.postMessage({error:String(err)})}}"],{type:"text/javascript"}));const w=new Worker(url);URL.revokeObjectURL(url);w.onmessage=e=>{w.terminate();if(e.data.error)reject(Error(e.data.error));else resolve(e.data)};w.onerror=()=>{w.terminate();fallback()};w.postMessage(name);}catch(e){fallback()}
 }).then(data=>{cache.set(name,data);return data}).finally(()=>pending.delete(name));pending.set(name,job);return job;}
-function stop(keep){request++;if(source){if(keep&&ctx)offset+=(ctx.currentTime-startedAt);try{source.stop()}catch(e){}try{source.disconnect()}catch(e){}source=null;}activeTrack="";if(!keep)offset=0;}
+// Each playing track has its own gain bus; silence the old bus before starting another.
+function disposeMusic(s,g){
+ if(g){try{const t=ctx.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t)}catch(e){}try{g.disconnect()}catch(e){}}
+ if(s){try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}}
+}
+function stop(keep){
+ request++;
+ const s=source,g=gain;source=null;gain=null;activeTrack="";
+ if(s&&keep&&ctx)offset+=Math.max(0,ctx.currentTime-startedAt);
+ disposeMusic(s,g);
+ if(!keep)offset=0;
+}
 let lotteryUntil=0,returnFade=false;
 function ramp442(from,to){
+ if(!ctx||!gain)return;
  const t=ctx.currentTime,p=gain.gain;
  p.cancelScheduledValues(t);p.setValueAtTime(from,t);p.linearRampToValueAtTime(to,t+.8);
 }
@@ -67,16 +81,40 @@ window.lottery442={
   sync();
  }
 };
-function view(){if((get("tako432")&&(!source||ctx.currentTime>=lotteryUntil))||document.hidden||document.getElementById("support397"))return {name:track||"opening",paused:true};
+function view(){if((get("tako432")&&(!source||ctx.currentTime>=lotteryUntil))||pageInactive||document.hidden||document.getElementById("support397"))return {name:track||"opening",paused:true};
 if(standalone){const p=get("pause");const started=get("screen")?.classList.contains("ended")||p?.textContent==="一時停止";return {name:"opening",paused:!started};}
 if(get("dxGameHost")?.classList.contains("on")){let paused=!!window.__jetPending?.result;try{const d=get("dxGameFrame")?.contentDocument;paused=paused||!!d?.body?.classList.contains("jetPaused")}catch(e){}return {name:"jet",paused};}
 if(get("chronicleOpening")&&!get("chronicleOpening").hidden){let paused=false;try{paused=!!get("chronicleMovie")?.contentDocument?.getElementById("pause")?.textContent.includes("再開")}catch(e){}return {name:"opening",paused};}
 return {name:window.__chronicleTitleActive?"opening":"room",paused:false};}
-function sync(){const v=view();if(v.name!==track){stop(false);track=v.name;}if(!enabled||!unlocked||!ctx||ctx.state!=="running"||v.paused){if(source||activeTrack)stop(true);return;}if(source||activeTrack===track)return;
-const name=track,token=++request;activeTrack=name;prepare(name).then(data=>{if(token!==request||track!==name||!enabled||view().paused||ctx.state!=="running"){if(token===request)activeTrack="";return;}const b=ctx.createBuffer(2,data.L.length,data.sr);b.getChannelData(0).set(data.L);b.getChannelData(1).set(data.R);const s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(gain);if(returnFade&&name==="room")ramp442(0,vols[name]);
-else{gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setValueAtTime(vols[name],ctx.currentTime)}
-returnFade=false;offset=((offset%b.duration)+b.duration)%b.duration;startedAt=ctx.currentTime;s.start(0,offset);source=s;}).catch(e=>{if(token===request)activeTrack="";console.warn("Chronicle BGM:",e);});}
-function unlock(){if(!enabled)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!ctx){ctx=new A();gain=ctx.createGain();gain.connect(ctx.destination);}unlocked=true;if(ctx.state!=="running")ctx.resume().then(sync).catch(()=>{});else sync();}catch(e){console.warn("Chronicle BGM:",e)}}
+function sync(){
+ const v=view();
+ if(v.name!==track){stop(false);track=v.name;}
+ if(!enabled||!unlocked||!ctx||ctx.state!=="running"||v.paused){if(source||gain||activeTrack)stop(true);return;}
+ if(source||activeTrack===track)return;
+ const name=track,token=++request;activeTrack=name;
+ prepare(name).then(data=>{
+  // The scene may have changed while PCM was generated. Never start stale audio.
+  const now=view();
+  if(token!==request||track!==name||now.name!==name||now.paused||!enabled||!unlocked||ctx.state!=="running"||source){if(token===request&&!source)activeTrack="";return;}
+  let s=null,g=null;
+  try{
+   const b=ctx.createBuffer(2,data.L.length,data.sr);b.getChannelData(0).set(data.L);b.getChannelData(1).set(data.R);
+   g=ctx.createGain();g.gain.setValueAtTime(0,ctx.currentTime);g.connect(ctx.destination);
+   s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);
+   // Publish the only active nodes before starting, so even a failed start is cleaned up.
+   gain=g;source=s;
+   if(returnFade&&name==="room")ramp442(0,vols[name]);
+   else g.gain.setValueAtTime(vols[name],ctx.currentTime);
+   returnFade=false;offset=((offset%b.duration)+b.duration)%b.duration;startedAt=ctx.currentTime;s.start(0,offset);
+  }catch(e){
+   if((s&&source===s)||(g&&gain===g))stop(true);else{disposeMusic(s,g);activeTrack="";}
+   console.warn("Chronicle BGM:",e);
+  }
+ }).catch(e=>{if(token===request)activeTrack="";console.warn("Chronicle BGM:",e);});
+}
+// Core calls this synchronously after title/room changes; polling remains for overlays/iframe states.
+window.__chronicleBgmController=Object.freeze({sceneChanged:sync});
+function unlock(){if(!enabled)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!ctx||ctx.state==="closed"){ctx=new A();}unlocked=true;if(ctx.state!=="running")ctx.resume().then(sync).catch(()=>{});else sync();}catch(e){console.warn("Chronicle BGM:",e)}}
 const btns=[];function paint(){for(const b of btns){b.textContent=enabled?"♪ ON":"♪ OFF";b.setAttribute("aria-pressed",String(enabled));b.setAttribute("aria-label",enabled?"BGMをオフにする":"BGMをオンにする");}}
 function mount(parent,extra=""){if(!parent)return;const b=document.createElement("button");b.type="button";b.className="chronicleBgmButton "+extra;b.addEventListener("click",()=>{enabled=!enabled;try{localStorage.setItem(key,enabled?"1":"0")}catch(e){}paint();if(enabled)unlock();else stop(true);});parent.append(b);btns.push(b);}
 const css=document.createElement("style");css.textContent=".chronicleBgmButton{flex:0 0 auto;min-height:32px!important;padding:4px 7px!important;border:1px solid #b99a60!important;border-radius:5px!important;background:#252432!important;color:#ffeac0!important;font:bold 11px system-ui,sans-serif!important;white-space:nowrap!important;cursor:pointer;touch-action:manipulation}.chronicleBgmTitle{position:absolute;top:28px;right:10px;z-index:4}.chronicleBgmButton[aria-pressed=false]{opacity:.75}#dxGameHost .dxTop{gap:4px;padding-left:6px;padding-right:6px}#dxGameHost .dxTop span{min-width:0;overflow:hidden;text-overflow:ellipsis}.chronicleMovieTools{gap:4px!important}.chronicleMovieTools button{padding-left:6px!important;padding-right:6px!important}";
@@ -84,7 +122,7 @@ document.head.append(css);
 if(standalone)mount(document.querySelector(".top"));else{mount(document.querySelector(".chronicleStage"),"chronicleBgmTitle");mount(document.querySelector(".chronicleMovieTools"));mount(document.querySelector(".careerTools"));mount(document.querySelector("#dxGameHost .dxTop"));}
 paint();
 for(const event of ["pointerdown","touchend","keydown","click"])document.addEventListener(event,e=>{if(e.target?.closest?.(".chronicleBgmButton"))return;if(!unlocked||ctx?.state!=="running")unlock();},{capture:true,passive:true});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&enabled&&unlocked&&ctx?.state!=="running")ctx?.resume().then(sync).catch(()=>{});sync()});window.addEventListener("pagehide",()=>stop(true));window.addEventListener("pageshow",sync);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&enabled&&unlocked&&ctx?.state!=="running")ctx?.resume().then(sync).catch(()=>{});sync()});window.addEventListener("pagehide",()=>{pageInactive=true;stop(true)});window.addEventListener("pageshow",()=>{pageInactive=false;sync()});
 window.addEventListener("storage",e=>{if(e.key===key){enabled=e.newValue!=="0";paint();if(!enabled)stop(true);else sync()}});
 setInterval(sync,200);
 if(enabled)prepare("opening").catch(()=>{}); // generation in a worker, without autoplay
