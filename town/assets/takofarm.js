@@ -36,7 +36,6 @@
   const LS_MONTHLY_STATS = "ttc_monthly_stats_v1";
 
   const BASE_GROW_MS = 5 * 60 * 60 * 1000;
-  const READY_TO_BURN_MS = 24 * 60 * 60 * 1000;
   const TICK_MS = 1000;
   const BASE_RARITY_RATE = { N: 70, R: 20, SR: 8, UR: 1.8, LR: 0.2 };
 
@@ -1818,6 +1817,7 @@
     }
 
     const p = state.plots[i] || { state: "EMPTY" };
+    if (normalizePlotHarvest(p, Date.now())) saveState(state);
 
     if (p.state === "EMPTY") {
       if (!ensureLoadoutOrOpen()) return;
@@ -1907,26 +1907,28 @@
     saveBook(b);
   }
 
+  // Harvest has no expiry. Recover old, uncollected burnt plots without rerolling rewards.
+  function normalizePlotHarvest(p, now) {
+    if (!p) return false;
+    let changed = false;
+    if ((p.state === "GROW" && typeof p.readyAt === "number" && now >= p.readyAt) ||
+        (p.state === "BURN" && (p.seedId || p.reward))) {
+      p.state = "READY";
+      changed = true;
+    }
+    if (p.state === "READY" && Object.prototype.hasOwnProperty.call(p, "burnAt")) {
+      delete p.burnAt;
+      changed = true;
+    }
+    return changed;
+  }
+
   function tick() {
     const now = Date.now();
     let changed = false;
 
     for (let i = 0; i < MAX_PLOTS; i++) {
-      const p = state.plots[i];
-      if (!p) continue;
-
-      if (p.state === "GROW" && typeof p.readyAt === "number") {
-        if (now >= p.readyAt) {
-          p.state = "READY";
-          p.burnAt = p.readyAt + READY_TO_BURN_MS;
-          changed = true;
-        }
-      } else if (p.state === "READY" && typeof p.burnAt === "number") {
-        if (now >= p.burnAt) {
-          p.state = "BURN";
-          changed = true;
-        }
-      }
+      if (normalizePlotHarvest(state.plots[i], now)) changed = true;
     }
 
     if (changed) saveState(state);
@@ -1935,7 +1937,7 @@
 
   loadMonthlyStats();
   renderLoadout();
-  render();
+  tick();
   setInterval(tick, TICK_MS);
 
   window.__takofarm_onPlotTap = onPlotTap;
