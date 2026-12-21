@@ -41,7 +41,7 @@
   return {balance:after,buyResult};
  }
  function lock(fn){if(!navigator.locks?.request)throw Error("このブラウザでは安全な残高同期を利用できません");return navigator.locks.request("takomin-common-octo",fn);}
- async function sync(t=token()){if(!/^[a-f0-9]{64}$/.test(t))throw Error("OCTOの端末識別がありません");return lock(()=>syncInside(t));}
+ async function sync(t=token()){if(!/^[a-f0-9]{64}$/.test(t))throw Error("OCTOの端末識別がありません");return lock(()=>{if(token()!==t)throw Error('端末の本人情報が変更されました');return syncInside(t);});}
  async function buy(t,listing,price){
   if(!/^(?:(?:pilot|official)-list-[a-f0-9-]{36}|skin-list-[a-z]+)$/.test(listing)||!valid(price)||price<1)throw Error("出品情報が不正です");
   return lock(async()=>{
