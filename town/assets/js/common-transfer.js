@@ -252,7 +252,8 @@
   const TRC_CHRONICLE_KEYS = new Set(['test18_takoyaki_life_v44_shared_octo','test18_takoyaki_life_manual_save_v1','test18_takoyaki_life_roster_v1','test18_jet_profile_v1','test18_jet_personal_rank_v1','test18_jet_encyclopedia_v1','test18_chronicle_room_collection_v1','test18_chronicle_previous_career_v1','test18_monthly_best_v2','test18_sponsor_payouts_v1','test18_takoyaki_second_series_image_urls','test18_takoyaki_gacha_practice_count_v1','test18_takoyaki_life_v40_demo_only','test18_takoyaki_life_v39_demo_only','test18_takoyaki_life_v35_demo_only','test18_takoyaki_life_v31_demo_only','test18_takoyaki_life_v26_demo_only']);
   const EXTRA_KEYS = new Set(['ttc_user_name_v1','test18_auto_name_v444','test18_rename444','takomin_chronicle_bgm_enabled_v1','takoSound437','takoloto_vibration_436','takomin-workshop-404']);
   const DEVICE='takomin_creator_device_v1', BRIDGE='takomin_common_octo_bridge_v1', SESSION='takomin_creator_session_v1', BAL='roten_v1_octo';
-  function trcChronicleKey(k){return TRC_CHRONICLE_KEYS.has(k)||EXTRA_KEYS.has(k)||/^takoLoto432:[A-Za-z0-9:_-]{1,180}$/.test(k)||/^chronicle-407-sales-[A-Za-z0-9:_-]{1,180}$/.test(k)||/^test18_(?:scr_discovered:|jet_challenge_v1:|sponsor_legacy_|takoyaki_life_v44_shared_octo:)[A-Za-z0-9:_-]{1,180}$/.test(k);}
+  function legacyChronicleKey(k){return TRC_CHRONICLE_KEYS.has(k)||/^test18_(?:scr_discovered:|jet_challenge_v1:|sponsor_legacy_|takoyaki_life_v44_shared_octo:)[A-Za-z0-9:_-]{1,180}$/.test(k);}
+  function trcChronicleKey(k){return legacyChronicleKey(k)||EXTRA_KEYS.has(k)||/^takoLoto432:[A-Za-z0-9:_-]{1,180}$/.test(k)||/^chronicle-407-sales-[A-Za-z0-9:_-]{1,180}$/.test(k);}
   function knownKey(k){return trcChronicleKey(k)||k===DEVICE||k===BRIDGE||Object.values(KEY).includes(k)||Object.values(EXIST).includes(k)||/^(?:tf_v1_|roten_v1_|ttc_matching_|matching_heat_|kasumipi_gacha_)[A-Za-z0-9:_-]+$/i.test(k)||/tower|fish|takofish|tako_fish|tfish/i.test(k);}
   function trcOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
   function trcObject(o){return !!o&&typeof o==='object'&&!Array.isArray(o);}
@@ -310,7 +311,7 @@
       }else if(data.ver!==11)source=trcMergeBookLedger(source);
       const remove=[];
       if(combined||data.ver===11)for(let i=0;i<localStorage.length;i++){
-        const k=localStorage.key(i);if(k&&(data.ver===11?knownKey(k):trcChronicleKey(k))&&!trcOwn(source,k))remove.push(k);
+        const k=localStorage.key(i);if(k&&(data.ver===11?knownKey(k):legacyChronicleKey(k))&&!trcOwn(source,k))remove.push(k);
       }
       affected=[...new Set([...Object.keys(source),...remove])];
       snapshot=affected.map(k=>[k,localStorage.getItem(k)]);
