@@ -23,6 +23,7 @@
     matchingMeta: "ttc_matching_meta_v6",
     matchingHeat: "matching_heat_v1",
     affection: "roten_v1_guest_affection",
+    loginStreak: "loginbonus_v1_streak_state",
 
     kasumiGacha: "kasumipi_gacha_v2",
     kasumiBook: "kasumipi_gacha_book_v2"
@@ -311,7 +312,7 @@
       }else if(data.ver!==11)source=trcMergeBookLedger(source);
       const remove=[];
       if(combined||data.ver===11)for(let i=0;i<localStorage.length;i++){
-        const k=localStorage.key(i);if(k&&(data.ver===11?knownKey(k):legacyChronicleKey(k))&&!trcOwn(source,k))remove.push(k);
+        const k=localStorage.key(i);if(k&&(data.ver===11?knownKey(k):legacyChronicleKey(k))&&!trcOwn(source,k)&&!(k===EXIST.loginStreak&&data.backupRevision!==2))remove.push(k);
       }
       affected=[...new Set([...Object.keys(source),...remove])];
       snapshot=affected.map(k=>[k,localStorage.getItem(k)]);
@@ -400,10 +401,11 @@
     return {
       app: "takoyaki-trc",
       ver: 11,
+      backupRevision: 2,
       ...(includesChronicle ? { chronicleBackupVersion: 1 } : {}),
       kind: "town-and-chronicle-complete-v11",
       exportedAt: new Date().toISOString(),
-      note: "街・クロニクル共通。オンライン本人情報・自作カードの端末保存分も含みます。他人に渡さないでください。",
+      note: "街・クロニクル共通。みくじ、連続ログイン、マッチングカード・熱量、オンライン本人情報・自作カードの端末保存分も含みます。他人に渡さないでください。",
       keys
     };
   }
