@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>タコ民クロニクル｜突発訪問イベント試遊</title>
+<style>
+:root{color-scheme:dark;--night:#17111e;--ink:#281720;--gold:#f6ce76;--gold2:#ae7438;--cream:#fff0d0;--muted:#cab79c;--green:#7ed4a3}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#443040 0,#201623 48%,#110e18 100%);color:var(--cream);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;font-weight:650;min-height:100dvh}
+button,select{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:disabled{cursor:default;opacity:.52}button:focus-visible,select:focus-visible{outline:3px solid #7ee3ff;outline-offset:3px}
+.shell{max-width:480px;margin:auto;padding:12px 12px 28px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.brand{font-size:11px;letter-spacing:.1em;color:#e9bf78}.brand strong{display:block;color:var(--cream);font-size:20px;letter-spacing:.02em;line-height:1.3}
+.topActions{display:flex;gap:7px;align-items:center}
+.tiny{padding:8px 9px;border:1px solid #a17c50;background:#30212f;border-radius:6px;font-size:11px;white-space:nowrap;text-decoration:none;color:var(--cream)}
+.room-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:#342330;border:2px solid #af8048;border-bottom:0;font-size:13px;gap:8px}
+.room-head strong{font-size:14px}.week{color:#f6cc75;font-size:12px;letter-spacing:.07em;white-space:nowrap}
+.scene{position:relative;isolation:isolate;aspect-ratio:1/1;overflow:hidden;background:#63412e;border:3px solid #e0a85e;box-shadow:0 0 0 2px #432a24,inset 0 0 12px #100c12}
+.backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.vignette{position:absolute;inset:0;background:linear-gradient(0deg,rgba(27,12,25,.24),transparent 24%,transparent 82%,rgba(35,15,25,.12));pointer-events:none}
+.sprite{position:absolute;bottom:9.5%;width:36%;height:39%;display:flex;align-items:flex-end;justify-content:center;z-index:2;filter:drop-shadow(0 5px 2px rgba(26,15,26,.28));pointer-events:none}
+.sprite img{display:block;max-width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+.resident{left:12%}.resident img{animation:breathe 2.7s steps(2,end) infinite}
+.visitor{right:12%;opacity:0;transform:translateX(165%)}.visitor.present{opacity:1;transform:translateX(0)}.visitor.enter{animation:arrive 1.55s cubic-bezier(.19,.8,.29,1) both}.visitor.enter img{animation:step .28s steps(2,end) infinite}.visitor.leave{animation:depart 1.15s ease-in both}.visitor.bounce img{animation:hop .5s steps(5,end) 2}
+.shadow{position:absolute;bottom:8.7%;width:26%;height:3.5%;border-radius:50%;background:#24182a91;z-index:1;filter:blur(2px)}.shadow.left{left:17%}.shadow.right{right:17%;opacity:0;transition:opacity .35s}.shadow.right.show{opacity:1}
+@keyframes breathe{50%{transform:translateY(-2px)}}@keyframes arrive{0%{opacity:1;transform:translateX(165%)}100%{opacity:1;transform:translateX(0)}}@keyframes depart{0%{opacity:1;transform:translateX(0)}100%{opacity:1;transform:translateX(165%)}}@keyframes step{50%{transform:translateY(-5px)}}@keyframes hop{50%{transform:translateY(-15px)}}
+.nametag{position:absolute;bottom:5.8%;z-index:3;font-size:10px;padding:3px 7px;background:#281d2ce8;color:var(--cream);border:1px solid #e6bd76;border-radius:4px;max-width:46%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#resName{left:15%}#visitName{right:11%;display:none}#visitName.show{display:block}
+.notice{position:absolute;top:5%;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;text-align:center;color:#fff2be;background:#3f1e2a;border:2px solid #ffcf75;padding:9px 16px;box-shadow:0 3px 0 #3b181a,0 0 18px #ffcd6940;z-index:5;opacity:0;pointer-events:none;font-size:16px;letter-spacing:.07em}
+.notice.show{animation:announce 1.4s both}.notice.rare{background:#492768;border-color:#e7bcff;box-shadow:0 0 18px #c87aff99}
+@keyframes announce{0%{opacity:0;transform:translate(-50%,-8px) scale(.9)}15%,75%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-5px)}}
+.knock{position:absolute;right:5%;top:38%;background:#fff1d3;color:#614023;border:3px solid #654028;padding:7px 12px;box-shadow:2px 3px #301b2b;font-size:17px;opacity:0;z-index:4;transform:rotate(-6deg)}.knock.show{animation:knocking .68s steps(2,end) 2}@keyframes knocking{0%,100%{opacity:0}20%,80%{opacity:1;transform:rotate(6deg) scale(1.04)}}
+.mark{position:absolute;left:23%;bottom:47%;z-index:4;font-size:30px;text-shadow:2px 2px #3b252e;opacity:0}.mark.show{animation:surprise 1.05s both}@keyframes surprise{0%,100%{opacity:0;transform:translateY(4px)}15%,75%{opacity:1;transform:translateY(-5px)}}
+.sparkles{position:absolute;inset:0;z-index:4;pointer-events:none;display:none}.sparkles.show{display:block;animation:spark .9s ease-out both}.sparkles i{position:absolute;left:var(--x);top:var(--y);width:8px;height:8px;background:var(--gold);box-shadow:0 0 10px #ffdf82;transform:rotate(45deg)}@keyframes spark{0%{opacity:0;transform:scale(.7)}30%{opacity:1}100%{opacity:0;transform:scale(1.12)}}
+.stats{display:grid;grid-template-columns:1.05fr 1fr 1fr;gap:5px;margin:7px 0 11px}
+.stat{background:#30212e;border:1px solid #805b43;padding:7px 8px;min-width:0;font-size:10px;color:#cdb499}.stat strong{display:block;color:var(--cream);font-size:16px;margin-top:2px;font-variant-numeric:tabular-nums}.stat strong.gain{color:#a4f5b4}
+.bar{height:4px;background:#4e392c;margin-top:4px}.bar i{display:block;height:100%;width:70%;background:#8fce8f;transition:width .35s}
+.dialogue{position:relative;background:linear-gradient(#fff5d9,#f4dfb8);border:3px solid #a8743c;outline:1px solid #f4c77a;border-radius:8px;color:#31201d;box-shadow:0 4px 0 #100a16;min-height:185px;padding:15px 12px 12px}
+.dialogue h2{font-size:14px;margin:0 0 7px;color:#75451c;display:flex;gap:6px;align-items:center}
+.dialogue p{font-size:15px;line-height:1.7;margin:0 0 10px;min-height:48px;white-space:pre-line}
+.action{width:100%;padding:12px 10px;background:linear-gradient(#a95f3a 0 45%,#864027 46%);border:2px solid #f2c56c;outline:1px solid #6e4129;box-shadow:inset 0 0 0 2px #633223,0 3px 0 #6a4229;color:#fff4cf;font-size:15px;font-weight:800;border-radius:5px;text-shadow:0 1px #5c2917}
+.action:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #633223}.action.alt{background:linear-gradient(#41666a 0 45%,#29464d 46%);box-shadow:inset 0 0 0 2px #253a43,0 3px 0 #6a4229}
+.choices{display:grid;gap:8px;margin-top:4px}.choice{background:#fff3d5;border:2px solid #b67e40;border-left:5px solid #b67e40;border-radius:5px;text-align:left;color:#34241e;font-weight:800;min-height:44px;padding:9px 11px;font-size:13px}.choice:active{background:#e9c989}
+.result{background:#e9d7ae;border:1px solid #a88747;padding:10px;margin-bottom:12px;border-radius:5px;display:flex;align-items:center;gap:9px;color:#468038;font-weight:850;font-size:14px}
+.result .em{font-size:21px}.result small{display:block;color:#75562a;font-size:11px;font-weight:650}
+.controls{margin-top:16px;border-top:1px solid #775034;padding-top:12px}
+.event-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}.event-options button{min-height:40px;background:#30232e;border:1px solid #a47b4f;border-radius:5px;padding:8px;text-align:left;font-size:12px}.event-options button[aria-pressed=true]{border-color:#f0c66a;background:#604127;color:#fff0be}
+.controls label{display:block;font-size:11px;color:#b9a18a;margin:0 0 6px}.selectrow{display:flex;gap:7px;align-items:center;margin:11px 0}.selectrow select{width:100%;border:1px solid #9c734b;border-radius:5px;background:#30232e;padding:8px;font-size:12px}.selectrow label{margin:0;flex:none}
+.footer{color:#b1a092;text-align:center;font-size:11px;line-height:1.6;margin:12px 0}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+ <header class="topbar"><div class="brand">TAKOMIN CHRONICLE<strong>突発訪問イベント</strong></div><div class="topActions"><button class="tiny" id="sound">♪ ON</button><a class="tiny" href="./">本編へ</a></div></header>
+ <div class="room-head"><strong id="roomName">キノコの森の小さな家</strong><span class="week" id="week">WEEK 18 / 72</span></div>
+ <section class="scene" aria-label="育成ルーム">
+ <img class="backdrop" id="roomArt" alt="キノコの森の小さな家" src="./room-assets/room-25.webp">
+ <div class="vignette"></div><div class="shadow left"></div><div class="shadow right" id="visitorShadow"></div>
+ <div class="sprite resident" id="resident"><img src="https://ul.h3z.jp/bnmEBuVy.png" alt="タコにゃん"></div>
+ <div class="sprite visitor" id="visitor"><img id="visitorArt" alt="" decoding="async"></div>
+ <span class="nametag" id="resName">タコにゃん</span><span class="nametag" id="visitName"></span>
+ <div class="knock" id="knock">コンコン！</div><div class="mark" id="surprise">❗</div><div class="notice" id="notice"></div>
+ <div id="sparkles" class="sparkles" aria-hidden="true"><i style="--x:19%;--y:68%"></i><i style="--x:35%;--y:57%"></i><i style="--x:45%;--y:73%"></i><i style="--x:72%;--y:53%"></i><i style="--x:83%;--y:68%"></i><i style="--x:63%;--y:80%"></i></div>
+ </section>
+ <div class="stats"><div class="stat">体力<strong id="hp">70 / 100</strong><div class="bar"><i id="healthBar"></i></div></div><div class="stat">技術<strong id="skill">148</strong><div class="bar"><i style="width:50%;background:#e1a95f"></i></div></div><div class="stat">所持 OCTO<strong id="octo">30,000</strong></div></div>
+ <section class="dialogue" aria-live="polite" aria-label="イベント会話">
+ <h2 id="speaker">タコにゃん</h2><p id="line">今日はどんなことが起きるかにゃ？</p>
+ <div id="result"></div><div id="actions"><button id="start" class="action">次の週へ進む ›</button></div>
+ </section>
+ <section class="controls"><label>試遊するイベントを選ぶ</label><div class="event-options" id="eventOptions"></div><div class="selectrow"><label for="roomSelect">お部屋</label><select id="roomSelect"><option value="25">キノコの森の小さな家</option><option value="24">湯けむり温泉旅館</option><option value="22">魔法使いの研究室</option><option value="28">海賊船長の船室</option><option value="32">巨大たこ焼きの中</option></select><button class="tiny" id="reset">リセット</button></div></section>
+ <p class="footer">試遊版では毎週1回イベントが発生します。<br>本編の育成・セーブ・OCTOには一切反映されません。</p>
+</main>
+<script src="./chronicle-secret-art.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const events = [
+ {key:"gift",label:"おすそわけ",name:"返し職人タコ民",img:"https://ul.h3z.jp/VD8XA3M5.png",title:"突然のおすそわけ",rare:false,
+ intro:"よっ！ ちょっと近くまで来たんだ。\n焼きたてを持ってきたぞ！",
+ second:"一緒に食べるか？ それとも、返しのコツを教えてやろうか？",
+ choices:[{label:"一緒にたこ焼きを食べる",line:"うまいもん食べれば元気も出る！",hp:20,skill:0,octo:0},{label:"返しのコツを教えてもらう",line:"よし、その調子！ 手首の角度が決め手だぞ！",hp:-5,skill:18,octo:0},{label:"手伝ってお礼をもらう",line:"助かったぜ！ これはお駄賃だ。",hp:-8,skill:4,octo:2500}]},
+ {key:"nav",label:"迷子の訪問者",name:"ナビタコ民",img:"https://ul.h3z.jp/ATPXGlod.png",title:"迷子の訪問者",rare:false,
+ intro:"あれっ……ここはどこ？\n地図通りのはずなのに！",
+ second:"助かった〜！ 一緒に道を探してくれない？",
+ choices:[{label:"地図を一緒に読む",line:"なるほど、この道だったのか！",hp:0,skill:12,octo:0},{label:"近道を教えてあげる",line:"お礼にこれ、受け取って！",hp:0,skill:0,octo:1800},{label:"まずは休んでもらう",line:"ほっとしたよ。君も一緒に休もう！",hp:12,skill:0,octo:0}]},
+ {key:"money",label:"謎の投資話",name:"札束タコ民",img:"./tn058-standing-v409.png",title:"謎の投資話",rare:true,
+ intro:"君の成長をずっと見ていた。\nなかなか見込みがあるじゃないか。",
+ second:"育成費を支援しよう。君ならどう使う？",
+ choices:[{label:"トレーニング設備に使う",line:"期待しているぞ！ しっかり鍛えたまえ。",hp:0,skill:25,octo:0},{label:"家賃のために貯金する",line:"堅実だな。これを受け取れ。",hp:0,skill:0,octo:6500},{label:"食事と休養に使う",line:"身体は資本だ。正しい選択だな。",hp:30,skill:0,octo:0}]},
+ {key:"fortune",label:"みこぴの占い",name:"みこぴ",secret:"071",title:"運命のおみくじ",rare:true,
+ intro:"ふふっ、突然で驚いたかしら？\nあなたの未来を占ってあげましょう。",
+ second:"何を願う？ 運命はあなたの選択次第よ。",
+ choices:[{label:"もっと強くなりたい",line:"大吉！ 新しい力が目覚めそうね。",hp:0,skill:35,octo:0},{label:"金運が上がりますように",line:"大吉！ 黄金色の運気が舞い込んだわ。",hp:0,skill:0,octo:10000},{label:"元気で暮らしたい",line:"大吉！ 心も身体も、健やかにね。",hp:40,skill:0,octo:0}]},
+ {key:"takopi",label:"たこぴの手土産",name:"たこぴ",secret:"072",title:"たこぴからの手土産",rare:true,
+ intro:"コンコン！ たこぴが遊びに来たたこ！\nおいしいたこ焼き、持ってきたたこ〜！",
+ second:"どれにするたこ？ 一緒に過ごすたこ！",
+ choices:[{label:"一緒にたこ焼きを食べる",line:"いっぱい食べて元気もりもりたこ！",hp:25,skill:0,octo:0},{label:"カードについて語り合う",line:"新しい発見がいっぱいたこ！",hp:0,skill:28,octo:0},{label:"お手伝いをする",line:"ありがとうたこ！ ごほうびたこ！",hp:-5,skill:0,octo:6000}]},
+ {key:"random",label:"おまかせ（ランダム）"}
+];
+const rooms={25:"キノコの森の小さな家",24:"湯けむり温泉旅館",22:"魔法使いの研究室",28:"海賊船長の船室",32:"巨大たこ焼きの中"};
+let model={week:18,hp:70,skill:148,octo:30000},selected="random",active=null,phase="idle",sequence=0,sound=true,ctx=null;
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait=ms=>new Promise(r=>setTimeout(r,reduced?1:ms));
+const fmt=n=>n.toLocaleString("ja-JP");
+function play(freqs,tempo=100){if(!sound)return;try{ctx ||= new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume().catch(()=>{});const start=ctx.currentTime;freqs.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="square";o.frequency.value=f;g.gain.setValueAtTime(.045,start+i*tempo/1000);g.gain.exponentialRampToValueAtTime(.001,start+i*tempo/1000+.11);o.connect(g);g.connect(ctx.destination);o.start(start+i*tempo/1000);o.stop(start+i*tempo/1000+.12)})}catch(_){}}
+function stats(changes=[]){$("week").textContent="WEEK "+String(model.week).padStart(2,"0")+" / 72";$("hp").textContent=model.hp+" / 100";$("healthBar").style.width=model.hp+"%";$("skill").textContent=fmt(model.skill);$("octo").textContent=fmt(model.octo);["hp","skill","octo"].forEach(k=>$(k).classList.toggle("gain",changes.includes(k)));if(changes.length)setTimeout(()=>["hp","skill","octo"].forEach(k=>$(k).classList.remove("gain")),1250)}
+function makeButton(label,cls,fn){const b=document.createElement("button");b.className=cls;b.textContent=label;b.onclick=fn;return b}
+function actions(...buttons){$("actions").replaceChildren(...buttons)}
+function speak(name,line){$("speaker").textContent=name;$("line").textContent=line}
+function controls(){document.querySelectorAll("#eventOptions button").forEach(b=>{b.disabled=phase!=="idle";b.setAttribute("aria-pressed",String(b.dataset.key===selected))});$("roomSelect").disabled=phase!=="idle"}
+function toggle(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function reset(){sequence++;phase="idle";active=null;model={week:18,hp:70,skill:148,octo:30000};$("visitor").className="sprite visitor";$("visitorShadow").classList.remove("show");$("visitName").classList.remove("show");$("notice").className="notice";$("knock").classList.remove("show");$("surprise").classList.remove("show");$("sparkles").classList.remove("show");$("result").replaceChildren();stats();speak("タコにゃん","今日はどんなことが起きるかにゃ？");actions(makeButton("次の週へ進む ›","action",start));controls()}
+function chooseEvent(){if(selected!=="random")return events.find(e=>e.key===selected);const pool=events.filter(e=>e.key!=="random");const normal=pool.filter(e=>!e.rare),rare=pool.filter(e=>e.rare);const p=Math.random()<.28?rare:normal;return p[Math.floor(Math.random()*p.length)]}
+async function start(){if(phase!=="idle")return;phase="arrival";const token=++sequence;active=chooseEvent();model.week=model.week>=72?1:model.week+1;stats();controls();$("result").replaceChildren();actions();speak("タコにゃん","……ん？ 誰か来たみたいにゃ。");$("notice").textContent=active.rare?"✦ 特別な訪問者！？":"突発イベント発生！";$("notice").className="notice"+(active.rare?" rare":"");toggle($("notice"),"show");toggle($("knock"),"show");toggle($("surprise"),"show");play([180,180],170);const a=$("visitorArt");a.src=active.img||(typeof SCR_POSES!=="undefined"?SCR_POSES[active.secret]?.[0]:"")||"https://ul.h3z.jp/Sh6MHLfd.png";a.alt=active.name;
+ await wait(1350);if(sequence!==token)return;$("visitor").className="sprite visitor enter present";$("visitorShadow").classList.add("show");play(active.rare?[392,523,659,784]:[392,523],100);await wait(1600);if(sequence!==token)return;$("visitor").className="sprite visitor present";$("visitName").textContent=active.name;$("visitName").classList.add("show");phase="hello";speak(active.name,active.intro);actions(makeButton("会話を続ける ›","action",dialogue))}
+function dialogue(){if(phase!=="hello")return;phase="choice";speak(active.name,active.second);const list=document.createElement("div");list.className="choices";active.choices.forEach((c,i)=>list.append(makeButton((i+1)+"　"+c.label,"choice",()=>resolve(c))));actions(list);play([523],85)}
+function resolve(c){if(phase!=="choice")return;phase="result";const old={...model};model.hp=Math.max(0,Math.min(100,model.hp+c.hp));model.skill+=c.skill;model.octo+=c.octo;const change=(a,b,n)=>a!==b?n+" "+(b>a?"+":"")+fmt(b-a):null;const diffs=[change(old.hp,model.hp,"体力"),change(old.skill,model.skill,"技術"),change(old.octo,model.octo,"OCTO")].filter(Boolean);stats(["hp","skill","octo"].filter(k=>model[k]!==old[k]));speak(active.name,c.line);const res=document.createElement("div");res.className="result";const em=document.createElement("span");em.className="em";em.textContent="✦";const detail=document.createElement("div");detail.textContent=diffs.join(" ／ ")||"楽しい時間を過ごした！";const s=document.createElement("small");s.textContent="イベント結果";detail.appendChild(s);res.append(em,detail);$("result").replaceChildren(res);toggle($("sparkles"),"show");toggle($("visitor"),"bounce");play([523,659,784,1047],115);actions(makeButton("見送る ›","action",leave))}
+async function leave(){if(phase!=="result")return;phase="departure";const token=sequence;$("result").replaceChildren();speak(active.name,"また遊びに来るね！");actions();$("visitor").className="sprite visitor present leave";$("visitName").classList.remove("show");$("visitorShadow").classList.remove("show");play([659,523,392],120);await wait(1200);if(sequence!==token)return;$("visitor").className="sprite visitor";phase="idle";speak("タコにゃん",active.title+"があったにゃ。\n次は誰が来るかな？");actions(makeButton("次の週へ進む ›","action",start));active=null;controls()}
+events.forEach(e=>{const b=makeButton(e.label,"",()=>{if(phase!=="idle")return;selected=e.key;controls()});b.dataset.key=e.key;$("eventOptions").append(b)});
+$("roomSelect").onchange=()=>{const i=$("roomSelect").value;$("roomArt").src="./room-assets/room-"+i+".webp";$("roomArt").alt=rooms[i];$("roomName").textContent=rooms[i]};
+$("reset").onclick=reset;$("sound").onclick=()=>{sound=!sound;$("sound").textContent=sound?"♪ ON":"♪ OFF";if(sound)play([523],90)};reset();
+</script>
+</body>
+</html>
