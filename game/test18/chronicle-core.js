@@ -145,8 +145,13 @@ function roomBookDetail(id){
 }
 function roomBookScreen(){
  roomBookSeed();const db=roomBookRead(),found=ROOMS.filter(r=>!!db[String(r.id)]).length,total=ROOMS.length,esc=escapeCardText;
- const tiles=ROOMS.map(r=>{const known=!!db[String(r.id)];return '<button class="roomBookCard" type="button" data-room-book="'+r.id+'" '+(known?'':'disabled')+'>'+(known?'<img loading="lazy" src="'+esc(r.url)+'" alt="'+esc(r.name)+'">':'<span class="roomBookUnknown">?</span>')+'<b>'+ (known?esc(r.name):'？？？')+'</b><small>'+ (known?esc(r.rarity)+' ／ 獲得済み':'未発見')+'</small></button>'}).join('');
- open('🏠 お部屋図鑑','<div class="roomBookHead"><small>COLLECTION / 発見率</small><strong>'+found+' / '+total+'</strong><span class="roomBookTrack"><i style="width:'+(total?found/total*100:0)+'%"></i></span><b>'+(found===total?'称号：お部屋コレクター':'あと '+(total-found)+'種類')+'</b></div><p class="notice">ガチャで獲得したお部屋が登録されます。育成をやり直しても図鑑は残ります。</p><div class="roomBookGrid">'+tiles+'</div>'+(roomBookRecord.failed?'<p>図鑑の保存に失敗しました。</p>':'')+'<p class="sub">以前の獲得履歴は現在のセーブや保存選手から確認できる分のみ登録されます。</p>');
+ const tile=r=>{const known=!!db[String(r.id)];return '<button class="roomBookCard" type="button" data-room-book="'+r.id+'" '+(known?'':'disabled')+'>'+(known?'<img loading="lazy" src="'+esc(r.url)+'" alt="'+esc(r.name)+'">':'<span class="roomBookUnknown">?</span>')+'<b>'+ (known?esc(r.name):'？？？')+'</b><small>'+ (known?esc(r.rarity)+' ／ 獲得済み':'未発見')+'</small></button>'};
+ const groups=RANKS.map(rank=>{
+  const rooms=ROOMS.filter(r=>r.rarity===rank);if(!rooms.length)return '';
+  const count=rooms.filter(r=>!!db[String(r.id)]).length;
+  return '<section class="roomBookGroup" data-rank="'+rank+'" aria-labelledby="roomBookRank-'+rank+'"><h3 class="roomBookRankHead" id="roomBookRank-'+rank+'"><span>'+rank+'</span><small>'+count+' / '+rooms.length+' 種類'+(count===rooms.length?'　コンプリート':'')+'</small></h3><div class="roomBookGrid">'+rooms.map(tile).join('')+'</div></section>';
+ }).join('');
+ open('🏠 お部屋図鑑','<div class="roomBookHead"><small>COLLECTION / 発見率</small><strong>'+found+' / '+total+'</strong><span class="roomBookTrack"><i style="width:'+(total?found/total*100:0)+'%"></i></span><b>'+(found===total?'称号：お部屋コレクター':'あと '+(total-found)+'種類')+'</b></div><p class="notice">ガチャで獲得したお部屋が登録されます。育成をやり直しても図鑑は残ります。</p>'+groups+(roomBookRecord.failed?'<p>図鑑の保存に失敗しました。</p>':'')+'<p class="sub">以前の獲得履歴は現在のセーブや保存選手から確認できる分のみ登録されます。</p>');
  document.querySelectorAll('[data-room-book]:not([disabled])').forEach(b=>b.onclick=()=>roomBookDetail(Number(b.dataset.roomBook)));
 }
 
