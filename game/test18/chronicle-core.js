@@ -2618,7 +2618,7 @@ function chronicleInit(){
  $('chronicleNewCancel').onclick=()=>$('chronicleNewDialog').close();
  $('chronicleNewConfirm').onclick=()=>{const dialog=$('chronicleNewDialog');if(!dialog.open)return;dialog.close();chronicleStartOpening();};
  $('chronicleNewDialog').addEventListener('close',()=>{if(!chronicleStarting&&window.__chronicleTitleActive)$('chronicleNew').focus();});
- $('chronicleContinue').onclick=chronicleContinue;$('chronicleTransfer').onclick=chronicleTransferScreen;
+ $('chronicleContinue').onclick=chronicleContinue;
  $('chronicleJet').onclick=()=>rosterScreen();$('chronicleRooms').onclick=roomBookScreen;$('chronicleRank').onclick=()=>{if(typeof jrRankHub==='function')jrRankHub();else showJETRanking();};
  $('chronicleCancelMovie').onclick=chronicleCloseMovie;$('chronicleSkipMovie').onclick=chronicleTransitionToCareer;
  window.addEventListener('message',e=>{if(chronicleStarting&&e.origin===location.origin&&e.source===$('chronicleMovie').contentWindow&&e.data?.type==='chronicle-opening-finished')chronicleTransitionToCareer();});
