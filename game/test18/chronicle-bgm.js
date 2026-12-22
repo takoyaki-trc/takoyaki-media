@@ -41,7 +41,13 @@ if(window.parent!==window&&new URLSearchParams(location.search).get("embed")==="
 if(window.__chronicleBgmController)return;
 const standalone=!document.getElementById("chronicleTitle"),key="takomin_chronicle_bgm_enabled_v1",get=id=>document.getElementById(id);
 let enabled=true;try{enabled=localStorage.getItem(key)!=="0"}catch(e){}
-let ctx=null,gain=null,source=null,track="",offset=0,startedAt=0,activeTrack="",unlocked=false,request=0,pageInactive=false;const cache=new Map(),pending=new Map();
+let ctx=null,master=null,gain=null,source=null,track="",offset=0,startedAt=0,activeTrack="",unlocked=false,request=0,pageInactive=false,retiring=0;const cache=new Map(),pending=new Map();
+// The last interacted-with Chronicle document owns music; older tabs cannot restart it by polling.
+const focusKey="takomin_chronicle_music_owner_v469",owner=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+let focusStorage=true;
+function ownsMusic(){try{return !focusStorage||localStorage.getItem(focusKey)===owner}catch(e){return true}}
+function claimMusic(){if(pageInactive||document.hidden)return false;try{localStorage.setItem(focusKey,owner)}catch(e){focusStorage=false}return ownsMusic()}
+function releaseMusic(){try{if(ownsMusic())localStorage.removeItem(focusKey)}catch(e){}}
 const vols={opening:.29,room:.26,jet:.31};
 function prepare(name){if(cache.has(name))return Promise.resolve(cache.get(name));if(pending.has(name))return pending.get(name);
 const job=new Promise((resolve,reject)=>{
@@ -60,6 +66,27 @@ function stop(keep){
  disposeMusic(s,g);
  if(!keep)offset=0;
 }
+// At title/room boundaries, retire the entire previous Web Audio engine, not only
+// its known source. This also kills any orphaned nodes in that context.
+function retireContext(){
+ const old=ctx,m=master;
+ stop(false);ctx=null;master=null;
+ if(m){try{m.gain.cancelScheduledValues(old.currentTime);m.gain.setValueAtTime(0,old.currentTime)}catch(e){}try{m.disconnect()}catch(e){}}
+ if(!old||old.state==="closed")return;
+ retiring++;
+ let done=false;
+ const finish=()=>{if(done)return;done=true;retiring--;sync()};
+ try{Promise.resolve(old.close()).then(finish,()=>{try{Promise.resolve(old.suspend()).then(finish,finish)}catch(e){finish()}})}catch(e){try{Promise.resolve(old.suspend()).then(finish,finish)}catch(e){finish()}}
+}
+function ensureContext(){
+ if(!enabled||!unlocked||!ownsMusic()||pageInactive||document.hidden)return;
+ try{
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  if(!ctx||ctx.state==="closed"){ctx=new A();master=ctx.createGain();master.gain.setValueAtTime(1,ctx.currentTime);master.connect(ctx.destination)}
+  const current=ctx;
+  if(current.state!=="running")current.resume().then(()=>{if(ctx===current)sync()}).catch(()=>{});
+ }catch(e){console.warn("Chronicle BGM:",e)}
+}
 let lotteryUntil=0,returnFade=false;
 function ramp442(from,to){
  if(!ctx||!gain)return;
@@ -67,7 +94,7 @@ function ramp442(from,to){
  p.cancelScheduledValues(t);p.setValueAtTime(from,t);p.linearRampToValueAtTime(to,t+.8);
 }
 window.lottery442={
- context:()=>enabled&&ctx?.state==="running"?ctx:null,
+ context:()=>enabled&&ownsMusic()&&ctx?.state==="running"?ctx:null,
  enter(){
   if(source&&track==="room"&&ctx.state==="running"){
    lotteryUntil=ctx.currentTime+.8;ramp442(gain.gain.value,0);
@@ -88,18 +115,21 @@ if(get("chronicleOpening")&&!get("chronicleOpening").hidden){let paused=false;tr
 return {name:window.__chronicleTitleActive?"opening":"room",paused:false};}
 function sync(){
  const v=view();
- if(v.name!==track){stop(false);track=v.name;}
- if(!enabled||!unlocked||!ctx||ctx.state!=="running"||v.paused){if(source||gain||activeTrack)stop(true);return;}
+ if(v.name!==track){const oldTrack=track;track=v.name;
+  if((oldTrack==="room"&&track==="opening")||(oldTrack==="opening"&&track==="room")){retireContext();ensureContext();}
+  else stop(false);
+ }
+ if(!enabled||!unlocked||!ownsMusic()||!ctx||ctx.state!=="running"||v.paused||retiring){if(source||gain||activeTrack)stop(true);return;}
  if(source||activeTrack===track)return;
- const name=track,token=++request;activeTrack=name;
+ const name=track,token=++request,context=ctx;activeTrack=name;
  prepare(name).then(data=>{
   // The scene may have changed while PCM was generated. Never start stale audio.
   const now=view();
-  if(token!==request||track!==name||now.name!==name||now.paused||!enabled||!unlocked||ctx.state!=="running"||source){if(token===request&&!source)activeTrack="";return;}
+  if(token!==request||track!==name||now.name!==name||now.paused||!enabled||!unlocked||!ownsMusic()||retiring||ctx!==context||context.state!=="running"||source){if(token===request&&!source)activeTrack="";return;}
   let s=null,g=null;
   try{
    const b=ctx.createBuffer(2,data.L.length,data.sr);b.getChannelData(0).set(data.L);b.getChannelData(1).set(data.R);
-   g=ctx.createGain();g.gain.setValueAtTime(0,ctx.currentTime);g.connect(ctx.destination);
+   g=ctx.createGain();g.gain.setValueAtTime(0,ctx.currentTime);g.connect(master);
    s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);
    // Publish the only active nodes before starting, so even a failed start is cleaned up.
    gain=g;source=s;
@@ -114,16 +144,16 @@ function sync(){
 }
 // Core calls this synchronously after title/room changes; polling remains for overlays/iframe states.
 window.__chronicleBgmController=Object.freeze({sceneChanged:sync});
-function unlock(){if(!enabled)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!ctx||ctx.state==="closed"){ctx=new A();}unlocked=true;if(ctx.state!=="running")ctx.resume().then(sync).catch(()=>{});else sync();}catch(e){console.warn("Chronicle BGM:",e)}}
+function unlock(){if(!enabled||!claimMusic())return;unlocked=true;ensureContext();sync()}
 const btns=[];function paint(){for(const b of btns){b.textContent=enabled?"♪ ON":"♪ OFF";b.setAttribute("aria-pressed",String(enabled));b.setAttribute("aria-label",enabled?"BGMをオフにする":"BGMをオンにする");}}
 function mount(parent,extra=""){if(!parent)return;const b=document.createElement("button");b.type="button";b.className="chronicleBgmButton "+extra;b.addEventListener("click",()=>{enabled=!enabled;try{localStorage.setItem(key,enabled?"1":"0")}catch(e){}paint();if(enabled)unlock();else stop(true);});parent.append(b);btns.push(b);}
 const css=document.createElement("style");css.textContent=".chronicleBgmButton{flex:0 0 auto;min-height:32px!important;padding:4px 7px!important;border:1px solid #b99a60!important;border-radius:5px!important;background:#252432!important;color:#ffeac0!important;font:bold 11px system-ui,sans-serif!important;white-space:nowrap!important;cursor:pointer;touch-action:manipulation}.chronicleBgmTitle{position:absolute;top:28px;right:10px;z-index:4}.chronicleBgmButton[aria-pressed=false]{opacity:.75}#dxGameHost .dxTop{gap:4px;padding-left:6px;padding-right:6px}#dxGameHost .dxTop span{min-width:0;overflow:hidden;text-overflow:ellipsis}.chronicleMovieTools{gap:4px!important}.chronicleMovieTools button{padding-left:6px!important;padding-right:6px!important}";
 document.head.append(css);
 if(standalone)mount(document.querySelector(".top"));else{mount(document.querySelector(".chronicleStage"),"chronicleBgmTitle");mount(document.querySelector(".chronicleMovieTools"));mount(document.querySelector(".careerTools"));mount(document.querySelector("#dxGameHost .dxTop"));}
 paint();
-for(const event of ["pointerdown","touchend","keydown","click"])document.addEventListener(event,e=>{if(e.target?.closest?.(".chronicleBgmButton"))return;if(!unlocked||ctx?.state!=="running")unlock();},{capture:true,passive:true});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&enabled&&unlocked&&ctx?.state!=="running")ctx?.resume().then(sync).catch(()=>{});sync()});window.addEventListener("pagehide",()=>{pageInactive=true;stop(true)});window.addEventListener("pageshow",()=>{pageInactive=false;sync()});
-window.addEventListener("storage",e=>{if(e.key===key){enabled=e.newValue!=="0";paint();if(!enabled)stop(true);else sync()}});
+for(const event of ["pointerdown","touchend","keydown","click"])document.addEventListener(event,e=>{if(e.target?.closest?.(".chronicleBgmButton"))return;if(!unlocked||ctx?.state!=="running"||!ownsMusic())unlock();},{capture:true,passive:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&enabled&&unlocked){claimMusic();ensureContext()}sync()});window.addEventListener("pagehide",()=>{pageInactive=true;stop(true);releaseMusic()});window.addEventListener("pageshow",()=>{pageInactive=false;if(enabled&&unlocked){claimMusic();ensureContext()}sync()});window.addEventListener("focus",()=>{if(enabled&&unlocked&&!document.hidden){claimMusic();ensureContext();sync()}});
+window.addEventListener("storage",e=>{if(e.key===focusKey){if(!ownsMusic()){if(ctx&&!get("tako432")&&(track==="opening"||track==="room"))retireContext();else stop(true)}return}if(e.key===key){enabled=e.newValue!=="0";paint();if(!enabled)stop(true);else sync()}});
 setInterval(sync,200);
 if(enabled)prepare("opening").catch(()=>{}); // generation in a worker, without autoplay
 })();
