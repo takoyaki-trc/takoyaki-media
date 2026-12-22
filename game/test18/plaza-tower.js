@@ -10,7 +10,7 @@
  for(const t of ['たこ焼き','すごろくタワー']){const line=document.createElement('strong');line.textContent=t;sign.append(line)}
  b.append(stack,sign);
  if(!open){const lock=document.createElement('span');lock.className='plazaTowerLock';const icon=document.createElement('span');icon.textContent='🔒';const text=document.createElement('small');text.textContent='育成を一度終えると解放';lock.append(icon,text);b.append(lock)}
- b.onclick=ev=>{ev.stopPropagation();if(!g.TowerUnlock.isUnlocked()){onLocked('育成を一度終えると、タワーに入れます。');return}location.href='./takoyaki-tower-test.html?v=11&from=plaza'};
+ b.onclick=ev=>{ev.stopPropagation();if(!g.TowerUnlock.isUnlocked()){onLocked('育成を一度終えると、タワーに入れます。');return}location.href='./takoyaki-tower-test.html?v=12&from=plaza'};
  return b
  }g.PlazaTower={create};
 })(globalThis);
