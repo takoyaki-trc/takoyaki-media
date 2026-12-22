@@ -37,7 +37,7 @@ function requestSecretArt(){
 }
 function portraitNode(t,known=true){
  const box=node('div','trainer-portrait'+(known?'':' locked')),src=portraitFor(t,known);
- function show(src){if(!src)return;const pic=img(src,t.name);pic.loading='lazy';pic.onerror=()=>box.replaceChildren(node('span','placeholder','🐙'));box.replaceChildren(pic)}
+ function show(src){if(!src)return;const pic=img(src,t.name);pic.style.setProperty('--trainer-art-scale',trainerArtScale(t.id));pic.loading='lazy';pic.onerror=()=>box.replaceChildren(node('span','placeholder','🐙'));box.replaceChildren(pic)}
  if(src)show(src);else {box.append(node('span','placeholder','🐙'));if(known&&t.id.startsWith('SCR-'))requestSecretArt().then(()=>show(portraitFor(t,true)))}return box
 }
 function statRow(root,stats){root.replaceChildren(...STAT_KEYS.map((k,i)=>{const b=node('div','trainer-stat');b.append(node('span','',STAT_ICONS[i]+STAT_LABELS[i]),node('b','',String(stats[k])));return b}))}

@@ -1,7 +1,7 @@
 'use strict';
 // Read-only layout preview. No funds, dice, battle progression, or online ownership writes.
 (()=>{
- const MAX_FLOOR=999,PAGE_SIZE=6;
+ const MAX_FLOOR=999,PAGE_SIZE=12;
  const COLORS=[
   {name:'青',fee:500, color:'#377de9',light:'#b2caff',x:'100%',y:'89.9%'},
   {name:'緑',fee:1500,color:'#2ebd51',light:'#adf6b4',x:'0%',y:'89.9%'},
@@ -30,7 +30,7 @@
   return secretPromise.then(()=>typeof SCR_POSES!=='undefined'?SCR_POSES[t.id.slice(-3)]?.[0]||'':'');
  }
  function avatar(t){
-  const wrap=el('div','floor-avatar');
+  const wrap=el('div','floor-avatar');wrap.style.setProperty('--trainer-art-scale',trainerArtScale(t?.id));
   function fallback(){wrap.classList.add('fallback');wrap.replaceChildren(el('span','','🐙'))}
   function show(src){if(!src){fallback();return}wrap.classList.remove('fallback');const img=el('img');img.alt='';img.decoding='async';img.loading='lazy';img.onerror=fallback;img.src=src;wrap.replaceChildren(img)}
   if(t?.art)show(t.art);else{fallback();if(t?.id?.startsWith('SCR-'))secretArt(t).then(show)}
@@ -40,11 +40,13 @@
   const c=colorFor(f),t=masterFor(f),owned=ownerPreview.has(f),row=el('button','floor-row');row.type='button';row.dataset.floor=String(f);row.setAttribute('aria-current',String(f===current));
   row.setAttribute('aria-label',f+'階 '+c.name+'フロア 敗北時 '+fmt(c.fee)+' OCTO '+(owned?'自分の表示例 ':'CPU ')+t.name);
   row.style.setProperty('--level-color',c.color);row.style.setProperty('--level-light',c.light);
-  const info=el('div','floor-info'),fee=el('span','floor-fee',fmt(c.fee)),status=el('span',owned?'master-status mine-status':'master-status',owned?'👑 自分（表示例）':'CPU '+floorRank(f));
+  const info=el('div','floor-info'),master=el('div','master-info'),fee=el('span','floor-fee',fmt(c.fee)),status=el('span',owned?'master-status mine-status':'master-status',owned?'👑 自分（表示例）':'CPU '+floorRank(f));
   fee.append(el('small','','OCTO'));
-  info.append(el('strong','floor-num',f+'F'),el('span','floor-color',c.name+'フロア'),el('span','fee-label','敗北時'),fee,el('span','floor-master',t.name),status);
+  const number=el('div','floor-number-line');number.append(el('strong','floor-num',f+'F'),el('span','floor-color',c.name));
+  info.append(number,el('span','fee-label','敗北時'),fee);
+  master.append(el('span','floor-master',t.name),status);
   const art=el('div','floor-asset');art.style.setProperty('--atlas-x',c.x);art.style.setProperty('--atlas-y',c.y);art.append(avatar(t));if(owned)art.append(el('span','master-crown','👑'));
-  row.append(info,art);row.onclick=()=>showDetail(f);return row;
+  row.append(info,art,master);row.onclick=()=>showDetail(f);return row;
  }
  const bounds=f=>{const lo=Math.floor((f-1)/PAGE_SIZE)*PAGE_SIZE+1;return [lo,Math.min(MAX_FLOOR,lo+PAGE_SIZE-1)]};
  function setCurrent(f,{scroll=true}={}){
