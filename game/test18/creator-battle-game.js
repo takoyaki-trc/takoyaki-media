@@ -1,0 +1,60 @@
+'use strict';
+/* カード公開、発光、対戦UI・ターン進行・決着 */
+function fighter(root,c,isCPU,detail){
+ root.classList.toggle('hit',!!detail&&detail.hit&&detail.received.attack&&detail.received.total>0);
+ root.replaceChildren(node('div','fighter-label',isCPU?'CPU':'あなた'),face(c),node('div','battle-name',c.name+'　'+c.rarity));
+ const stats=node('div','battle-stats');stats.append(node('span','attack','ATK '+c.atk.toLocaleString('ja-JP')),node('span','defense','DEF '+c.def.toLocaleString('ja-JP')));root.append(stats,node('div','battle-attr',(icons[attr(c.attribute)]||'◇')+' '+c.attribute+'属性'));
+ if(detail&&detail.show){const r=detail.received;if(r.attack){const txt=r.total?'−'+r.total.toLocaleString('ja-JP')+' HP':'BLOCK! 0';root.append(node('div',r.total?'result-damage':'result-damage zero',txt));if(r.evade)root.append(node('div','caption','回避！ ダメージ半減'))}else root.append(node('div','result-damage zero','NO DAMAGE'))}
+}
+function cardBack(){const back=node('div','face cardback');back.append(img('./creator-battle-cardback.webp','たこ焼きトレカの裏面'));return back}
+function hiddenFighter(root,c=null){
+ root.className='fighter cpu';
+ let visual=cardBack();
+ if(c){
+  const flip=node('div','card-flip'),inner=node('div','flip-inner'),front=face(c);front.classList.add('flip-front');front.setAttribute('aria-hidden','true');inner.append(visual,front);flip.append(inner);visual=flip;
+ }
+ root.replaceChildren(node('div','fighter-label','CPU'),visual,node('div','battle-name','伏せカード'),node('div','caption','カードは非公開'));
+}
+function fighterRole(root,role,isCPU){root.className='fighter'+(isCPU?' cpu':'')+(role?' role-'+role:'')}
+function hp(id,n,max){$(id+'HP').textContent=n.toLocaleString('ja-JP')+' / '+max.toLocaleString('ja-JP');$(id+'HPFill').style.width=(n/max*100)+'%';$(id+'HPBar').setAttribute('aria-valuemax',String(max));$(id+'HPBar').setAttribute('aria-valuenow',String(n));$(id+'HPFill').classList.toggle('danger',n<=max*.3)}
+function renderBattle(){
+ const g=game,c=current(),l=g.last,locked=g.resolving||g.resolved,show=g.phase==='damage'||g.resolved,flipping=g.phase==='flip',revealed=!!l&&!flipping;
+ hp('my',g.myHP,g.myMax);hp('cpu',g.cpuHP,g.cpuMax);updateBattleActors(g);$('round').textContent='TURN '+g.round;
+ const both=revealed&&l.roles.myAttack&&l.roles.cpuAttack;
+ fighterRole($('myFighter'),revealed?(both?'dual':l.roles.myAttack?'attack':'defense'):'',false);
+ fighter($('myFighter'),c,false,revealed?{received:l.q,show,hit:g.resolving&&show}:null);
+ if(revealed){fighterRole($('cpuFighter'),both?'dual':l.roles.cpuAttack?'attack':'defense',true);fighter($('cpuFighter'),opponent(),true,{received:l.p,show,hit:g.resolving&&show})}else hiddenFighter($('cpuFighter'),flipping?opponent():null);
+ $('arena').className='arena'+(revealed?' '+l.outcome+(g.phase==='reveal'?' reveal':g.resolving?' damage-stage':''):'');
+ $('message').textContent=flipping?'カードオープン！':!l?'相手のカードはセット済み。カードを選んで出そう！':!show?(l.roles.myAttack&&l.roles.cpuAttack?'属性相性：互角！ 双方が攻撃！':l.roles.myAttack?'属性有利！ あなたの攻撃チャンス！':'CPUが属性有利！ 防御せよ！'):'あなた → '+l.p.total.toLocaleString('ja-JP')+' ダメージ ／ CPU → '+l.q.total.toLocaleString('ja-JP')+' ダメージ';
+ $('handTitle').textContent=locked?'使用カード':'出すカードを選ぶ';$('cardRemaining').textContent='残り'+(g.deck.length-g.used.size)+'枚';
+ $('hand').replaceChildren(...g.deck.map(card=>{let used=g.used.has(card.id),b=tile(card,{active:card.id===g.active,used,dis:locked,mark:used?'済':card.id===g.active?'選択':''});b.onclick=()=>{if(!g.resolving&&!g.resolved&&!used){g.active=card.id;renderBattle()}};return b}));
+ $('actions').hidden=locked;$('submitCard').disabled=locked;$('skillHint').hidden=locked;
+ $('skillHint').textContent=(icons[attr(c.attribute)]||'◇')+' '+c.attribute+'属性 ／ ATK '+c.atk.toLocaleString('ja-JP')+' ／ DEF '+c.def.toLocaleString('ja-JP');
+ $('detail').hidden=!l||!show;if(l&&show){const rows=[['あなたの攻撃',l.p],['CPUの攻撃',l.q]].map(([nm,x])=>{let row=node('div','row');row.append(node('b','',nm),node('span','',x.attack?'ATK '+x.atk+' − DEF '+x.def+' → '+x.base+(x.bonus>1?' ／ 育成 ×'+x.bonus.toFixed(2):'')+(x.guts<1?' ／ 根性軽減':'')+(x.evade?' ／ 回避':'')+' ＝ '+x.total:'属性不利のため攻撃なし'));return row});$('detail').replaceChildren(...rows)}else $('detail').replaceChildren();
+ $('next').hidden=!g.resolved||g.done;
+ $('history').hidden=!g.log.length;$('history').replaceChildren(...g.log.map(x=>{let row=node('div','');row.append(node('span','','T'+x.round+' '+x.mine+' vs '+x.theirs),node('b','','与 '+x.dealt+' / 被 '+x.received));return row}));
+ $('final').hidden=!g.done;$('controls').hidden=false;
+ if(g.done){$('progressResult').textContent=g.progressMessage||'';let win=g.myHP>g.cpuHP,tie=g.myHP===g.cpuHP;$('finalTitle').textContent=tie?'DRAW':win?'VICTORY!':'DEFEAT';$('finalTitle').className='final-title'+(!win&&!tie?' loss':'');$('finalMessage').textContent='残りHP　あなた '+g.myHP.toLocaleString('ja-JP')+' ／ CPU '+g.cpuHP.toLocaleString('ja-JP')+'　'+(tie?'互角の戦いでした。':win?'おめでとう！闘技場で勝利！':'デッキと作戦を変えて再挑戦！')}
+}
+async function play(){
+ const g=game;if(!g||!g.started||g.resolved||g.resolving)return;
+ const c=current(),cpu=opponent();g.resolving=true;g.used.add(c.id);
+ const r=result(c,cpu,g.trainer.stats,g.cpuStats,g.myHP,g.cpuHP);g.last=r;g.phase='flip';renderBattle();scrollTopPage();
+ await pause(600);if(game!==g)return;g.phase='reveal';renderBattle();
+ await pause(480);if(game!==g)return;
+ showAttackCutin(g);await pause(2680);if(game!==g)return;hideAttackCutin();
+ g.phase='charge';updateBattleActors(g);await pause(380);if(game!==g)return;
+ g.phase='damage';renderBattle();await pause(420);if(game!==g)return;
+ await Promise.all([flyDamage('my',r.q.total,g),flyDamage('cpu',r.p.total,g)]);if(game!==g)return;
+ const mh=Math.max(0,g.myHP-r.q.total),ch=Math.max(0,g.cpuHP-r.p.total);
+ await Promise.all([animateHP('my',g.myHP,mh,g.myMax,g),animateHP('cpu',g.cpuHP,ch,g.cpuMax,g)]);if(game!==g)return;
+ g.myHP=mh;g.cpuHP=ch;g.resolving=false;g.resolved=true;g.phase='settled';
+ g.log.push({round:g.round,mine:c.name,theirs:cpu.name,dealt:r.p.total,received:r.q.total});g.done=finish(g.myHP,g.cpuHP,g.round);if(g.done)awardProgress(g);renderBattle();
+ if(g.done)$('final').scrollIntoView({block:'nearest',behavior:reduceMotion()?'instant':'smooth'});
+}
+function awardProgress(g){
+ if(!g.done||g.awarded)return;g.awarded=true;const before=arenaLevel();
+ if(g.myHP>g.cpuHP){progress.wins=bounded(progress.wins+1,1000000)}else if(g.myHP<g.cpuHP){progress.losses=bounded(progress.losses+1,1000000)}else progress.draws=bounded(progress.draws+1,1000000);
+ saveProgress();const after=arenaLevel();g.progressMessage=(g.myHP>g.cpuHP?'勝利数 +1　':'')+(after>before?'LEVEL UP! LV '+before+' → '+after+' ／ '+levelTier().title:'闘技場 LV '+after+(after<50?' ／ 次のLVまで '+(3-progress.wins%3)+'勝':''))+(progressSaved?'':'（保存できません）')
+}
+function next(){if(!game?.resolved||game.done)return;game.round++;prepare()}

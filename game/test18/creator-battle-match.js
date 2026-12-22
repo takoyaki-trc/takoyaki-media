@@ -1,0 +1,38 @@
+'use strict';
+/* 対戦相手の決定、VS画面、能力比較、試合開始・ターン準備 */
+function selectCPUPortrait(t,cs){
+ const pool=TRAINERS.filter(c=>c.rarity!=='SCR'&&c.id!==(t.id||'TN-054'));
+ const c=pool[Math.floor(Math.random()*pool.length)];return {...c,stats:cs,total:statTotal(cs),grade:grade(cs)}
+}
+function matchContender(root,t,isCPU){
+ const art=t.id?t:{...t,art:TRAINERS.find(c=>c.id==='TN-054').art};
+ const pic=portraitNode(art);pic.className='match-portrait';
+ if(pic.children[0]?.tagName==='IMG')pic.children[0].loading='eager';
+ root.replaceChildren(node('div','match-side',isCPU?'CPU':'PLAYER'),pic,node('div','match-name',t.id?t.name:'タコにゃん（練習用）'),node('span','match-rank',t.id?(isCPU?'能力評価 ':'育成評価 ')+t.grade:'育成ボーナスなし'));
+}
+function svgEl(tag,attrs={},content){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(content!==undefined)e.textContent=content;return e}
+function matchRadar(root,t){
+ const svg=svgEl('svg',{viewBox:'0 0 190 184',role:'img','aria-label':STAT_KEYS.map((k,i)=>STAT_LABELS[i]+' '+t.stats[k]).join('、')});
+ const point=(i,r)=>[95+r*Math.sin(i*2*Math.PI/5),89-r*Math.cos(i*2*Math.PI/5)];
+ const points=(scale)=>STAT_KEYS.map((k,i)=>point(i,56*scale(k)).map(v=>v.toFixed(2)).join(',')).join(' ');
+ for(const r of [.25,.5,.75,1])svg.append(svgEl('polygon',{class:'radar-grid',points:points(()=>r)}));
+ STAT_KEYS.forEach((k,i)=>{const [x,y]=point(i,56);svg.append(svgEl('line',{class:'radar-axis',x1:95,y1:89,x2:x,y2:y}))});
+ svg.append(svgEl('polygon',{class:'radar-data',points:points(k=>t.stats[k]/999)}));
+ STAT_KEYS.forEach((k,i)=>{const [x,y]=point(i,56*t.stats[k]/999);svg.append(svgEl('circle',{class:'radar-dot',cx:x,cy:y,r:2.3}));const [lx,ly]=[[95,13],[151,53],[137,152],[53,152],[39,53]][i];svg.append(svgEl('text',{x:lx,y:ly,'text-anchor':'middle'},STAT_LABELS[i]),svgEl('text',{class:'radar-number',x:lx,y:ly+13,'text-anchor':'middle'},String(t.stats[k])))});
+ const hp=node('div','match-hp','最大HP');hp.append(node('strong','',maxHP(t.stats).toLocaleString('ja-JP')));root.replaceChildren(svg,hp)
+}
+function matchBonuses(m,c){
+ const rows=[['⚡ 速度','被ダメージ半減の発生率',m.speed*12/999,c.speed*12/999],['💪 パワー','基本ダメージの増加率',m.power*15/999,c.power*15/999],['🎯 技術','片方のみ有利な時の追加増加率',m.tech*15/999,c.tech*15/999],['❤️ 持久力','最大HP',maxHP(m)-MAX_HP,maxHP(c)-MAX_HP],['🔥 根性','残りHP30%以下の軽減率',m.guts*15/999,c.guts*15/999]];
+ $('matchBonus').replaceChildren(...rows.map(([title,hint,a,b],i)=>{const tr=node('tr'),th=node('td','',title);th.append(node('small','',hint));const fmt=x=>i===3?'+'+x.toLocaleString('ja-JP'):(i===4?'−':'+')+x.toFixed(1)+'%';tr.append(th,node('td',a>b?'higher':'',fmt(a)),node('td',b>a?'higher':'',fmt(b)));return tr}))
+}
+function start(){
+ if(booting||!validDeck(saved))return;
+ collectTrainers();const t=selectedTrainer(),tier=TIERS[allowedTier(progress.tier)?progress.tier:0],deck=saved.map(getCard),cs=cpuStats(t.stats,tier),mh=maxHP(t.stats),ch=maxHP(cs);
+ game={deck,used:new Set(),cpu:buildCPUDeck(deck,tier),round:1,myHP:mh,cpuHP:ch,myMax:mh,cpuMax:ch,trainer:t,cpuTrainer:selectCPUPortrait(t,cs),cpuStats:cs,tier,resolving:false,phase:null,active:saved[0],resolved:false,log:[],last:null,done:false,awarded:false,started:false};
+ route('');$('trainer').hidden=true;$('lobby').hidden=true;$('setup').hidden=true;$('hero').hidden=true;$('battle').hidden=true;$('final').hidden=true;$('matchup').hidden=false;
+ $('matchTier').textContent='CPU '+tier.name+' ／ '+PRESET_NAMES[deckKind]+'デッキ';matchContender($('matchMy'),t,false);matchContender($('matchCPU'),game.cpuTrainer,true);matchRadar($('matchMyRadar'),t);matchRadar($('matchCPURadar'),game.cpuTrainer);matchBonuses(t.stats,cs);scrollTopPage()
+}
+function beginMatch(){if(!game||game.started)return;game.started=true;$('matchup').hidden=true;$('battle').hidden=false;mountBattleActors(game);prepare();scrollTopPage()}
+function current(){return game.deck.find(c=>c.id===game.active)}
+function opponent(){return game.cpu[game.round-1]}
+function prepare(){hideAttackCutin();game.resolved=false;game.resolving=false;game.phase=null;game.last=null;game.active=game.deck.find(c=>!game.used.has(c.id)).id;renderBattle()}
