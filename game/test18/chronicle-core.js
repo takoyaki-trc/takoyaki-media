@@ -187,7 +187,7 @@ let levelOwner=state,levelChar=state.characterId,levelBefore={...state.stats},le
 const LEVEL_EFFECTS={speed:'移動速度・回避性能 UP！',power:'弾の威力・大きさ UP！',tech:'連射速度 UP！',stamina:'JETの防御性能 UP！',guts:'クリティカル率 UP！',special:'威力・効果時間 UP！／再使用時間短縮！'};
 const LEVEL_LABELS={speed:'スピード',power:'パワー',tech:'技術',stamina:'持久力',guts:'根性',special:'必殺技'};
 function levelChanges(a,b){const rows=ABILITY_KEYS.map(k=>({k,from:abilityLevel(a[k]),to:abilityLevel(b[k])}));rows.push({k:'special',from:specialLevel(a),to:specialLevel(b)});return rows.filter(x=>x.to>x.from);}
-function showLevelQueue(){levelTimer=0;if(!levelQueue.length)return;const p=$('panel');if(state.eventPending||document.querySelector('#dxGameHost.on,.test18Join,.trainingFlash,.abilityLevelVeil,#jetEndingOverlay,#jetRankingOverlay')||p?.classList.contains('cardEventPanel')){levelTimer=setTimeout(showLevelQueue,400);return;}const rows=levelQueue.splice(0);const v=document.createElement('div');v.className='abilityLevelVeil';v.setAttribute('role','dialog');v.innerHTML='<div class="abilityLevelCard"><h2>LEVEL UP!!</h2>'+rows.map(({k,from,to})=>'<section><b>'+LEVEL_LABELS[k]+' がレベルアップ！</b><strong>LV '+from+' → <em>'+to+'</em></strong><p>'+LEVEL_EFFECTS[k]+(k==='tech'&&from<5&&to>=5?' ／ 貫通弾 解放!!':'')+(k==='tech'&&from<8&&to>=8?' ／ 2体貫通 解放!!':'')+(k==='guts'&&from<7&&to>=7?' ／ 踏ん張り 解放!!':'')+(k==='stamina'&&Math.floor(to/2)>Math.floor(from/2)?' ／ JET最大ライフ UP！':'')+(k==='stamina'&&Math.floor((to-1)/2)>Math.floor((from-1)/2)?' ／ 育成の最大体力 '+(100+Math.floor((to-1)/2)*5)+'！':'')+'</p></section>').join('')+'<button type="button">タップして進む</button></div>';v.querySelector('button').onclick=()=>{v.remove();if(levelQueue.length)showLevelQueue();};document.body.appendChild(v);}
+function showLevelQueue(){levelTimer=0;if(!levelQueue.length)return;const p=$('panel');if(state.eventPending||window.ChronicleRoomVisit?.active()||document.querySelector('#dxGameHost.on,.test18Join,.trainingFlash,.abilityLevelVeil,#jetEndingOverlay,#jetRankingOverlay')||p?.classList.contains('cardEventPanel')){levelTimer=setTimeout(showLevelQueue,400);return;}const rows=levelQueue.splice(0);const v=document.createElement('div');v.className='abilityLevelVeil';v.setAttribute('role','dialog');v.innerHTML='<div class="abilityLevelCard"><h2>LEVEL UP!!</h2>'+rows.map(({k,from,to})=>'<section><b>'+LEVEL_LABELS[k]+' がレベルアップ！</b><strong>LV '+from+' → <em>'+to+'</em></strong><p>'+LEVEL_EFFECTS[k]+(k==='tech'&&from<5&&to>=5?' ／ 貫通弾 解放!!':'')+(k==='tech'&&from<8&&to>=8?' ／ 2体貫通 解放!!':'')+(k==='guts'&&from<7&&to>=7?' ／ 踏ん張り 解放!!':'')+(k==='stamina'&&Math.floor(to/2)>Math.floor(from/2)?' ／ JET最大ライフ UP！':'')+(k==='stamina'&&Math.floor((to-1)/2)>Math.floor((from-1)/2)?' ／ 育成の最大体力 '+(100+Math.floor((to-1)/2)*5)+'！':'')+'</p></section>').join('')+'<button type="button">タップして進む</button></div>';v.querySelector('button').onclick=()=>{v.remove();if(levelQueue.length)showLevelQueue();};document.body.appendChild(v);}
 const save=()=>{clampTrainingStats();if(levelOwner!==state||levelChar!==state.characterId){levelOwner=state;levelChar=state.characterId;levelQueue=[];}else if(state.setup==='ready'){for(const row of levelChanges(levelBefore,state.stats)){const old=levelQueue.find(x=>x.k===row.k);if(old)old.to=row.to;else levelQueue.push(row);}if(levelQueue.length&&!levelTimer)levelTimer=setTimeout(showLevelQueue,2300);}levelBefore={...state.stats};try{localStorage.setItem(KEY,JSON.stringify(state));jetBookTrack();}catch(e){}};
 function resetPanelLayout(){const panel=$('panel');panel.classList.remove('trainingPanel','artTrainingPanel','eventResultPanel','trainResultPanel','cardEventPanel','cardResultPanel','sponsorPaymentPanel');panel.scrollTop=0;document.body.classList.remove('showingCardResult');$('overlay').scrollTop=0;}
 const close=()=>{if(state?.eventPending&&!window.__chronicleTitleActive)return;resetPanelLayout();$('overlay').classList.add('hidden');$('panel').innerHTML='';};
@@ -2125,7 +2125,7 @@ function sponsorSettle(passed,ending){
 function resumeWeeklyEvents(){
  if(recoverPurchasedPack())return;
  if(state.setup!=='ready'||!state.characterId||state.evicted)return;if(state.careerEnded){if(state.jetEndingPending)showJETFailureEnding();return;}sponsorInit();
- if(pendingKeySearch()){keySearchEvent(CHARACTERS.find(c=>c.id===state.keySearchRound.npcId)||CHARACTERS[0]);return;}
+ if(pendingKeySearch()){eventPopup();return;}
  if(state.sponsorOfferStart&&state.sponsorOfferStart<=72){sponsorOffer();return;}
  if(takoLoto432(resumeWeeklyEvents))return;
  if(RENT_WEEKS.includes(state.day)&&!state.rentPaidWeeks.includes(state.day)){rentEvent();return;}
@@ -2135,7 +2135,7 @@ function resumeWeeklyEvents(){
  if(CARD_EVENT_WEEKS.includes(state.day)&&!state.eventDone){cardEvent();return;}
  if(PACK_EVENT_WEEKS.includes(state.day)&&!state.eventDone){packPurchaseEvent();return;}
  if(state.awakeToday&&!state.awakeSeen&&!state.eventPending){showAwakening();return;}
- if(!state.eventDone&&!RENT_WEEKS.includes(state.day)&&(state.eventPending||fixed[state.day]))eventPopup();
+ if(!state.eventDone&&!RENT_WEEKS.includes(state.day)&&(state.eventPending||fixed[state.day]||roomVisitTicket455()))eventPopup();
 }
 const FOOD_MENU=[
  {name:'おにぎり',img:'./meal-onigiri-v372.png',icon:'🍙',price:500,heal:10,desc:'手軽にエネルギー補給'},
@@ -2320,7 +2320,7 @@ function memoryMatchEvent(npc){
  const valid=()=>state.memoryMatchRound===round&&state.day===round.week&&!state.eventDone;
  open('🃏 第1の試練・神経衰弱','<div id="memoryMatchHost"></div>');
  $('closePanel').style.display='none';
- playEventBlackout();
+ if(!window.ChronicleRoomVisit?.active())playEventBlackout();
  game.mount($('memoryMatchHost'),{round,npc:opponent,player,roster:CHARACTERS,onSave:save,isValid:valid,onDone:sc=>{
   if(!valid()||round.settled||sc.player+sc.cpu!==12)return;
   const reward=game.reward(sc),oldHp=state.hp,oldStats={...state.stats};
@@ -2328,14 +2328,14 @@ function memoryMatchEvent(npc){
   for(const k of ABILITY_KEYS)state.stats[k]=Math.min(MAX_ABILITY,(Number(state.stats[k])||0)+reward.stat);
   state.octo+=reward.octo;
   state.trial=(state.trial||0)+1;
-  round.settled=true;state.eventDone=true;state.eventPending=false;
+  round.settled=true;state.eventDone=true;state.eventPending=false;delete state.roomVisit455;
   $('room').classList.remove('event');
   const hpDelta=state.hp-oldHp;
   const changes=ABILITY_KEYS.map(k=>({name:STAT_NAMES[k],gain:state.stats[k]-(Number(oldStats[k])||0)}));
   state.log.unshift('WEEK '+state.day+' 神経衰弱 '+reward.title+' '+sc.player+'対'+sc.cpu+' / OCTO +'+reward.octo+' / 体力 +'+hpDelta+' / '+changes.map(x=>x.name+' +'+x.gain).join(' / '));
   save();render();
   open('🎊 神経衰弱・対戦結果','<div class="eventOutcome"><div class="eventBig">'+reward.title+'</div><div class="eventSubtitle">全12組のカードで勝負！</div></div><div class="changeGrid"><div class="changePill"><span>あなた</span><strong>'+sc.player+'組</strong></div><div class="changePill"><span>'+escapeCardText(opponent.name)+'</span><strong>'+sc.cpu+'組</strong></div></div><div class="eventStatHero"><span>獲得 OCTO</span><strong>+'+reward.octo.toLocaleString()+'</strong></div><div class="changeGrid">'+changes.map(x=>'<div class="changePill"><span>'+escapeCardText(x.name)+'</span><strong>+'+x.gain+'</strong></div>').join('')+'<div class="changePill"><span>体力'+(reward.fullHp?'（全回復）':'')+'</span><strong>+'+hpDelta+'</strong></div></div><button class="option nextWeekBtn" id="memoryFinish">育成を続ける ▶</button>');
-  $('closePanel').style.display='none';$('memoryFinish').onclick=()=>{close();render();if(state.awakeToday&&!state.awakeSeen)showAwakening();};
+  $('closePanel').style.display='none';$('memoryFinish').onclick=()=>finishRoomEvent455(sc.player>sc.cpu?'参った！ また対戦しようね！':sc.player===sc.cpu?'いい勝負だったね！ また遊ぼう！':'楽しかった！ 次はきっと勝てるよ。',true);
  }});
 }
 function hiLowEvent(npc){
@@ -2354,7 +2354,7 @@ function hiLowEvent(npc){
  const html=style+'<p style="text-align:center">左のカードの数字は <b>'+round.opponent+' </b>。<br>右のカードはこれより大きい？ 小さい？</p><div class="hlBoard"><div class="hlSlot"><b>基準のカード</b><div id="hlOpponentCard" class="hlCard revealed"><div class="hlCardInner"><div class="hlSide hlBack">🐙</div><div class="hlSide hlFront">'+face(round.opponent,round.suitOpponent)+'</div></div></div></div><div class="hlSlot"><b>次のカード</b><div id="hlMyCard" class="hlCard"><div class="hlCardInner"><div class="hlSide hlBack">🐙</div><div class="hlSide hlFront">'+face(round.mine,round.suitMine)+'</div></div></div></div></div><p style="text-align:center;font-size:13px">選ぶと右のカードがオープン！<br>A = 1、J = 11、Q = 12、K = 13。同じ数字は出ません。</p><div id="hlResult"></div><div class="hlActions" id="hlActions"><button class="option" id="hlHigh">▲ HIGH<small>右の方が大きい</small></button><button class="option" id="hlLow">▼ LOW<small>右の方が小さい</small></button></div><div id="hlContinue"></div>';
  open('🃏 第2の試練・ハイ＆ロー',html);
  $('closePanel').style.display='none';
- playEventBlackout();
+ if(!window.ChronicleRoomVisit?.active())playEventBlackout();
  const settle=choice=>{
   if(round.settled||round.choice)return;
   round.choice=choice;save();
@@ -2368,18 +2368,18 @@ function hiLowEvent(npc){
    state.octo+=reward;state.hp=Math.max(0,Math.min(maxTrainingHP(),state.hp+hp));
    state.stats.guts=Math.min(999,state.stats.guts+guts);
    state.trial=(state.trial||0)+1; 
-   state.eventDone=true;state.eventPending=false;
+   state.eventDone=true;state.eventPending=false;delete state.roomVisit455;
    $('room').classList.remove('event');
    state.log.unshift('WEEK '+state.day+' ハイ＆ロー：'+(win?'勝利':'敗北')+' / OCTO +'+reward+' / 根性 +'+guts);
    save();render();
    $('hlResult').innerHTML='<div class="hlResult">'+(win?'🎉 勝利！ 予想的中！':'💦 負け！ 惜しかった！')+'</div><p style="text-align:center">基準 '+ranks[round.opponent-1]+' ／ 次のカード '+ranks[round.mine-1]+'<br><i class="octo413" aria-hidden="true"></i> +'+reward.toLocaleString()+' OCTO　🔥 根性 +'+guts+'　❤️ '+(hp>=0?'+':'')+hp+'</p>';
    $('hlContinue').innerHTML='<button class="option gachaGo" id="hlFinish">🌟 育成に戻る ▶</button>';
-   $('hlFinish').onclick=()=>{close();render()};
+   $('hlFinish').onclick=()=>finishRoomEvent455(win?'見事な予想だったね！ また勝負しよう！':'惜しかったね！ 次は当てよう！',false);
   },950);
  };
  $('hlHigh').onclick=()=>settle('HIGH');
  $('hlLow').onclick=()=>settle('LOW');
- if(round.choice){$('hlActions').style.display='none';$('hlMyCard').classList.add('revealed');if(round.settled){$('hlResult').innerHTML='<div class="hlResult">この試練は終了しました</div>'; $('hlContinue').innerHTML='<button class="option" id="hlFinish">育成に戻る</button>';$('hlFinish').onclick=()=>{close();render()}}else{const savedChoice=round.choice;round.choice=null;settle(savedChoice)}}
+ if(round.choice){$('hlActions').style.display='none';$('hlMyCard').classList.add('revealed');if(round.settled){$('hlResult').innerHTML='<div class="hlResult">この試練は終了しました</div>'; $('hlContinue').innerHTML='<button class="option" id="hlFinish">育成に戻る</button>';$('hlFinish').onclick=()=>finishRoomEvent455('また勝負しようね！',false)}else{const savedChoice=round.choice;round.choice=null;settle(savedChoice)}}
 }
 function pendingKeySearch(){const r=state.keySearchRound;return r&&r.week===state.day&&!r.settled&&!state.eventDone?r:null;}
 function keySearchEvent(npc){
@@ -2400,28 +2400,51 @@ function keySearchEvent(npc){
   const receiptKey=KEY+':key-search-paid:'+round.token;
   let paid=0;
   if(!localStorage.getItem(receiptKey)){state.octo+=reward.octo;localStorage.setItem(receiptKey,'1');paid=reward.octo;}
-  round.settled=true;state.eventDone=true;state.eventPending=false;
+  round.settled=true;state.eventDone=true;state.eventPending=false;delete state.roomVisit455;
   $('room').classList.remove('event');
   const delta=ABILITY_KEYS.map(k=>({name:STAT_NAMES[k],gain:state.stats[k]-(Number(oldStats[k])||0)})),hp=state.hp-oldHp;
   state.log.unshift('WEEK '+state.day+' なくした鍵 '+(r.won?r.seen.length+'回で発見':'捜索終了')+' / OCTO +'+paid+' / '+delta.map(x=>x.name+' +'+x.gain).join(' / ')+' / 体力 +'+hp);
   save();render();
   const area=$('keySearchFinishArea');if(!area)return;
   area.innerHTML='<div class="changeGrid">'+delta.map(x=>'<div class="changePill"><span>'+escapeCardText(x.name)+'</span><strong>+'+x.gain+'</strong></div>').join('')+'<div class="changePill"><span>体力'+(reward.fullHp?'（全回復）':'')+'</span><strong>+'+hp+'</strong></div></div>'+(paid===0?'<p class="sub">この捜索のOCTOは受け取り済みです。</p>':'')+'<button class="option nextWeekBtn" id="keySearchFinish">育成を続ける ▶</button>';
-  $('keySearchFinish').onclick=()=>{close();render();if(state.awakeToday&&!state.awakeSeen)showAwakening();};
+  $('keySearchFinish').onclick=()=>finishRoomEvent455(r.won?'見つかった！ 本当にありがとう！':'一緒に探してくれてありがとう！',true);
  }});
  render();
 }
-function eventPopup(){if(state.eventDone||RENT_WEEKS.includes(state.day))return;state.eventPending=true;save();const ev=fixed[state.day]||randomEvents[Math.floor(Math.random()*randomEvents.length)];$('room').classList.add('event');msg('！ '+ev[0]);
+// v4.55: persist only the pending visitor identity and event; existing award logic is unchanged.
+function roomVisitTicket455(){const t=state.roomVisit455;return !state.eventDone&&t&&t.week===state.day&&t.characterId===state.characterId&&t.careerId===state.sponsorCareerId?t:null;}
+function roomVisitKnock455(){
+ try{if(localStorage.getItem('takomin_chronicle_bgm_enabled_v1')==='0'||document.hidden)return;const ac=trainingResultAudio;if(!ac||ac.state!=='running')return;
+  for(const offset of [0,.18]){const t=ac.currentTime+offset,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(155,t);o.frequency.exponentialRampToValueAtTime(88,t+.075);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.065,t+.009);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.1);o.onended=()=>{o.disconnect();g.disconnect();};}
+ }catch(e){}
+}
+function finishRoomEvent455(line,awakening){
+ close();const done=()=>{render();if(awakening&&state.awakeToday&&!state.awakeSeen)showAwakening();};
+ if(!window.ChronicleRoomVisit?.finish(line,done))done();
+}
+function eventPopup(){
+ if(state.eventDone||(!pendingKeySearch()&&RENT_WEEKS.includes(state.day))||window.ChronicleRoomVisit?.active())return;
+ const ticket=roomVisitTicket455(),key=pendingKeySearch();
+ const ev=key?randomEvents.find(e=>e[0]==='なくした鍵'):fixed[state.day]||randomEvents.find(e=>e[0]===ticket?.title)||randomEvents[Math.floor(Math.random()*randomEvents.length)];
  const npcCandidates=CHARACTERS.filter(c=>c.id!==state.characterId&&scrDiscovered(c.id));
- const npc=npcCandidates[Math.floor(Math.random()*npcCandidates.length)]||CHARACTERS[0];
- const isFixed=!!fixed[state.day];
- if(pendingKeySearch()||(!isFixed&&ev[0]==='なくした鍵')){keySearchEvent(npc);return;}
- if(state.day===13){memoryMatchEvent(npc);return;}
- if(state.day===25){hiLowEvent(npc);return;}
- const dialogueText=isFixed?ev[1]:ev[1];
- const eventHtml='<div class="eventConversation"><div class="eventNpc"><img src="'+npc.url+'" alt="'+escapeCardText(npc.name)+'"><b>'+escapeCardText(npc.name)+'</b></div><div class="eventTalk"><span class="talkName">'+escapeCardText(npc.name)+'</span><p>'+escapeCardText(dialogueText)+'</p></div></div><div class="eventReply"><b>🐙 '+escapeCardText(state.characterName||'タコ民')+'</b><p>'+escapeCardText(characterEventReply(state.characterId,state.day))+'</p></div><div id="choices"></div>';
- open('💬 '+ev[0],eventHtml);playEventBlackout();
-$('closePanel').style.display='none';for(const [label,money,hp] of ev[2]){const b=document.createElement('button');b.className='option';b.textContent='▶ '+label;b.onclick=()=>{const oldOcto=state.octo,oldHp=state.hp;state.octo=Math.max(0,state.octo+money);state.hp=Math.max(0,Math.min(maxTrainingHP(),state.hp+hp));const statKey=money>0?'speed':hp>0?'stamina':'guts';const gain=trainingGain(money>0?9:6,statKey);state.stats[statKey]=Math.min(999,state.stats[statKey]+gain);let trialText='';if([13,25,38].includes(state.day)){state.trial++;state.stats.guts=Math.min(999,state.stats.guts+8);trialText=' / 試練突破・根性＋8';}state.eventDone=true;state.eventPending=false;$('room').classList.remove('event');msg(ev[0]+'：'+label+'！');const diffOcto=state.octo-oldOcto,diffHp=state.hp-oldHp;const fmt=n=>(n>=0?'+':'')+n;state.log.unshift('WEEK '+state.day+' '+ev[0]+'：'+label+' / OCTO '+fmt(diffOcto)+' / 体力 '+fmt(diffHp)+' / '+STAT_NAMES[statKey]+' +'+gain+trialText);save();render();const beforeStats={...state.stats};beforeStats[statKey]-=gain;if([13,25,38].includes(state.day))beforeStats.guts-=8;
+ const memory=state.day===13&&state.memoryMatchRound?.week===state.day?state.memoryMatchRound:null;
+ const npc=CHARACTERS.find(c=>c.id===(key?.npcId||memory?.npcId||ticket?.npcId))||npcCandidates[Math.floor(Math.random()*npcCandidates.length)]||CHARACTERS[0];
+ const isKey=!!key||(!fixed[state.day]&&ev[0]==='なくした鍵');
+ const action=isKey?'一緒に探す ▶':state.day===13||state.day===25?'勝負する ▶':null;
+ const reply=characterEventReply(state.characterId,state.day);
+ state.roomVisit455={week:state.day,characterId:state.characterId,careerId:state.sponsorCareerId,title:ev[0],npcId:npc.id};
+ state.eventPending=true;save();$('room').classList.add('event');msg('！ '+ev[0]);render();
+ const ready=()=>{if(isKey){keySearchEvent(npc);return;}if(state.day===13){memoryMatchEvent(npc);return;}if(state.day===25){hiLowEvent(npc);return;}roomEventChoices455(ev,npc,reply);};
+ if(window.ChronicleRoomVisit){try{if(localStorage.getItem('takomin_chronicle_bgm_enabled_v1')!=='0')prepareTrainingResultAudio();}catch(e){}
+  if(window.ChronicleRoomVisit.begin({npc,title:ev[0],line:ev[1],reply,owner:state.characterName||'タコ民',action,ready,knock:roomVisitKnock455}))return;}
+ ready();
+}
+function roomEventChoices455(ev,npc,reply){
+ const dialogueText=ev[1];
+ const eventHtml='<div class="eventConversation"><div class="eventNpc"><img src="'+npc.url+'" alt="'+escapeCardText(npc.name)+'"><b>'+escapeCardText(npc.name)+'</b></div><div class="eventTalk"><span class="talkName">'+escapeCardText(npc.name)+'</span><p>'+escapeCardText(dialogueText)+'</p></div></div><div class="eventReply"><b>🐙 '+escapeCardText(state.characterName||'タコ民')+'</b><p>'+escapeCardText(reply)+'</p></div><div id="choices"></div>';
+ let choices=window.ChronicleRoomVisit?.choices();
+ if(!choices){open('💬 '+ev[0],eventHtml);playEventBlackout();$('closePanel').style.display='none';choices=$('choices');}
+ for(const [label,money,hp] of ev[2]){const b=document.createElement('button');b.className='option';b.textContent='▶ '+label;b.onclick=()=>{if(state.eventDone||!state.eventPending)return;window.ChronicleRoomVisit?.result();const oldOcto=state.octo,oldHp=state.hp;state.octo=Math.max(0,state.octo+money);state.hp=Math.max(0,Math.min(maxTrainingHP(),state.hp+hp));const statKey=money>0?'speed':hp>0?'stamina':'guts';const gain=trainingGain(money>0?9:6,statKey);state.stats[statKey]=Math.min(999,state.stats[statKey]+gain);let trialText='';if([13,25,38].includes(state.day)){state.trial++;state.stats.guts=Math.min(999,state.stats.guts+8);trialText=' / 試練突破・根性＋8';}state.eventDone=true;state.eventPending=false;delete state.roomVisit455;$('room').classList.remove('event');msg(ev[0]+'：'+label+'！');const diffOcto=state.octo-oldOcto,diffHp=state.hp-oldHp;const fmt=n=>(n>=0?'+':'')+n;state.log.unshift('WEEK '+state.day+' '+ev[0]+'：'+label+' / OCTO '+fmt(diffOcto)+' / 体力 '+fmt(diffHp)+' / '+STAT_NAMES[statKey]+' +'+gain+trialText);save();render();const beforeStats={...state.stats};beforeStats[statKey]-=gain;if([13,25,38].includes(state.day))beforeStats.guts-=8;
 const delta=(name,num)=>'<div class="changePill '+(num<0?'negative':'')+'"><span>'+name+'</span><strong>'+(num>=0?'+':'')+num+'</strong></div>';
 const radar='<div class="eventGraph"><div class="eventGraphTitle">📈 能力の変化</div>'+radarSVG(beforeStats,state.stats)+'</div>';
 const html='<div class="eventOutcome"><div class="eventBig">✨ イベント達成！</div><div class="eventSubtitle">'+ev[0]+' ／ '+label+'</div></div>'+radar+
@@ -2429,7 +2452,7 @@ const html='<div class="eventOutcome"><div class="eventBig">✨ イベント達�
 '<div class="changeGrid">'+delta('<i class="octo413" aria-hidden="true"></i> OCTO',diffOcto)+delta('❤️ 体力',diffHp)+'</div>'+
 (trialText?'<div class="trialNotice">🏆 '+trialText.replace(' / ','')+'</div>':'')+
 '<button class="option nextWeekBtn" id="eventFinish">🌟 育成を続ける ▶</button>';
-open('🎊 イベントリザルト',html);$('panel').classList.add('eventResultPanel');$('eventFinish').onclick=()=>{close();render();if(state.awakeToday&&!state.awakeSeen)showAwakening()};};$('choices').appendChild(b)}render()}
+open('🎊 イベントリザルト',html);$('panel').classList.add('eventResultPanel');if(window.ChronicleRoomVisit?.active())$('closePanel').style.display='none';$('eventFinish').onclick=()=>finishRoomEvent455('ありがとう！ また遊びに来るね！',true);};choices.appendChild(b)}render()}
 function rentRiskModel(day,paidWeeks,balance,rent,grant=0,grantWeek=null){
  const paid=Array.isArray(paidWeeks)?paidWeeks:[];
  const week=RENT_WEEKS.find(w=>w>=day&&!paid.includes(w));
@@ -2547,6 +2570,7 @@ function chronicleSetArt(src){
 }
 function chronicleWalletRefresh(){const el=$('chronicleWallet');if(el)el.textContent='所持 '+sharedOctoRead().toLocaleString()+' OCTO（街と共通）';}
 function chronicleShowTitle(){
+ window.ChronicleRoomVisit?.cancel();
  chronicleWalletRefresh();
  window.__chronicleTitleActive=true;document.body.classList.add('chronicleTitleActive');document.querySelector('.app').inert=true;
  $('chronicleTitle').hidden=false;const c=chronicleContinueData();$('chronicleContinue').disabled=!c;$('chronicleSaveNote').textContent=c?(c.characterName||'育成準備中')+' / WEEK '+String(c.day).padStart(2,'0'):'セーブデータなし';roomBookSeed();window.__chronicleBgmController?.sceneChanged();
