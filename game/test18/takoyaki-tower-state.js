@@ -41,4 +41,4 @@ function createTowerDemo(storage=typeof sessionStorage!=='undefined'?sessionStor
 }
 const TOWER_SKIES=[[100,'朝'],[200,'昼'],[300,'夕暮れ'],[400,'夜'],[500,'雲の海'],[650,'地球軌道'],[800,'銀河'],[950,'太陽'],[999,'天界']];
 function towerSky(n){return TOWER_SKIES.findIndex(s=>n<=s[0])}
-function towerBattleRequest(){try{const id=new URLSearchParams(location.search).get('tower');if(!id)return null;const d=createTowerDemo();return d.pending?.id===id?{id,floor:d.pending.floor}:null}catch{return null}}
+function towerBattleRequest(){try{const id=new URLSearchParams(location.search).get('tower');if(!id||!globalThis.TowerUnlock?.isUnlocked())return null;const d=createTowerDemo();return d.pending?.id===id?{id,floor:d.pending.floor}:null}catch{return null}}
