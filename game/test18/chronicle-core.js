@@ -1711,71 +1711,92 @@ const takoLoto432=(()=>{
    return navigator.locks?navigator.locks.request(key,fn):fn();
   }
   async function draw(recover=false){
-   busy=true;sub.disabled=true;sub.textContent='予想確定';go.disabled=true;go.textContent='準備中…';
+   busy=true;sub.disabled=true;sub.textContent='予想確定';go.disabled=true;go.textContent='抽選中…';
    pool.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{
     if(!recover){phase='spin';clearInterval(clock);clock=null;startMusic();chime([392,523,784])}
     const r=await locked(()=>{
      const prior=JSON.parse(localStorage.getItem(key));if(prior)return prior;
-     const record={pick:[...pick],answer:shuffle(),revealed:0};
+     const record={pick:[...pick],answer:shuffle()};
      localStorage.setItem(key,JSON.stringify(record));return record;
     });
     if(r.done){leave();return}
-    guess.replaceChildren(...r.pick.map(i=>tile(i)));
-    pool.classList.add('cardMode466');
-    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const wait466=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-    const cards=r.pick.map((_,i)=>{
-     const b=document.createElement('button');b.type='button';b.className='lotTile lotoCard466 back466';b.style.setProperty('--shuffle-x',((1.5-i)*65)+'%');b.style.setProperty('--shuffle-delay',i*45+'ms');
-     b.disabled=true;b.setAttribute('aria-label',(i+1)+'枚目の裏向きカード');return b;
-    });
-    pool.replaceChildren(...cards);
-    let correct=0;
-    const show466=(i,feedback=false)=>{
-     const b=cards[i],id=r.answer[i],front=document.createElement('div'),name=document.createElement('small');
-     front.className='lotoFace466';front.append(face(id));name.textContent=cast[id].name;
-     b.replaceChildren(front,name);b.classList.remove('back466','next466');b.classList.add('open466');b.disabled=true;
-     b.title=cast[id].name;b.setAttribute('aria-label',(i+1)+'枚目 '+cast[id].name);
-     if(id===r.pick[i]){correct++;b.classList.add('hit');guess.children[i].classList.add('hit');if(feedback)tone(523+correct*120)}else if(feedback)tone(245);
-    };
-    let revealed=Math.max(0,Math.min(4,Math.trunc(Number(r.revealed)||0)));
-    for(let i=0;i<revealed;i++)show466(i);
-    if(!recover&&!reduce){
-     q('.lotPrompt').textContent='カードをシャッフル中';status.textContent='4枚のカードをシャッフルするたこ！';
-     pool.classList.add('shuffle466');await wait466(650);pool.classList.remove('shuffle466');
+    guess.replaceChildren(...r.pick.map(i=>tile(i)));pool.replaceChildren(...r.pick.map(()=>tile()));
+    q('.lotPrompt').textContent='抽選結果';status.textContent='左から順に開くたこ！';
+    const reduce=recover||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finalHits=hits(r.pick,r.answer);
+    const mode435='';
+    const roll435=reduce?1:Math.random();
+    const premium=finalHits===4&&(mode435==='rainbow'||(!mode435&&roll435>=.34&&roll435<.54));
+    const heroes=['hammer','ink','fortune','paw'];
+    const hero=heroes.includes(mode435)?heroes.indexOf(mode435):Math.floor(Math.random()*4);
+    const revive435=!reduce&&finalHits>=2&&(heroes.includes(mode435)||mode435==='revive'||mode435==='jack'||(!mode435&&roll435<.34));
+    const preview435=revive435?r.pick.slice(1).concat(r.pick[0]):r.answer;
+    const wait435=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    async function cut435(words,gold,who=0){
+     const layer=document.createElement('div'),band=document.createElement('div'),label=document.createElement('b');
+     layer.className='cut435'+(gold?' gold':'');label.textContent=words;status.textContent=words;
+     band.append(face(who),label);layer.append(band);d.append(layer);
+     band.animate?.([{transform:'translateX(-105%) rotate(-5deg)'},{transform:'translateX(0) rotate(-5deg)'}],{duration:200});
+     [392,523,659,gold?1047:784].forEach((n,k)=>setTimeout(()=>tone(n,.22),k*90));
+     await wait435(1050);layer.remove();
     }
-    phase='reveal';clearInterval(clock);clock=null;startMusic();
-    for(let i=revealed;i<4;i++){
-     const card=cards[i],remaining=4-i;
-     const reachable=r.pick.slice(0,i).every((v,k)=>v===r.answer[k]);
-     d.classList.toggle('reach433',i>=2&&reachable);
-     q('.lotPrompt').textContent=i>=2&&reachable?'★ 全一致リーチ ★':'左からカードをめくろう';
-     status.textContent=(i+1)+'枚目をタップ！ 残り'+remaining+'枚たこ！';go.textContent='残り '+remaining+' 枚';
-     card.disabled=false;card.classList.add('next466');
-     await new Promise((resolve,reject)=>{
-      card.onclick=async()=>{
-       if(card.disabled)return;card.disabled=true;card.onclick=null;card.classList.remove('next466');
-       try{
-        const count=await locked(()=>{
-         if(state.sponsorCareerId!==career||state.day!==day)throw Error();
-         const prior=JSON.parse(localStorage.getItem(key));
-         if(!prior||prior.pick.join()!==r.pick.join()||prior.answer.join()!==r.answer.join())throw Error();
-         const n=Math.max(i+1,Math.min(4,Math.trunc(Number(prior.revealed)||0)));
-         localStorage.setItem(key,JSON.stringify({...prior,revealed:n}));return n;
-        });
-        r.revealed=count;
-        vibrate(15);note(112,.085,.13,'square');
-        if(!reduce){const anim=card.animate?.([{transform:'rotateY(0)'},{transform:'rotateY(90deg)'}],{duration:155});await wait466(155);anim?.cancel()}
-        show466(i,false);
-        if(!reduce){
-         const anim=card.animate?.([{transform:'rotateY(-90deg)'},{transform:'rotateY(0)'}],{duration:185});
-         await wait466(185);anim?.cancel();
-        }
-        if(r.answer[i]===r.pick[i])tone(523+correct*120);else tone(245);
-        resolve();
-       }catch(e){reject(e)}
-      };
-     });
+    if(superWeek&&!recover){
+     const melody=[523,659,784,1047,988,784,880,659,587,740,880,1175,1047,784,659,523];
+     melody.forEach((n,k)=>setTimeout(()=>tone(n,.18),k*190));
+    }
+    if(premium&&!reduce){
+     d.classList.add('win434');vibrate([45,60,80]);await cut435('虹色！ 全一致確定！',true);
+    }else if(!reduce&&!revive435&&(mode435==='chance'||finalHits===4||roll435>.78)){
+     await cut435(finalHits===4?'激アツたこ！！':'なんか来そうたこ…！',finalHits===4);
+     status.textContent='左から順に開くたこ！';
+    }
+    if(!reduce)q('.lotPrompt').textContent='抽選中';
+    if(!reduce)Array.from(pool.children).forEach((slot,k)=>{
+     const strip=document.createElement('div');strip.className='reels433';strip.style.animationDelay=(-k*.13)+'s';
+     for(let n=0;n<5;n++){const f=face((n+k)%4);f.style.setProperty('--n',n);strip.append(f)}
+     slot.replaceChildren(strip);
+    });
+    let correct=0;
+    for(let i=0;i<4;i++){
+     if(!reduce)await new Promise(resolve=>setTimeout(resolve,i===2&&correct===2?1250:570));
+     if(!reduce){vibrate(15);note(112,.085,.13,'square')}
+     const t=tile(preview435[i]);pool.children[i].replaceWith(t);
+     if(!reduce)t.animate?.([{transform:'rotateY(90deg)'},{transform:'rotateY(0)'}],{duration:250});
+     if(preview435[i]===r.pick[i]){correct++;t.classList.add('hit');guess.children[i].classList.add('hit');tone(523+correct*120)}else tone(245);
+     if(i===1&&correct===2&&!reduce){for(let drum=0;drum<14;drum++)note(125+drum*9,.055,.05,'triangle',drum*.08);vibrate([30,65,30]);d.classList.add('reach433');q('.lotPrompt').textContent='★ リーチ ★';status.textContent='リーチ！ あと2つたこ！';[440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*160))}
+    }
+    if(revive435){
+     status.textContent='あれれ…そろわないたこ…';await wait435(720);
+     await cut435(['ちょっと待ったこ！！','イカ墨で大逆転！','運命のおみくじ！','招きの肉球にゃ！'][hero],true,hero);
+     const fx=document.createElement('div');fx.className='magic436 fx'+hero;
+     fx.textContent=['💥','', '大吉','🐾'][hero];d.append(fx);
+     if(hero===1){
+      for(let k=0;k<11;k++){
+       const drop=document.createElement('i');drop.style.cssText='left:'+((k*37)%94)+'%;top:'+((k*59)%82)+'%;animation-delay:'+k*30+'ms';fx.append(drop);
+      }
+     }
+     if(hero===2){tone(1175,.5);await wait435(720)}
+     if(hero===1)await wait435(450);
+     vibrate([35,55,50]);
+     q('.lotPrompt').textContent='★ 復活チャンス ★';
+     status.textContent='パネルをひっくり返すたこ！';
+     correct=0;
+     for(let j=0;j<4;j++){
+      if(hero===0||hero===3){
+       const box=pool.children[j].getBoundingClientRect(),rect=d.getBoundingClientRect();
+       fx.style.left=(box.left-rect.left+box.width/2)+'px';fx.style.top=(box.top-rect.top+box.height/2+d.scrollTop)+'px';
+       fx.animate?.([{transform:'translate(-50%,-115%) scale(1.3)'},{transform:'translate(-50%,-45%) scale(.8)'},{transform:'translate(-50%,-55%)'}],{duration:290});
+      }
+      if(hero===0)pool.children[j].animate?.([{transform:'translateY(6px)'},{transform:'translateY(0)'}],{duration:230});
+      const before=pool.children[j];before.animate?.([{transform:'rotateX(0)'},{transform:'rotateX(90deg)'}],{duration:140});
+      await wait435(140);
+      const newTile=tile(r.answer[j]);before.replaceWith(newTile);
+      if(r.answer[j]===r.pick[j]){correct++;newTile.classList.add('hit');guess.children[j].classList.add('hit')}
+      newTile.animate?.([{transform:'rotateX(-90deg)'},{transform:'rotateX(0)'}],{duration:165});tone(440+130*j,.19);
+      await wait435(175);
+     }
+     fx.remove();
     }
     d.classList.remove('reach433');q('.lotPrompt').textContent='抽選結果';
     phase='end';clearInterval(clock);clock=null;
@@ -1812,7 +1833,7 @@ const takoLoto432=(()=>{
     if(correct===4&&!reduce&&typeof d.animate==='function'){
 
      for(let i=0;i<32;i++){
-      const c=document.createElement('i');c.className='lotCoin coin466';c.setAttribute('aria-hidden','true');c.style.left=Math.random()*94+'%';d.append(c);
+      const c=document.createElement('i');c.className='lotCoin';c.textContent='★';if(i%2){c.style.cssText='width:7px;height:13px;border-radius:1px;background:#ffeb74';c.textContent=''}c.style.left=Math.random()*94+'%';d.append(c);
       c.animate([{transform:'translateY(-30px)'},{transform:'translateY('+d.scrollHeight+'px) rotateY(720deg)'}],{duration:1350,delay:i*38}).onfinish=()=>c.remove();
      }
     }
