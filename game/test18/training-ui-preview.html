@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>タコ民クロニクル｜育成UIテスト</title>
+<link rel="stylesheet" href="./schedule-icons.css?v=1">
+<link rel="stylesheet" href="./action-icons.css?v=249">
+<link rel="stylesheet" href="./stat-icons.css?v=250">
+<style>
+:root{--ink:#4c3928;--muted:#806c51;--edge:#bca47b;--cream:#fff8e4;--paper:#f4ecdb;--gold:#b88b44;--green:#79a36f;--nav:#fcf4df}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;color:var(--ink);background:#dad0bd;font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #2585bb;outline-offset:2px}button:disabled{cursor:default;opacity:.55}button[hidden],[hidden]{display:none!important}
+.phone{position:relative;max-width:500px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--paper);border-inline:1px solid #c7b79a;overflow:hidden}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px;scrollbar-width:thin}
+.box{background:var(--cream);border:1.5px solid var(--edge);border-radius:9px;box-shadow:0 1px 0 #d2c3a5}
+.schedule{flex:none;padding:7px 9px;display:grid;gap:5px;width:100%;text-align:left}
+.scheduleTop{display:flex;align-items:center;justify-content:space-between;gap:5px;line-height:1.15}
+.scheduleTop strong{font-weight:950;font-size:21px;letter-spacing:.01em;color:#69472b;font-variant-numeric:tabular-nums}
+.scheduleTop small{font-size:11px;color:#9a623c;text-align:right;font-weight:850}
+.track{height:4px;border-radius:6px;background:#ded0ae;overflow:hidden}.track i{height:100%;display:block;background:#b58c4b;width:11%;transition:width .3s}
+.scheduleBottom{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.15}.scheduleBottom .scheduleArt{--schedule-icon-size:17px}.scheduleBottom span:nth-child(2){flex:1;font-weight:850}.scheduleBottom b{color:#8b7351;font-size:10px;white-space:nowrap}
+.room{isolation:isolate;flex:none;position:relative;border:2px solid #796144;border-radius:9px;overflow:hidden;background:#4b3526;height:clamp(202px,calc(100vh - 390px),390px);height:clamp(202px,calc(100dvh - 390px),390px)}
+.roomArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 61%;image-rendering:pixelated}
+.roomHead{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;background:linear-gradient(#241b16e8,#251a15b3);z-index:5;color:#fff1d4;min-height:42px}
+.identity{font-size:clamp(11px,3.4vw,15px);line-height:1.3;display:flex;align-items:center;gap:5px;text-shadow:0 1px #42271b;white-space:nowrap}
+.rarity{display:inline-flex;align-items:center;justify-content:center;border:1px solid #e2b5ff;border-radius:4px;background:#8961b9;color:white;font-size:11px;padding:3px 4px;font-weight:900}
+.wallet{border:1px solid #d59c4c;background:linear-gradient(#56342a,#372019);color:#ffecc2;border-radius:6px;padding:3px 6px;box-shadow:inset 0 0 0 1px #906233;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.wallet small{display:block;font-size:9px;line-height:1.1}.wallet strong{font-size:clamp(11px,3.4vw,16px);display:flex;align-items:center;gap:3px;line-height:1.2}.coin{width:17px;height:17px;object-fit:contain;image-rendering:pixelated}
+.resident{position:absolute;z-index:2;bottom:2%;left:50%;transform:translateX(-50%);width:47%;height:73%;object-fit:contain;object-position:center bottom;filter:drop-shadow(2px 3px 1px #190e0b66);image-rendering:pixelated;transition:left .35s,height .35s}
+.visitor{position:absolute;z-index:3;right:8%;bottom:4%;height:67%;width:36%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;transform:translateX(165%);filter:drop-shadow(2px 3px 1px #190e0b66);transition:transform .65s cubic-bezier(.18,.7,.2,1)}
+.room.visiting .resident{left:30%;height:67%;width:36%}.room.visiting .visitor{transform:translateX(0)}.knock{position:absolute;z-index:6;right:8px;top:28%;background:#442e28;border:2px solid #e8bb65;color:#ffefb2;padding:8px 10px;font-size:17px;box-shadow:2px 2px #362116}
+.health{flex:none;padding:0 2px}.healthLine{display:flex;align-items:center;justify-content:space-between;font-size:12px;margin-bottom:3px;color:#664d35}.healthLine b{font-size:13px}.hpTrack{height:8px;border:1px solid #aa9576;border-radius:6px;background:#e2d9c4;overflow:hidden}.hpTrack i{display:block;height:100%;background:var(--green);transition:width .25s}.trait{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:10px;color:#78644d;margin-top:4px}.trait b{color:#946723;background:#f5e2ae;padding:1px 5px;border-radius:3px;white-space:nowrap}
+.stats{display:block;flex:none;padding:5px 6px;text-align:left}.statsHead{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:11px;margin:0 2px 3px}.statsHead span{background:#ebddbc;color:#7c6141;padding:1px 6px;border-radius:4px;font-size:10px}.statsHead small{color:#987f56;font-size:10px}
+.miniAbilityGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.miniStat{display:grid;grid-template-columns:auto 1fr;align-items:center;justify-content:center;gap:0 2px;border-radius:4px;padding:3px 2px;background:#f1e8d3;text-align:center}.miniAbilityGrid .miniStatIcon[data-stat]{width:22px;height:22px;margin:auto;grid-row:1/3}.statLabel{font-size:9px;color:#725c43;line-height:1.0}.statNum{font-size:19px;line-height:1.15;font-weight:950;color:var(--stat-color);font-variant-numeric:tabular-nums}.statBar{grid-column:1/3;height:3px;border-radius:4px;background:#d9cfb7;margin:3px 3px 0;overflow:hidden}.statBar i{height:100%;display:block;background:var(--stat-color)}
+.sponsor{flex:none;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:6px;align-items:center;text-align:left;background:#344c57;border:1.5px solid #263b45;border-radius:7px;color:#fff0ca;padding:5px 7px;min-height:45px}
+.sponsor img{width:42px;height:32px;object-fit:cover;image-rendering:pixelated;border:1px solid #a78b5e;border-radius:4px}.sponsorInfo{min-width:0;line-height:1.1}.sponsorInfo small{font-size:9px;color:#d5d6cf}.sponsorInfo strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sponsorPay{text-align:right;font-size:12px;white-space:nowrap}.sponsorPay small{display:block;font-size:8px;font-weight:650;color:#d1d1c8}
+.dock{z-index:10;flex:none;background:#fcf4e0;border-top:2px solid #a88959;box-shadow:0 -3px 9px #43351d20;padding:6px 8px 0;display:flex;flex-direction:column;gap:5px}
+.dockTop{display:flex;justify-content:space-between;align-items:center;line-height:1;min-height:12px;gap:6px;font-size:10px;color:#786044}.dockTop b{font-size:11px;color:#624c32}
+.hud .mainActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hud .mainActions button{border:1.5px solid #a58b60;border-bottom:3px solid #92774e;border-radius:6px;background:#f7dfaa;min-height:48px;padding:5px 3px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:clamp(10px,3vw,13px);font-weight:850}
+.hud .mainActions .actionIcon{width:33px;height:33px;flex:0 0 33px}.hud .mainActions #rest{background:#d8e5f8}.hud .mainActions #food{background:#ffdfb3}.hud .mainActions #train:active,.hud .mainActions #rest:active,.hud .mainActions #food:active{transform:translateY(2px);border-bottom-width:1px}
+.next{background:#a37e40;color:#fff7d8;border:1px solid #866334;border-bottom:3px solid #6b4c29;border-radius:6px;min-height:35px;font-weight:900;font-size:13px}.next:disabled{background:#e9dec5;border-color:#c9bea5;color:#87775d;opacity:1}
+.foot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px 0 max(5px,env(safe-area-inset-bottom));border-top:1px solid #c6b58e}.foot button{display:flex;min-height:43px;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#fff9ec;border:1px solid #c3ae87;border-radius:6px;font-size:10px;line-height:1.1;white-space:nowrap;letter-spacing:-.02em;padding:3px 1px}.foot .footIcon{font-size:20px;line-height:1.1}.foot button.active{background:#f4dfa6;border:1.5px solid #b18c4a}.foot button:last-child{background:#efeadb}
+.visitPanel{display:flex;flex:none;flex-direction:column;gap:5px;padding:8px 9px;border:2px solid #ae8047;border-radius:7px;background:#fff5d8}.visitPanel b{color:#8e4d33;font-size:11px}.visitPanel p{margin:0;font-size:13px;line-height:1.4}.visitPanel button{background:#f0d694;border:1px solid #aa8645;border-radius:5px;height:34px;font-size:12px;font-weight:850}.eventDock{min-height:65px;display:grid;place-items:center;background:#faefd5;border:1px solid #c8ae78;border-radius:6px;color:#785634;font-size:13px;padding:7px;text-align:center}
+.previewNote{font-size:9px;color:#8d806a;text-align:right;line-height:1.2;padding:0 2px}
+dialog{color:var(--ink);border:2px solid #9c7b45;border-radius:12px;background:#fff7e3;padding:16px 13px 14px;max-width:calc(min(100vw,500px) - 26px);width:390px;max-height:85dvh;overflow:auto;box-shadow:0 9px 25px #291c125c}
+dialog::backdrop{background:#271b1a95}dialog h2{margin:0 0 12px;font-size:18px;color:#65472c;text-align:center}dialog p{font-size:13px;line-height:1.6;margin:7px 0}dialog .option{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;border:1px solid #b19a70;border-bottom:3px solid #a58b64;border-radius:7px;background:#faecd1;padding:10px 9px;margin:7px 0;min-height:42px;text-align:left;font-size:13px}dialog .option b{color:#8b6731;white-space:nowrap}dialog .primary{background:#f3d58b;color:#65471d}dialog .close{background:#e9e2d1;justify-content:center;margin-top:12px}.menuGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.menuGrid .option{justify-content:center;margin:0}.resultHero{border:1px solid #c0a36c;border-radius:8px;background:#f3e2b1;text-align:center;padding:15px;font-weight:900;font-size:21px;color:#87602c}.testInfo{font-size:10px!important;color:#917d5b;text-align:center}.modalStats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.modalStats div{padding:8px;background:#f4e7c8;border-radius:5px;font-size:12px}.modalStats b{float:right}.eventRows{display:grid;gap:4px}.eventRows div{display:flex;justify-content:space-between;background:#f5ecd6;border-radius:5px;padding:7px 9px;font-size:12px}.eventRows .now{background:#fae3a3;color:#795324}
+@media(max-height:680px){.scroll{padding:6px 8px;gap:5px}.room{height:clamp(200px,calc(100dvh - 357px),320px)}.schedule{padding:5px 8px}.scheduleTop strong{font-size:20px}.scheduleBottom{font-size:10px}.dock{gap:4px;padding-top:5px}.hud .mainActions button{min-height:43px}.hud .mainActions .actionIcon{width:29px;height:29px;flex-basis:29px}.next{min-height:31px}.foot button{min-height:39px}.foot .footIcon{font-size:18px}.stats{padding:4px}.statNum{font-size:17px}.sponsor{min-height:39px;padding:4px 6px}}
+@media(max-height:540px){.room{height:205px}.scroll{gap:5px}.dockTop{display:none}.foot button{min-height:35px}.foot .footIcon{font-size:16px}.hud .mainActions button{min-height:40px}}
+@media(max-width:345px){.miniAbilityGrid .miniStatIcon[data-stat]{width:16px;height:16px}.statNum{font-size:16px}.identity{font-size:11px}.wallet strong{font-size:11px}.hud .mainActions button{font-size:10px;gap:2px}.hud .mainActions .actionIcon{width:26px;height:26px;flex-basis:26px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+ <main class="scroll" id="scroll">
+  <button type="button" class="box schedule" id="schedule"><div class="scheduleTop"><strong id="week">WEEK 08 / 72</strong><small id="raceLeft">次の防衛戦まであと4週</small></div><div class="track"><i id="progress"></i></div><div class="scheduleBottom"><span class="scheduleArt" style="--icon-x:66.666%;--icon-y:0%"></span><span id="nextEvent">次回：WEEK 09 カード制作</span><b>予定一覧 ›</b></div></button>
+  <section class="room" id="room" aria-label="育成ルーム">
+   <img class="roomArt" src="./room-assets/room-16.webp" alt="オクト大金庫">
+   <img class="resident" src="https://ul.h3z.jp/A9aPv60h.png" alt="覚悟タコ民・護">
+   <img class="visitor" id="visitor" src="./tn058-standing-v409.png" alt="札束タコ民">
+   <span class="knock" id="knock" hidden>コンコン！</span>
+   <div class="roomHead"><div class="identity">覚悟タコ民・護 <span class="rarity">UR</span></div><div class="wallet"><small>所持 OCTO</small><strong><img class="coin" src="./support-v390/coin-0.webp" alt=""><span id="wallet">128,500</span></strong></div></div>
+  </section>
+  <section class="visitPanel" id="visitPanel" hidden><b id="visitName">札束タコ民</b><p id="visitLine"></p><button id="visitGo" hidden>話を聞く ▶</button><button id="visitAlt" hidden>また今度 ▶</button></section>
+  <section class="health"><div class="healthLine"><span>❤️ 体力</span><b id="hp">56 / 100</b></div><div class="hpTrack"><i id="hpbar" style="width:56%"></i></div><div class="trait"><span>晩成型・負けず嫌い</span><b>部屋 LR ×2.00</b></div></section>
+  <button class="box stats" id="stats"><div class="statsHead"><b>育成ステータス</b><span>必殺 LV 2</span><small>詳細 ›</small></div><div class="miniAbilityGrid" id="statGrid"></div></button>
+  <button class="sponsor" id="sponsor"><img id="sponsorArt" alt="" src="./room-assets/room-20.webp"><span class="sponsorInfo"><small>契約中のスポンサー</small><strong>タコ民商店街</strong></span><span class="sponsorPay">🪙 3,500<small>OCTO / 4週　›</small></span></button>
+  <div class="previewNote">UI試遊版・仮の数値／本番セーブには影響しません</div>
+ </main>
+ <footer class="dock">
+  <div id="normalDock" class="hud"><div class="dockTop"><b id="actionTitle">今週の行動</b><span>食事・弁当は各週1回</span></div><div class="mainActions"><button id="train"><span class="actionIcon" aria-hidden="true">🏃</span>トレーニング</button><button id="rest"><span class="actionIcon" aria-hidden="true">🛌</span>休養</button><button id="food"><span class="actionIcon" aria-hidden="true">🍱</span>ごはん</button></div></div>
+  <button class="next" id="next" disabled>今週の行動を選ぼう</button>
+  <div class="eventDock" id="eventDock" hidden>訪問イベント中・育成ボタンは一時休止</div>
+  <nav class="foot" aria-label="ゲームメニュー"><button class="active" data-nav="育成ルーム"><span class="footIcon">🏠</span>育成ルーム</button><button data-nav="カード"><span class="footIcon">📚</span>カード</button><button data-nav="広場"><span class="footIcon">🏮</span>広場</button><button data-nav="JET図鑑"><span class="footIcon">🚀</span>JET図鑑</button><button id="more"><span class="footIcon">☰</span>その他</button></nav>
+ </footer>
+</div>
+<dialog id="dialog"><h2 id="modalTitle"></h2><div id="modalBody"></div></dialog>
+<script src="./sponsor-art.js?v=4"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),dlg=$('dialog');
+const base=()=>({week:8,hp:56,octo:128500,stats:[40,35,107,93,190],done:false,ate:false,bento:false,visiting:false});
+let state=base(),visitToken=0;const labels=['速度','パワー','技術','持久力','根性'],keys=['speed','power','tech','stamina','guts'],colors=['#427da2','#b76844','#43835e','#ad5261','#aa802e'];
+const fmt=n=>n.toLocaleString('ja-JP'),pad=n=>String(n).padStart(2,'0');
+const scheduleMap={6:'支援金',7:'タコロト',8:'家賃',9:'カード制作',10:'支援金',11:'トレカ購入',12:'第1防衛戦',13:'神経衰弱',16:'家賃',18:'タコ民交流会',24:'第2防衛戦',25:'ハイ＆ロー',36:'第3防衛戦',48:'第4防衛戦',60:'第5防衛戦',72:'最終決戦'};
+function render(){
+ $('week').textContent='WEEK '+pad(state.week)+' / 72';$('progress').style.width=(state.week/72*100)+'%';const race=[12,24,36,48,60,72].find(n=>n>=state.week)||72;$('raceLeft').textContent=race===state.week?'今週は防衛戦':'次の防衛戦まであと'+(race-state.week)+'週';
+ const upcoming=Object.keys(scheduleMap).map(Number).find(n=>n>state.week);$('nextEvent').textContent=upcoming?'次回：WEEK '+pad(upcoming)+' '+scheduleMap[upcoming]:'育成最終週';
+ $('wallet').textContent=fmt(state.octo);$('hp').textContent=state.hp+' / 100';$('hpbar').style.width=state.hp+'%';$('hpbar').style.background=state.hp<=30?'#b95e4a':'#79a36f';
+ $('statGrid').innerHTML=state.stats.map((n,i)=>'<div class="miniStat" style="--stat-color:'+colors[i]+'"><span class="miniStatIcon" data-stat="'+keys[i]+'"></span><span class="statLabel">'+labels[i]+'</span><b class="statNum">'+n+'</b><span class="statBar"><i style="width:'+Math.max(3,n/999*100)+'%"></i></span></div>').join('');
+ $('train').disabled=state.done||state.visiting||state.hp<10;$('rest').disabled=state.done||state.visiting;$('food').disabled=(state.ate&&state.bento)||state.visiting;$('next').disabled=!state.done||state.visiting||state.week===72;
+ $('actionTitle').textContent=state.done?'今週の行動 完了':'今週の行動';$('next').textContent=state.done?'次の週へ ▶':'今週の行動を選ぼう';
+ $('normalDock').hidden=state.visiting;$('next').hidden=state.visiting;$('eventDock').hidden=!state.visiting;document.querySelectorAll('.foot button').forEach(b=>b.disabled=state.visiting);$('stats').disabled=state.visiting;$('sponsor').disabled=state.visiting;$('schedule').disabled=state.visiting;
+}
+function modal(title,html,actions){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;for(const [id,fn] of Object.entries(actions||{}))$(id).onclick=fn;if(!dlg.open)dlg.showModal();}
+const shut=()=>{if(dlg.open)dlg.close()};
+const closeBtn='<button type="button" class="option close" id="modalClose">閉じる</button>';
+function result(title,headline,body){render();modal(title,'<div class="resultHero">'+headline+'</div><p>'+body+'</p><button class="option primary" id="modalClose">育成ルームに戻る ▶</button>',{modalClose:shut})}
+const training=[['たこ焼き配達',0,3],['たこ焼き仕込み',1,2],['鉄板で焼く',2,4],['トレカ袋詰め',3,2],['ダーツ大会',4,0]];
+$('train').onclick=()=>{if(state.done||state.visiting)return;modal('トレーニング',training.map(([t,k,j],i)=>'<button class="option" id="tr'+i+'"><span>'+t+'</span><b>'+labels[k]+' ↑</b></button>').join('')+closeBtn,Object.assign({modalClose:shut},Object.fromEntries(training.map(([t,k,j],i)=>['tr'+i,()=>{if(state.done)return;state.stats[k]+=28;state.stats[j]+=12;state.hp=Math.max(0,state.hp-18);state.done=true;result('トレーニング結果','成功！',t+'<br>'+labels[k]+' +28　'+labels[j]+' +12　体力 -18（試遊用の数値）')}]))))};
+$('rest').onclick=()=>{if(state.done||state.visiting)return;modal('休養','<p>今日はゆっくり休んで体力を回復しますか？</p><button class="option primary" id="restGo">休む <b>体力 +35</b></button>'+closeBtn,{modalClose:shut,restGo:()=>{const d=Math.min(35,100-state.hp);state.hp+=d;state.done=true;result('休養結果','ぐっすり休めた！','体力 +'+d)}})};
+$('food').onclick=()=>{if(state.visiting)return;const meals=[['おにぎり',500,10],['焼きそば',1000,18],['特製お弁当',2500,30]];let h=state.ate?'<p>通常のごはんは今週使用済みです。</p>':meals.map(([name,cost,hp],i)=>'<button class="option" id="meal'+i+'">'+name+'<b>'+fmt(cost)+' OCTO / +' + hp+'</b></button>').join('');h+='<button class="option" id="bento" '+(state.bento?'disabled':'')+'>手土産弁当<b>'+(state.bento?'使用済み':'無料 / +20')+'</b></button>'+closeBtn;const a={modalClose:shut,bento:()=>{if(state.bento)return;state.bento=true;const d=Math.min(20,100-state.hp);state.hp+=d;result('ごはん','ごちそうさま！','手土産弁当　体力 +'+d)}};if(!state.ate)meals.forEach(([name,cost,hp],i)=>a['meal'+i]=()=>{if(state.ate)return;state.ate=true;const d=Math.min(hp,100-state.hp);state.hp+=d;state.octo-=cost;result('ごはん','ごちそうさま！',name+'　体力 +'+d+' / '+fmt(cost)+' OCTO')});modal('ごはん',h,a)};
+$('next').onclick=()=>{if(!state.done||state.visiting||state.week>=72)return;state.week++;state.done=false;state.ate=false;state.bento=false;render();$('scroll').scrollTop=0};
+$('stats').onclick=()=>modal('育成ステータス','<div class="modalStats">'+state.stats.map((n,i)=>'<div>'+labels[i]+'<b>'+n+'</b></div>').join('')+'</div><p>必殺 LV 2　／　部屋 LR ×2.00</p>'+closeBtn,{modalClose:shut});
+$('schedule').onclick=()=>{const rows=[];for(let n=Math.max(1,state.week-2);n<=Math.min(72,state.week+5);n++)rows.push('<div class="'+(n===state.week?'now':'')+'"><b>WEEK '+pad(n)+'</b><span>'+(n===state.week?'現在　':'')+(scheduleMap[n]||'育成')+'</span></div>');modal('育成スケジュール','<div class="eventRows">'+rows.join('')+'</div>'+closeBtn,{modalClose:shut})};
+$('sponsor').onclick=()=>modal('契約中のスポンサー','<div class="resultHero">タコ民商店街</div><p>活動支援金：3,500 OCTO / 4週<br>ミッション：持久力 +100<br>進捗：'+Math.max(0,Math.min(100,state.stats[3]-65))+' / 100<br>契約期限：WEEK 12　達成ボーナス：1,500 OCTO</p>'+closeBtn,{modalClose:shut});
+const navInfo={'カード':'所持カード・トレカ図鑑へ','広場':'タコ民交流広場へ','JET図鑑':'たこ焼きJET図鑑へ','ランキング':'月間ランキングへ','設定':'ゲーム設定へ','遊び方':'育成・防衛戦の遊び方','中断':'育成を中断してタイトルへ'};
+function nav(name){if(state.visiting)return;modal(name,'<p>'+navInfo[name]+'</p><p class="testInfo">この試遊版では画面遷移のみ確認できます。本番データには接続しません。</p>'+closeBtn,{modalClose:shut})}
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>b.dataset.nav==='育成ルーム'?(shut(),$('scroll').scrollTop=0):nav(b.dataset.nav));
+$('more').onclick=()=>modal('その他','<div class="menuGrid"><button class="option" id="ranking">🏆 ランキング</button><button class="option" id="settings">⚙️ 設定</button><button class="option" id="help">❔ 遊び方</button><button class="option" id="pause">💾 中断</button></div><p class="testInfo">試遊専用</p><button class="option primary" id="tryVisit">🐙 訪問イベントを試す</button><button class="option" id="resetDemo">試遊を最初から</button>'+closeBtn,{ranking:()=>nav('ランキング'),settings:()=>nav('設定'),help:()=>nav('遊び方'),pause:()=>nav('中断'),tryVisit:()=>{shut();visitor()},resetDemo:()=>{visitToken++;state=base();$('room').classList.remove('visiting');$('visitPanel').hidden=true;$('knock').hidden=true;render();shut();$('scroll').scrollTop=0},modalClose:shut});
+function visitor(){if(state.visiting)return;state.visiting=true;const token=++visitToken;render();$('scroll').scrollTop=0;$('knock').hidden=false;$('visitPanel').hidden=false;$('visitName').textContent='玄関';$('visitLine').textContent='コンコン…… 誰か来たみたい！';$('visitGo').hidden=true;$('visitAlt').hidden=true;setTimeout(()=>{if(token!==visitToken)return;$('knock').hidden=true;$('room').classList.add('visiting');$('visitName').textContent='札束タコ民';$('visitLine').textContent='よっ！ 今日も育成、順調か？ ちょっと差し入れを持ってきたぞ！';$('visitGo').textContent='ありがとう！ ▶';$('visitAlt').textContent='また今度';$('visitGo').hidden=false;$('visitAlt').hidden=false;$('visitGo').onclick=()=>endVisit(true,token);$('visitAlt').onclick=()=>endVisit(false,token);$('visitPanel').scrollIntoView({block:'nearest',behavior:'smooth'});},600)}
+function endVisit(accept,token){if(token!==visitToken||!state.visiting||$('visitGo').hidden)return;$('visitGo').hidden=true;$('visitAlt').hidden=true;const recovered=accept?Math.min(8,100-state.hp):0;state.hp+=recovered;$('visitLine').textContent=accept?'また来るぞ！ 体力が'+recovered+'回復した！（試遊用）':'じゃあ、また遊びに来るぞ！';render();setTimeout(()=>{if(token!==visitToken)return;$('room').classList.remove('visiting');setTimeout(()=>{if(token!==visitToken)return;$('visitPanel').hidden=true;state.visiting=false;render();$('scroll').scrollTop=0},650)},900)}
+dlg.addEventListener('cancel',()=>{});if(window.TAKOMIN_SPONSOR_ART?.local)$('sponsorArt').src=window.TAKOMIN_SPONSOR_ART.local;render();
+</script>
+</body>
+</html>
