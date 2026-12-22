@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>タコ民クロニクル｜たこ焼きすごろくタワー TEST 0.3</title>
+<title>タコ民クロニクル｜たこ焼きすごろくタワー TEST 0.4</title>
 <link rel="preload" href="./takoyaki-tower-floors.webp?v=1" as="image">
-<link rel="stylesheet" href="./takoyaki-tower.css?v=3">
+<link rel="stylesheet" href="./takoyaki-tower.css?v=4">
 </head>
 <body>
 <main>
-<header class="top"><a href="./creator-battle-test.html">← 闘技場へ</a><span>試遊版 TEST 0.3</span><button type="button" class="small-btn" id="help">遊び方</button></header>
+<header class="top"><a href="./creator-battle-test.html">← 闘技場へ</a><span>試遊版 TEST 0.4</span><button type="button" class="small-btn" id="help">遊び方</button></header>
 <section class="hero">
  <h1>たこ焼き<span>すごろくタワー</span></h1>
  <p>1F → 999F</p>
@@ -21,14 +21,17 @@
 </section>
 <section class="tower-shell" aria-label="たこ焼きタワー">
  <div class="tower-controls"><button id="up" type="button">▲ 上の階を見る</button></div>
- <div class="dice-hud"><div><strong id="zoneName">朝</strong><small>現在地 <b id="playerFloor">1F</b></small></div><button id="rollDice" type="button" class="dice-trigger"><span class="dice-icon">⚄</span><span>サイコロを振る<small>残り <b id="diceCount">10</b> 回｜1〜6階</small></span></button></div>
+ <div class="dice-hud"><div><strong id="zoneName">朝</strong><small>現在地 <b id="playerFloor">1F</b></small></div><button id="rollDice" type="button" class="dice-trigger"><span id="diceIcon" class="mini-die" aria-hidden="true"></span><span>サイコロを振る<small>残り <b id="diceCount">10</b> 回｜1〜6階</small></span></button></div>
+ <div id="moveCounter" class="move-counter" hidden role="status"></div>
  <div id="towerViewport" class="tower-viewport" tabindex="0" aria-label="上下にスクロールできるタワー">
   <div id="tower" class="tower"></div>
  </div>
  <div class="tower-controls lower"><button id="down" type="button">▼ 下の階を見る</button></div>
 </section>
+<div id="towerNotice" class="tower-notice" role="status" hidden></div>
+<button id="towerChallenge" class="primary challenge-banner" type="button" hidden>対戦へ</button>
 <section class="footer-panel">
- <span>試遊版：サイコロ・倍率・支配者は仮データです。実際のOCTO・デッキ・戦績は変わりません。</span>
+ <span>試遊版：カードバトルの勝敗がタワーに反映されます。実際のOCTO・闘技場の戦績・本編セーブは変わりません。</span>
  <a class="battle-link" href="./creator-battle-test.html">⚔️ カードバトル試遊へ</a>
 </section>
 </main>
@@ -36,21 +39,19 @@
  <div class="dialog-head"><h2 id="floorTitle"></h2><button type="button" id="closeFloor" aria-label="閉じる">×</button></div>
  <div class="detail-master"><span id="detailName"></span><b id="detailRank"></b></div>
  <div class="detail-fee"><span>次の敗北時の支払額（仮） <b id="detailMultiplier"></b></span><strong id="detailAmount"></strong><small id="detailResult" role="status"></small></div>
- <p>勝敗の結果を試せます。敗北するたびに次の支払倍率が0.1増え、誰かが勝利すると1.0へ戻ります。試遊内のみの処理です。</p>
- <button type="button" id="previewMine" class="primary">勝利テスト・自分がマスターになる</button>
- <button type="button" id="previewLoss" class="secondary">敗北テスト（倍率＋0.1）</button>
- <button type="button" id="restoreCPU" class="secondary">この階の試遊状態を戻す</button>
+ <p id="detailHint"></p>
+ <button type="button" id="challengeFloor" class="primary">⚔️ カードバトルに挑戦！</button>
 </dialog>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
  <div class="dialog-head"><h2 id="helpTitle">たこ焼きすごろくタワー</h2><button id="closeHelp" type="button" aria-label="閉じる">×</button></div>
- <p>1F～999Fの階を閲覧できます。階をタップするとフロアマスターと敗北時のOCTO支払額を確認でき、自分のタコ民で支配した時の表示例も試せます。</p>
- <p>試遊用サイコロ10回で1〜6階ずつ登れます。階をタップして勝敗テストをすると倍率と窓の表示が変わります。未占領階は窓が空です。実対戦・OCTO決済・オンライン同期・敗北時の下降は未接続。再読込で試遊状態が戻ります。</p>
+ <p>1F～999Fを閲覧できます。サイコロで止まった階のCPUとカードバトルし、勝利するとその階のマスターになれます。</p>
+ <p>試遊用サイコロ10回で1〜6階ずつ登れます。勝利で倍率1.0、敗北で次回の倍率＋0.1。空きフロアはCPU守護者と戦います。タブ内のみ保存。実OCTO決済・敗北時の下降・オンライン同期は未接続です。</p>
  <button class="secondary" id="helpDone" type="button">閉じる</button>
 </dialog>
-<dialog id="diceDialog" class="dice-dialog" aria-labelledby="diceTitle"><h2 id="diceTitle">サイコロを振る！</h2><div class="die" id="die" aria-hidden="true"></div><strong id="rollResult" role="status">ROLL!</strong><button id="landDice" class="primary" type="button" disabled>進む</button></dialog>
+<dialog id="diceDialog" class="dice-dialog" aria-labelledby="rollResult"><div class="dice-stage"><div id="dieCube" class="dice-cube" aria-hidden="true"><div data-face="1" class="cube-face front"></div><div data-face="6" class="cube-face back"></div><div data-face="2" class="cube-face right"></div><div data-face="5" class="cube-face left"></div><div data-face="3" class="cube-face top-face"></div><div data-face="4" class="cube-face bottom-face"></div></div><div id="dieResultFace" class="die result-face" aria-hidden="true" hidden></div></div><strong id="rollResult" role="status">ROLL!</strong></dialog>
 <script defer src="./creator-battle-data.js?v=23"></script>
 <script defer src="./creator-battle-storage.js?v=20"></script>
-<script defer src="./takoyaki-tower-state.js?v=3"></script>
-<script defer src="./takoyaki-tower.js?v=3"></script>
+<script defer src="./takoyaki-tower-state.js?v=4"></script>
+<script defer src="./takoyaki-tower.js?v=4"></script>
 </body>
 </html>

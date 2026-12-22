@@ -34,7 +34,7 @@ function renderBattle(){
  $('next').hidden=!g.resolved||g.done;
  $('history').hidden=!g.log.length;$('history').replaceChildren(...g.log.map(x=>{let row=node('div','');row.append(node('span','','T'+x.round+' '+x.mine+' vs '+x.theirs),node('b','','与 '+x.dealt+' / 被 '+x.received));return row}));
  $('final').hidden=!g.done;$('controls').hidden=false;
- if(g.done){$('progressResult').textContent=g.progressMessage||'';let win=g.myHP>g.cpuHP,tie=g.myHP===g.cpuHP;$('finalTitle').textContent=tie?'DRAW':win?'VICTORY!':'DEFEAT';$('finalTitle').className='final-title'+(!win&&!tie?' loss':'');$('finalMessage').textContent='残りHP　あなた '+g.myHP.toLocaleString('ja-JP')+' ／ CPU '+g.cpuHP.toLocaleString('ja-JP')+'　'+(tie?'互角の戦いでした。':win?'おめでとう！闘技場で勝利！':'デッキと作戦を変えて再挑戦！')}
+ if(g.done){if(g.tower){$('editDeck').hidden=true;$('rematch').textContent='タワーへ戻る'}else{$('editDeck').hidden=false;$('rematch').textContent='もう一度対戦'}$('progressResult').textContent=g.progressMessage||'';let win=g.myHP>g.cpuHP,tie=g.myHP===g.cpuHP;$('finalTitle').textContent=tie?'DRAW':win?'VICTORY!':'DEFEAT';$('finalTitle').className='final-title'+(!win&&!tie?' loss':'');$('finalMessage').textContent='残りHP　あなた '+g.myHP.toLocaleString('ja-JP')+' ／ CPU '+g.cpuHP.toLocaleString('ja-JP')+'　'+(tie?'互角の戦いでした。':win?'おめでとう！闘技場で勝利！':'デッキと作戦を変えて再挑戦！')}
 }
 async function play(){
  const g=game;if(!g||!g.started||g.resolved||g.resolving)return;
@@ -53,7 +53,7 @@ async function play(){
  if(g.done)$('final').scrollIntoView({block:'nearest',behavior:reduceMotion()?'instant':'smooth'});
 }
 function awardProgress(g){
- if(!g.done||g.awarded)return;g.awarded=true;const before=arenaLevel();
+ if(!g.done||g.awarded)return;g.awarded=true;if(g.tower){const outcome=g.myHP>g.cpuHP?'win':g.myHP<g.cpuHP?'loss':'draw';const r=createTowerDemo().settle(g.tower.id,outcome,g.trainer);g.progressMessage=r?(outcome==='win'?r.floor+'F 制覇！ フロアマスター交代／倍率 1.0倍':outcome==='loss'?'仮支払 '+r.paid.toLocaleString('ja-JP')+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍':'引き分け：倍率・マスター変更なし'):'タワー結果は既に確定済みです';return}const before=arenaLevel();
  if(g.myHP>g.cpuHP){progress.wins=bounded(progress.wins+1,1000000)}else if(g.myHP<g.cpuHP){progress.losses=bounded(progress.losses+1,1000000)}else progress.draws=bounded(progress.draws+1,1000000);
  saveProgress();const after=arenaLevel();g.progressMessage=(g.myHP>g.cpuHP?'勝利数 +1　':'')+(after>before?'LEVEL UP! LV '+before+' → '+after+' ／ '+levelTier().title:'闘技場 LV '+after+(after<50?' ／ 次のLVまで '+(3-progress.wins%3)+'勝':''))+(progressSaved?'':'（保存できません）')
 }

@@ -87,6 +87,6 @@ function renderSetup(){
 }
 function route(hash){if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash)}
 function scrollTopPage(){window.scrollTo({top:0,behavior:'instant'})}
-function goLobby(updateHash=true){game=null;hideAttackCutin();$('matchup').hidden=true;collectTrainers();$('trainer').hidden=true;$('battle').hidden=true;$('setup').hidden=true;$('hero').hidden=false;$('lobby').hidden=false;if(updateHash)route('');renderLobby();scrollTopPage()}
+function goLobby(updateHash=true){game=null;hideAttackCutin();$('matchup').hidden=true;collectTrainers();$('trainer').hidden=true;$('battle').hidden=true;$('setup').hidden=true;$('hero').hidden=false;$('lobby').hidden=false;if(updateHash)route('');renderLobby();if(typeof setupTowerLobby==='function')setupTowerLobby();scrollTopPage()}
 function goDeck(updateHash=true){game=null;hideAttackCutin();$('matchup').hidden=true;$('trainer').hidden=true;selected=saved.filter(id=>getCard(id));$('battle').hidden=true;$('hero').hidden=true;$('lobby').hidden=true;$('setup').hidden=false;if(updateHash)route('#deck');renderSetup();scrollTopPage()}
 function goTrainer(updateHash=true){game=null;hideAttackCutin();$('matchup').hidden=true;collectTrainers();draftTrainer=selectedTrainer().id;$('battle').hidden=true;$('setup').hidden=true;$('hero').hidden=true;$('lobby').hidden=true;$('trainer').hidden=false;if(updateHash)route('#trainer');renderTrainer();scrollTopPage()}

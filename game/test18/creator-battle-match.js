@@ -27,10 +27,10 @@ function matchBonuses(m,c){
 }
 function start(){
  if(booting||!validDeck(saved))return;
- collectTrainers();const t=selectedTrainer(),tier=TIERS[allowedTier(progress.tier)?progress.tier:0],deck=saved.map(getCard),cs=cpuStats(t.stats,tier),mh=maxHP(t.stats),ch=maxHP(cs);
- game={deck,used:new Set(),cpu:buildCPUDeck(deck,tier),round:1,myHP:mh,cpuHP:ch,myMax:mh,cpuMax:ch,trainer:t,cpuTrainer:selectCPUPortrait(t,cs),cpuStats:cs,tier,resolving:false,phase:null,active:saved[0],resolved:false,log:[],last:null,done:false,awarded:false,started:false};
+ collectTrainers();const tower=typeof towerBattleRequest==='function'?towerBattleRequest():null;if(typeof towerTrialRoute!=='undefined'&&towerTrialRoute&&!tower)return;const t=selectedTrainer(),tier=tower?towerTier(tower.floor):TIERS[allowedTier(progress.tier)?progress.tier:0],deck=saved.map(getCard),cs=cpuStats(t.stats,tier),mh=maxHP(t.stats),ch=maxHP(cs);
+ game={deck,used:new Set(),cpu:buildCPUDeck(deck,tier),round:1,myHP:mh,cpuHP:ch,myMax:mh,cpuMax:ch,trainer:t,cpuTrainer:tower?{...towerCPU(tower.floor),stats:cs,total:statTotal(cs),grade:grade(cs)}:selectCPUPortrait(t,cs),cpuStats:cs,tier,tower,resolving:false,phase:null,active:saved[0],resolved:false,log:[],last:null,done:false,awarded:false,started:false};
  route('');$('trainer').hidden=true;$('lobby').hidden=true;$('setup').hidden=true;$('hero').hidden=true;$('battle').hidden=true;$('final').hidden=true;$('matchup').hidden=false;
- $('matchTier').textContent='CPU '+tier.name+' ／ '+PRESET_NAMES[deckKind]+'デッキ';matchContender($('matchMy'),t,false);matchContender($('matchCPU'),game.cpuTrainer,true);matchRadar($('matchMyRadar'),t);matchRadar($('matchCPURadar'),game.cpuTrainer);matchBonuses(t.stats,cs);scrollTopPage()
+ $('matchTier').textContent=(tower?'タワー '+tower.floor+'F':'CPU '+tier.name)+' ／ '+PRESET_NAMES[deckKind]+'デッキ';matchContender($('matchMy'),t,false);matchContender($('matchCPU'),game.cpuTrainer,true);matchRadar($('matchMyRadar'),t);matchRadar($('matchCPURadar'),game.cpuTrainer);matchBonuses(t.stats,cs);scrollTopPage()
 }
 function beginMatch(){if(!game||game.started)return;game.started=true;$('matchup').hidden=true;$('battle').hidden=false;mountBattleActors(game);prepare();scrollTopPage()}
 function current(){return game.deck.find(c=>c.id===game.active)}
