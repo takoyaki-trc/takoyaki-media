@@ -545,7 +545,7 @@ function themeDrawingScore(topic){
  if(coverage<.035)cap=Math.min(cap,25);else if(coverage<.09)cap=Math.min(cap,46);
  if(variety<.22)cap=Math.min(cap,57);
  if(coverage>.70&&drawColors.size<=2)cap=Math.min(cap,40);
- const score=Math.max(0,Math.min(cap,Math.round(raw*.82)));
+ const score=Math.max(0,Math.min(cap,Math.round(raw)));
  return {score,colorMatch:Math.round(colorFit*100),coverage:Math.round(coverage*100),structure:Math.round(composition*100)};
 }
 
@@ -592,7 +592,30 @@ function takopiCardReview(score,tier,price){
 
 /* data: chronicle-card-frame.js */
 const CUSTOM_RARITIES=[{name:'N',weight:56},{name:'R',weight:29},{name:'SR',weight:11},{name:'UR',weight:3.5},{name:'LR',weight:.5}];
-const CUSTOM_ATTRIBUTES=['炎','水','風','雷','土','光','闇','無'];
+const CUSTOM_ATTRIBUTES=['炎','水','自然','無'];
+// Shared by the legacy and current JPEG renderers. No change to the artwork slot or rarity crest.
+const CREATOR_ATTRIBUTE_STYLES={
+ '炎':{color:'#a62623',mark:['000100000','001100000','001110100','011111100','111111110','111011110','110001110','011111100','001111000']},
+ '水':{color:'#175ba8',mark:['000010000','000111000','001111100','011111110','111111111','111011111','110111111','011111110','001111100']},
+ '自然':{color:'#26733c',mark:['000001111','000111111','001111111','011111110','011101100','111011000','110110000','011000000','100000000']},
+ '無':{color:'#555b6a',mark:['000010000','000111000','001111100','011111110','111111111','011111110','001111100','000111000','000010000']}
+};
+function drawCreatorAttributeStrip(x,meta){
+ const name=CUSTOM_ATTRIBUTES.includes(meta.attribute)?meta.attribute:({'雷':'炎','風':'自然','土':'自然','地':'自然','光':'無','闇':'無'})[meta.attribute]||'無';
+ const style=CREATOR_ATTRIBUTE_STYLES[name],gold='#eac27a';
+ x.save();x.fillStyle='#21160e';x.fillRect(104,651,594,48);
+ x.fillStyle=style.color;x.fillRect(104,651,181,48);
+ x.strokeStyle=gold;x.lineWidth=2;x.strokeRect(104,651,594,48);
+ for(const v of [285,491]){x.beginPath();x.moveTo(v,652);x.lineTo(v,698);x.stroke()}
+ x.fillStyle='#fff1be';
+ for(let row=0;row<style.mark.length;row++)for(let col=0;col<9;col++)if(style.mark[row][col]==='1')x.fillRect(115+col*4,657+row*4,4,4);
+ x.textBaseline='middle';x.textAlign='center';x.font='bold 26px "Noto Sans JP", sans-serif';x.fillStyle='#fff';x.fillText(name+'属性',218,675,126);
+ for(const [left,stat,value] of [[285,'ATK',meta.attack],[491,'DEF',meta.defense]]){
+  x.textAlign='left';x.font='bold 23px "Noto Sans JP", sans-serif';x.fillStyle=gold;x.fillText(stat,left+12,675,57);
+  x.textAlign='right';x.font='bold 33px "Noto Sans JP", sans-serif';x.fillStyle='#fff3d9';x.fillText(String(value),left+194,675,123);
+ }
+ x.restore();
+}
 const CUSTOM_THEMES=[
  {keys:['海','船','港','魚','波','水'],skills:['船酔いする船長','大漁のはずが空振り','帰港の号令','波乗り失敗'],flavors:['出航して3分。船長がいちばん先に酔った。','大物を釣り上げた。と思ったら自分の長靴だった。','海は広い。だが船内の会議は「帰りたい」で満場一致。','宝の地図を発見。しかし裏面はスーパーの特売チラシ。']},
  {keys:['山','森','木','花','草','自然'],skills:['迷子の達人','木陰で昼寝','どんぐり連射','自然に帰る'],flavors:['山頂まであと少し。本人は登山口でお弁当を開いた。','森の守護者と呼ばれるが、道案内は毎回間違える。','大自然に勝利した。なお虫には負けた。','秘密の力を発見。とりあえず昼寝に使った。']},
@@ -682,9 +705,7 @@ function renderCustomCard(art,title,meta){return new Promise(resolve=>{
    x.textAlign='center';x.textBaseline='middle';x.lineWidth=4;x.strokeStyle='#f8f2d8';x.fillStyle=meta.rarity==='N'?'#c63831':meta.rarity==='R'?'#3186c8':meta.rarity==='SR'?'#a85fd4':meta.rarity==='UR'?'#d59d25':'#df3c76';
    font(meta.rarity.length>1?30:38,true);x.strokeText(meta.rarity,665,210,90);x.fillText(meta.rarity,665,210,90);
    // Information starts directly beneath the artwork and follows the supplied real-card design.
-   box(105,651,590,45,'#761e23','#e7bd64',3);
-   x.textAlign='left';x.textBaseline='middle';x.fillStyle='#fff2d6';font(19,true);x.fillText('◆ '+meta.attribute+'属性',123,674);
-   x.textAlign='right';font(16,true);x.fillText('ATK '+meta.attack+'   DEF '+meta.defense,680,674);
+   drawCreatorAttributeStrip(x,meta);
    // Card story (left), signature move and side effect (right).
    box(105,704,342,248,'#f9f2df','#aa6e43',3);
    box(455,704,240,120,'#fff7e8','#ae673e',3);

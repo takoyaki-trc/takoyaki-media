@@ -64,10 +64,7 @@ function renderCustomCard(art,title,meta){return new Promise(resolve=>{
    label(rarity,0,rarity.length>1?19:26,rarity.length>1?51:73,78,['N','R'].includes(rarity)?'#fffde5':'#28170e','center');
    x.restore();
    x.fillStyle='#190e08';x.fillRect(104,651,594,352);
-   x.fillStyle='#59201b';x.fillRect(104,651,594,48);x.lineWidth=2;x.strokeStyle='#d9a452';x.strokeRect(104,651,594,48);
-   label('◆ '+meta.attribute+'属性',120,685,27,204,gold);
-   label('ATK',337,684,22,50,gold);label(meta.attack,391,686,32,122);
-   label('DEF',526,684,22,51,gold);label(meta.defense,584,686,32,104);
+   drawCreatorAttributeStrip(x,meta);
    // Fit complete phrases to the measured width, preserving the final line.
    function block(value,left,top,width,height,maxSize,rowsMax,bold=false){
     const str=String(value||'').replace(/\s+/g,' ').trim();

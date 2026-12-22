@@ -2,18 +2,19 @@
 /* 共通カード表示、ロビー、デッキ編成、タコ民選択 */
 function node(tag,cls,txt){let n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function img(src,alt){let i=node('img');i.src=src;i.alt=alt||'';i.decoding='async';return i}
+function attributeBadge(c,cls=''){const a=attr(c.attribute),b=node('span','element-badge '+cls,(icons[a]||'◆')+' '+a+'属性');b.style.setProperty('--element-color',attributeColors[a]);return b}
 function face(c){
  const d=node('div','face r-'+c.rarity);
  if(c.full){d.classList.add('full');d.append(img(c.full,c.name+'のカード'));return d}
  const fine=node('div','fine'),h=node('div','minihead'),r=node('b','',c.rarity);
  h.append(r,document.createTextNode(c.name));
  const art=node('div','art');art.style.setProperty('--art',c.tone||'#685646');if(c.art)art.append(img('./'+c.art,c.name));
- const foot=node('div','minifoot');foot.append(node('b','',icons[attr(c.attribute)]||'◇'),document.createTextNode(' '+c.attribute+'属性'),node('div','','ATK '+c.atk+' / DEF '+c.def),node('div','skill',c.skill));
+ const foot=node('div','minifoot'),strip=node('div','mini-element-stats');strip.append(attributeBadge(c),node('span','','ATK '+c.atk),node('span','','DEF '+c.def));foot.append(strip,node('div','skill',c.skill));
  fine.append(h,art,foot);d.append(fine);return d;
 }
 function tile(c,{active=false,used=false,mark='',dis=false}={}){
  const b=node('button','tile'+(active?' active':'')+(used?' used':''));b.type='button';b.disabled=dis||used;b.setAttribute('aria-label',c.name+' '+c.rarity+' '+c.attribute+'属性 ATK '+c.atk+' DEF '+c.def+(used?' 使用済み':''));b.setAttribute('aria-pressed',String(active));
- b.append(face(c),node('span','tag',mark||c.rarity),node('div','name',c.name),node('span','attr-label',(icons[attr(c.attribute)]||'◇')+' '+c.attribute+'属性'+(c.id.startsWith('local:')?'・端末':'')));
+ b.append(face(c),node('span','tag',mark||c.rarity),node('div','name',c.name),attributeBadge(c,'attr-label'));
  const stats=node('div','nums');stats.append(node('span','attack','A '+c.atk),node('span','defense','D '+c.def));b.append(stats);return b;
 }
 function toggle(id){if(selected.includes(id))selected=selected.filter(x=>x!==id);else if(selected.length<5&&getCard(id))selected.push(id);renderSetup()}

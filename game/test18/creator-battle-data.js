@@ -15,9 +15,11 @@ const samples=[
 const STAT_BUDGET={N:2000,R:4000,SR:6000,UR:8000,LR:10000};
 // Only fictional trial cards are adjusted; imported card values and artwork stay untouched.
 for(const c of samples){if(!c.full){const total=STAT_BUDGET[c.rarity];c.atk=Math.round(total*c.atk/(c.atk+c.def));c.def=total-c.atk}}
-const icons={'炎':'🔥','水':'💧','自然':'🌿','光':'☀️','闇':'🌑','雷':'⚡','風':'🌪️','地':'🪨','無':'◇'};
-function attr(v){const x=String(v||'無').replace(/属性/g,'').trim();return ({'火':'炎','木':'自然','草':'自然','土':'地','森':'自然','緑':'自然','氷':'水'})[x]||x||'無'}
-function attrAdv(a,b){a=attr(a);b=attr(b);return (a==='炎'&&b==='自然')||(a==='自然'&&b==='水')||(a==='水'&&b==='炎')||(a==='光'&&b==='闇')||(a==='闇'&&b==='光')}
+const icons={'炎':'🔥','水':'💧','自然':'🌿','無':'◆'};
+const attributeColors={'炎':'#a62623','水':'#175ba8','自然':'#26733c','無':'#555b6a'};
+function attr(v){const x=String(v||'無').replace(/属性/g,'').trim();return ({'炎':'炎','火':'炎','雷':'炎','水':'水','氷':'水','自然':'自然','木':'自然','草':'自然','土':'自然','地':'自然','森':'自然','緑':'自然','風':'自然','光':'無','闇':'無','無':'無'})[x]||'無'}
+for(const c of samples)c.attribute=attr(c.attribute);
+function attrAdv(a,b){a=attr(a);b=attr(b);return (a==='炎'&&b==='自然')||(a==='自然'&&b==='水')||(a==='水'&&b==='炎')}
 const MAX_HP=5000,DECK_KEY='takomin_creator_battle_test_deck_v11',PROGRESS_KEY='takomin_creator_battle_test_progress_v12',DEFAULT_DECK=['s1','s3','s4','s6','s7'];
 const STAT_KEYS=['speed','power','tech','stamina','guts'],STAT_LABELS=['速度','パワー','技術','持久力','根性'],STAT_ICONS=['⚡','💪','🎯','❤️','🔥'];
 const ZERO=Object.freeze(Object.fromEntries(STAT_KEYS.map(k=>[k,0])));
