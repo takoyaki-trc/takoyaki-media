@@ -104,16 +104,16 @@
   talkKey=key();talk.textContent=chooseRoomVoice(id,'idle'+tier,groups[tier]);talk.dataset.mood='normal';room.dataset.talk='normal';talk.hidden=false;talking=true;idleSpeaking=true;talkUntil=t+4500;positionTalk();planIdleSpeech(t);
  }
  function key(){return [state.sponsorCareerId,state.characterId,state.day].join(':')}
- function eligible(){
+ function eligible(manual=false){
   if(window.__chronicleTitleActive||typeof state==='undefined'||!state.characterId||state.setup!=='ready'||state.careerEnded||state.evicted||state.eventPending||document.hidden||window.__jetPending||window.__gachaPractice)return false;
-  if(room.matches('.training,.event,.awakening')||!document.getElementById('overlay')?.classList.contains('hidden')||document.getElementById('dxGameHost')?.classList.contains('on')||document.getElementById('sleepCurtain')?.classList.contains('active')||document.querySelector('#jetPracticeChooser:not([hidden])'))return false;
+  if(room.matches('.training,.event,.rv455')||(!manual&&room.matches('.awakening'))||window.ChronicleRoomVisit?.active()||!document.getElementById('overlay')?.classList.contains('hidden')||document.getElementById('dxGameHost')?.classList.contains('on')||document.getElementById('sleepCurtain')?.classList.contains('active')||document.querySelector('#jetPracticeChooser:not([hidden])'))return false;
   const r=room.getBoundingClientRect(),h=window.innerHeight||document.documentElement.clientHeight;
-  return r.height>0&&Math.min(r.bottom,h)-Math.max(r.top,0)>=r.height*.65&&ch.complete&&ch.naturalWidth>0;
+  const visible=Math.min(r.bottom,h)-Math.max(r.top,0);return r.height>0&&(manual?visible>0:visible>=r.height*.65)&&ch.complete&&ch.naturalWidth>0;
  }
  function stop(){if(!phase)return;phase='';delete room.dataset.peek;delete room.dataset.peekKind;line.textContent='';line.hidden=true;clearOverflow();closeFace=null;activeKey='';if(previewMode==='all')previewNext=now()+1800}
  function hideTalk(){talk.hidden=true;talking=false;idleSpeaking=false;clearOverflow();delete room.dataset.talk}
  function resetTalk(){hideTalk();tapCount=0;lastTap=0;quietUntil=0;lastTier=-1;talkKey=''}
- function interact(e){lastInput=now();nextTry=lastInput+14000+Math.random()*8000;nextIdleSpeech=Math.max(nextIdleSpeech,lastInput+3000);stop();if(idleSpeaking||e?.target!==ch)hideTalk()}
+ function interact(e){lastInput=now();nextTry=lastInput+14000+Math.random()*8000;nextIdleSpeech=Math.max(nextIdleSpeech,lastInput+3000);stop();if(e?.type==='scroll'||e?.type==='resize'){if(idleSpeaking)hideTalk();return}if(idleSpeaking||(e?.target!==ch&&e?.target!==face))hideTalk()}
  let closeFace=null;
  const overflow=document.createElement('div');overflow.className='roomOverflowTalk';overflow.hidden=true;room.insertAdjacentElement('afterend',overflow);
  function showOverflow(value){overflow.textContent=value;overflow.hidden=false}
@@ -181,7 +181,7 @@
   }
  }
  function speak(){
-  if(!eligible())return;const t=now(),k=key(),id=String(state.characterId).slice(-3);
+  if(!eligible(true))return;const t=now(),k=key(),id=String(state.characterId).slice(-3);
   stop();lastInput=t;nextTry=t+20000+Math.random()*15000;
   if(talkKey!==k){resetTalk();talkKey=k}
   if(t<quietUntil)return;
@@ -266,7 +266,8 @@
  function tick(){
   updateGround();
   const t=now();
-  if(!eligible()){stop();resetTalk();idleSpeechKey='';lastInput=t;nextTry=t+14000;return}
+  if(!eligible(true)){stop();resetTalk();idleSpeechKey='';lastInput=t;nextTry=t+14000;return}
+   if(!eligible()){stop();if(talkKey&&talkKey!==key())resetTalk();if(idleSpeaking||talking&&t>=talkUntil)hideTalk();else if(talking)positionTalk();idleSpeechKey='';lastInput=t;nextTry=t+14000;return}
   if(idleSpeechKey!==key()){idleSpeechKey=key();planIdleSpeech(t,true);}
   if(talkKey&&talkKey!==key())resetTalk();
   if(talking&&t>=talkUntil)hideTalk();else if(talking)positionTalk();
@@ -288,7 +289,13 @@
   }
   if(!previewMode&&t>=nextIdleSpeech&&t-lastInput>=3000&&t-lastTap>=3000&&(!room.dataset.motion||['idle','rest'].includes(room.dataset.motion)))showIdleSpeech(t);
  }
- ch.addEventListener('click',speak);
+ // Capture the initial touch before idle/peek motion changes the hit target. Scrolls and duplicate synthetic clicks are ignored.
+ let touchTap=null,lastTouchSpeak=-Infinity;
+ window.addEventListener('pointerdown',e=>{if((e.pointerType==='touch'||e.pointerType==='pen')&&(e.target===ch||e.target===face)&&eligible(true))touchTap={id:e.pointerId,x:e.clientX,y:e.clientY,t:now()};else touchTap=null},{capture:true,passive:true});
+ window.addEventListener('pointercancel',e=>{if(touchTap?.id===e.pointerId)touchTap=null},{capture:true,passive:true});
+ window.addEventListener('pointerup',e=>{const p=touchTap;if(!p||p.id!==e.pointerId)return;touchTap=null;if(now()-p.t<=750&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=16&&eligible(true)){lastTouchSpeak=now();speak()}},{capture:true,passive:true});
+ function clickSpeak(e){if(now()-lastTouchSpeak<500)return;speak()}
+ ch.addEventListener('click',clickSpeak);face.addEventListener('click',clickSpeak);
  ch.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)speak()}});
  for(const e of ['pointerdown','touchstart','keydown','wheel','scroll','resize'])window.addEventListener(e,interact,{capture:true,passive:true});
  document.addEventListener('visibilitychange',interact);setInterval(tick,100);
