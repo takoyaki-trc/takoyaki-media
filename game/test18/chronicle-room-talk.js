@@ -105,15 +105,16 @@
  }
  function key(){return [state.sponsorCareerId,state.characterId,state.day].join(':')}
  function eligible(manual=false){
-  if(window.__chronicleTitleActive||typeof state==='undefined'||!state.characterId||state.setup!=='ready'||state.careerEnded||state.evicted||state.eventPending||document.hidden||window.__jetPending||window.__gachaPractice)return false;
-  if(room.matches('.training,.event,.rv455')||(!manual&&room.matches('.awakening'))||window.ChronicleRoomVisit?.active()||!document.getElementById('overlay')?.classList.contains('hidden')||document.getElementById('dxGameHost')?.classList.contains('on')||document.getElementById('sleepCurtain')?.classList.contains('active')||document.querySelector('#jetPracticeChooser:not([hidden])'))return false;
+  if(window.__chronicleTitleActive||typeof state==='undefined'||!state.characterId||state.setup!=='ready'||state.careerEnded||state.evicted||state.eventPending||document.hidden)return false;
+  if(room.matches('.training,.event,.rv455')||window.ChronicleRoomVisit?.active()||!document.getElementById('overlay')?.classList.contains('hidden')||document.getElementById('dxGameHost')?.classList.contains('on')||document.getElementById('sleepCurtain')?.classList.contains('active')||document.querySelector('#jetPracticeChooser:not([hidden])'))return false;
   const r=room.getBoundingClientRect(),h=window.innerHeight||document.documentElement.clientHeight;
-  const visible=Math.min(r.bottom,h)-Math.max(r.top,0);return r.height>0&&(manual?visible>0:visible>=r.height*.65)&&ch.complete&&ch.naturalWidth>0;
+  const visible=Math.min(r.bottom,h)-Math.max(r.top,0),c=ch.getBoundingClientRect(),cv=Math.min(c.bottom,h)-Math.max(c.top,0);
+  return r.height>0&&(manual?visible>0:visible>=Math.min(140,r.height*.25)&&c.height>0&&cv>=Math.min(90,c.height*.35))&&ch.complete&&ch.naturalWidth>0;
  }
  function stop(){if(!phase)return;phase='';delete room.dataset.peek;delete room.dataset.peekKind;line.textContent='';line.hidden=true;clearOverflow();closeFace=null;activeKey='';if(previewMode==='all')previewNext=now()+1800}
  function hideTalk(){talk.hidden=true;talking=false;idleSpeaking=false;clearOverflow();delete room.dataset.talk}
  function resetTalk(){hideTalk();tapCount=0;lastTap=0;quietUntil=0;lastTier=-1;talkKey=''}
- function interact(e){lastInput=now();nextTry=lastInput+14000+Math.random()*8000;nextIdleSpeech=Math.max(nextIdleSpeech,lastInput+3000);stop();if(e?.type==='scroll'||e?.type==='resize'){if(idleSpeaking)hideTalk();return}if(idleSpeaking||(e?.target!==ch&&e?.target!==face))hideTalk()}
+ function interact(e){if(e?.type==='resize'){if(!eligible(true)){stop();hideTalk()}return}lastInput=now();nextTry=lastInput+14000+Math.random()*8000;nextIdleSpeech=Math.max(nextIdleSpeech,lastInput+3000);stop();if(e?.type==='scroll'||e?.type==='resize'){if(idleSpeaking)hideTalk();return}if(idleSpeaking||(e?.target!==ch&&e?.target!==face))hideTalk()}
  let closeFace=null;
  const overflow=document.createElement('div');overflow.className='roomOverflowTalk';overflow.hidden=true;room.insertAdjacentElement('afterend',overflow);
  function showOverflow(value){overflow.textContent=value;overflow.hidden=false}
@@ -285,7 +286,7 @@
   // Major room scenes take priority; ordinary monologues never interrupt them or taps.
   if(talking||t<quietUntil)return;
   if(t-lastInput>=14000&&t-lastShown>=cool&&t>=nextTry&&(!room.dataset.motion||['idle','rest'].includes(room.dataset.motion))){
-   nextTry=t+10000+Math.random()*8000;if(Math.random()<.55){begin(t,false);return;}
+   nextTry=t+10000+Math.random()*8000;begin(t,false,lastScene?null:'center');return;
   }
   if(!previewMode&&t>=nextIdleSpeech&&t-lastInput>=3000&&t-lastTap>=3000&&(!room.dataset.motion||['idle','rest'].includes(room.dataset.motion)))showIdleSpeech(t);
  }
