@@ -630,10 +630,17 @@ const CUSTOM_EFFECTS=[
 ];
 const CUSTOM_STORY_OPEN=['ある日、いつもの場所で事件が起きた。','誰も期待していなかったその瞬間、','本人は至って真面目だった。ところが、','伝説の始まりは、たった一つの勘違いだった。','今日こそ大成功のはずだった。','見守る全員が固唾をのんだ、そのとき。'];
 const CUSTOM_STORY_END=['最後に残ったのは、妙な達成感だけだった。','記録には残らないが、噂だけは町中に広まった。','翌日、同じことをしないよう貼り紙が増えた。','本人は成功だと言い張っている。','その日から、なぜか常連が増えた。','結局いちばん働いたのは後片付け係だった。'];
+function customCardStats(rarity,random=Math.random){
+ const total={N:2000,R:4000,SR:6000,UR:8000,LR:10000}[rarity];
+ if(!total)throw new Error('Unknown creator card rarity');
+ // 2% each of the two exact extremes; otherwise uniformly distribute every integer in between.
+ const kind=random(),attack=kind<.02?1:kind>=.98?total-1:2+Math.floor(random()*(total-3));
+ return {attack,defense:total-attack};
+}
 function customCardRoll(title=''){
  let r=Math.random()*100,rarity='N';for(const v of CUSTOM_RARITIES){r-=v.weight;if(r<0){rarity=v.name;break}}
- const power={N:[500,2900],R:[2500,4900],SR:[4500,6900],UR:[6500,8900],LR:[9000,9999]}[rarity];
- const val=()=>Math.floor((power[0]+Math.random()*(power[1]-power[0]))/100)*100;
+ // Rarity sets the total, not the individual stats. Preserve all existing rarity odds.
+ const {attack,defense}=customCardStats(rarity);
  const topicName=assignedCardTopic?.name||'';const theme=EXTRA_CARD_THEMES.find(t=>t.keys.some(k=>(title+' '+topicName).includes(k)))||CUSTOM_THEMES.find(t=>t.keys.some(k=>(title+' '+topicName).includes(k)));
  const skill=customPick(theme?theme.skills:CUSTOM_SKILLS);
  const fx=customPick(CUSTOM_EFFECTS);const customSide=['効果は絶大。本人の体力だけが先に尽きる。','三回使うと、なぜか翌日の予定が全部埋まる。','発動後は自分にも効果がかかり、五分間ぼんやりする。','強すぎて、近くの人から使用許可を求められる。','成功するほど、あと片付けが大変になる。','使うたびにお腹が鳴り、敵に居場所がばれる。'];const customOwner=['店主「それ、営業中には使わないでください。」','店主「すごいけど、掃除するのは誰ですか？」','店主「技より先に手を洗ってください。」','店主「その才能、仕込みにも使えませんか？」','店主「話は分かりました。レジ締めお願いします。」','店主「大技の前に注文を聞いてください。」'];
@@ -651,7 +658,7 @@ function customCardRoll(title=''){
   '「'+subject+'」の必勝法が完成。最初に実践した人が真っ先に負けた。'
  ];
  const flavor=customPick(contexts)+(theme&&Math.random()<.55?' '+customPick(theme.flavors):'');
- return {rarity,attribute:customPick(CUSTOM_ATTRIBUTES),attack:val(),defense:val(),skill,flavor,sideEffect:Math.random()<.55?customPick(customSide):fx[0],ownerQuote:Math.random()<.55?customPick(customOwner):fx[1],number:'OC-'+String(Math.floor(Math.random()*90000)+10000)};
+ return {rarity,attribute:customPick(CUSTOM_ATTRIBUTES),attack,defense,skill,flavor,sideEffect:Math.random()<.55?customPick(customSide):fx[0],ownerQuote:Math.random()<.55?customPick(customOwner):fx[1],number:'OC-'+String(Math.floor(Math.random()*90000)+10000)};
 }
 function renderCustomCard(art,title,meta){return new Promise(resolve=>{
  const frame=new Image();frame.onload=()=>{
