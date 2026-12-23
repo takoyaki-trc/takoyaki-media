@@ -67,7 +67,7 @@ function renderLobbyTrainer(){
 }
 function renderLobby(){
  renderLobbyTrainer();
- const ready=validDeck(saved)&&!booting;
+ const ready=(validDeck(saved)||(typeof liveDeckMode!=='undefined'&&liveDeckMode&&TowerOnline.pending?.started))&&!booting;
  for(const kind of ['attack','defense']){
   const active=kind===deckKind,b=$(kind+'Deck'),ids=presets[kind];b.className=active?'active':'';b.setAttribute('aria-pressed',String(active));b.disabled=booting;
   $(kind+'DeckCount').textContent=booting?'読込中':validDeck(ids)?'5 / 5枚':ids.length?'要確認':'未設定';

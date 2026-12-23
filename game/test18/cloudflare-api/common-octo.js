@@ -8,7 +8,7 @@ const q=(env,s,...a)=>env.DB.prepare(s).bind(...a);
 const json=(x,status=200)=>Response.json(x,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 let ready;
-function schema(env){return ready||(ready=env.DB.batch([
+export function schema(env){return ready||(ready=env.DB.batch([
  env.DB.prepare("CREATE TABLE IF NOT EXISTS common_octo_wallets (player_id TEXT PRIMARY KEY REFERENCES players(player_id), balance INTEGER NOT NULL DEFAULT 0 CHECK(balance BETWEEN 0 AND 999999999999), imported INTEGER NOT NULL DEFAULT 0 CHECK(imported IN (0,1)))"),
  env.DB.prepare("CREATE TABLE IF NOT EXISTS common_octo_syncs (operation_id TEXT PRIMARY KEY, player_id TEXT NOT NULL REFERENCES players(player_id), delta INTEGER NOT NULL, initial INTEGER NOT NULL, applied INTEGER NOT NULL DEFAULT 0)")
 ]).catch(e=>{ready=null;throw e;}));}

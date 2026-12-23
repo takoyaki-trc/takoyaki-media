@@ -81,6 +81,20 @@
    return !x.welcomeDone&&(!!x.welcomeOp||current()<=50000);
   }catch{return false;}
  }
- window.CommonOcto={sync,buy,current,auto,welcome,supportDue};
+ // Tower transactions mutate only the server ledger. Pull it under the same lock as the market.
+ let towerInitialized=false;
+ async function tower(t,work,mutating){
+  return lock(async()=>{
+   if(token()!==t)throw Error("端末の本人情報が変更されました");
+   if(mutating||!towerInitialized){await syncInside(t);towerInitialized=true;}
+   const result=await work();
+   if(result?.wallet&&valid(result.wallet.balance)){
+    try{const x=recover(record(t));if(x.anchor!==result.wallet.balance||x.pending||current()!==x.anchor)await syncInside(t);}
+    catch(e){result.walletSyncPending=true;console.warn("Tower OCTO sync:",e.message);}
+   }
+   return result;
+  });
+ }
+ window.CommonOcto={sync,buy,current,auto,welcome,supportDue,tower};
  if(!document.querySelector('script[src*="market-online.js"]')&&!location.pathname.endsWith("/market-preview.html")){window.addEventListener("pageshow",auto);document.addEventListener("visibilitychange",()=>{if(!document.hidden)auto();});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",auto,{once:true});else auto();}
 })();

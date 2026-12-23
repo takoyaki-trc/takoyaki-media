@@ -29,12 +29,13 @@ function arenaLevel(){return Math.min(50,1+Math.floor(progress.wins/3))}
 function levelTier(){return TIERS.filter(t=>arenaLevel()>=t.lv).at(-1)}
 function allowedTier(i){return Number.isInteger(i)&&i>=0&&i<TIERS.length&&arenaLevel()>=TIERS[i].lv}
 function selectedTrainer(id=progress.trainerId){if(id===null)id=Object.entries(bestTrainers).sort((a,b)=>b[1].total-a[1].total||b[1].week-a[1].week||a[0].localeCompare(b[0]))[0]?.[0]||'';const t=TRAINERS.find(c=>c.id===id),r=bestTrainers[id];return t&&r?{...t,...r,grade:grade(r.stats)}:{id:'',name:'練習用タコ民',rarity:'',art:'',stats:ZERO,total:0,week:0,grade:'―'}}
-let cards=[...samples],selected=[],saved=[],game=null,importing=false,booting=false,persisted=false,storageError=false,deckKind='attack',presets={attack:[],defense:[]};
+const liveDeckMode=new URLSearchParams(location.search).has('tower'),deckStorageKey=liveDeckMode?'takomin_tower_live_decks_v1':DECK_KEY;
+let cards=liveDeckMode?[]:[...samples],selected=[],saved=[],game=null,importing=false,booting=false,persisted=false,storageError=false,deckKind='attack',presets={attack:[],defense:[]};
 const PRESET_NAMES={attack:'攻撃用',defense:'防御用'};
-function validStoredDeck(ids){return Array.isArray(ids)&&ids.length===5&&new Set(ids).size===5&&ids.every(id=>typeof id==='string'&&(/^[s][1-9]$/.test(id)||id.startsWith('local:')))}
+function validStoredDeck(ids){return Array.isArray(ids)&&ids.length===5&&new Set(ids).size===5&&ids.every(id=>typeof id==='string'&&(liveDeckMode?/^cloud:pilot-card-[a-f0-9]{64}$/.test(id):(/^[s][1-9]$/.test(id)||id.startsWith('local:'))))}
 function readStoredDeck(){
  try{
-  const d=JSON.parse(localStorage.getItem(DECK_KEY)||'null');
+  const d=JSON.parse(localStorage.getItem(deckStorageKey)||'null');
   if(d?.version===1){
    // Old saves have only ids; preserve them as the offensive preset. Keep ids for compatibility.
    presets.attack=validStoredDeck(d.decks?.attack)?[...d.decks.attack]:validStoredDeck(d.ids)?[...d.ids]:[];
@@ -45,13 +46,13 @@ function readStoredDeck(){
  return []
 }
 function writeDeckPresets(){
- try{localStorage.setItem(DECK_KEY,JSON.stringify({version:1,ids:presets.attack,decks:presets,active:deckKind}));persisted=true;storageError=false}catch{persisted=false;storageError=true}
+ try{localStorage.setItem(deckStorageKey,JSON.stringify({version:1,ids:presets.attack,decks:presets,active:deckKind}));persisted=true;storageError=false}catch{persisted=false;storageError=true}
 }
 function chooseDeck(kind){
  if(booting||!(kind in PRESET_NAMES)||deckKind===kind)return;
  deckKind=kind;saved=[...presets[kind]];if(persisted)writeDeckPresets();renderLobby()
 }
-function suggestedDeck(){return deckKind==='defense'?[...samples].sort((a,b)=>b.def-a.def).slice(0,5).map(c=>c.id):[...DEFAULT_DECK]}
+function suggestedDeck(){if(liveDeckMode)return [...cards].sort((a,b)=>deckKind==='defense'?b.def-a.def:b.atk-a.atk).slice(0,5).map(c=>c.id);return deckKind==='defense'?[...samples].sort((a,b)=>b.def-a.def).slice(0,5).map(c=>c.id):[...DEFAULT_DECK]}
 function getCard(id){return cards.find(c=>c.id===id)}
 function validDeck(ids){return ids.length===5&&new Set(ids).size===5&&ids.every(id=>getCard(id))}
 function savePreset(ids){
@@ -70,6 +71,7 @@ async function readArchive(){
  });
 }
 async function loadLocal(){
+ if(liveDeckMode)return loadOwned();
  if(importing)return;importing=true;$('import').disabled=true;$('importStatus').textContent='端末の作品データを読み込んでいます…';
  try{const raw=await readArchive(),existing=new Set(cards.map(c=>c.id));let count=0,valid=0,retired=0;
   for(const c of raw){const m=c?.cardMeta||{},a=Number(m.attack),d=Number(m.defense);if(!Number.isFinite(a)||!Number.isFinite(d)||a<=0||d<=0||a>99999||d>99999||typeof c.image!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(c.image))continue;const budget=STAT_BUDGET[String(m.rarity||c.rarity)];if(budget&&a+d>budget){retired++;continue}valid++;
@@ -78,5 +80,16 @@ async function loadLocal(){
   }
   $('importStatus').textContent=valid?('端末作品 '+valid+'枚（追加 '+count+'枚）。作品の控えを使う試遊モードです。クラウド所有権・売却の確認は未対応。'):'この端末に能力データ付きの作品が見つかりませんでした。試遊カードで遊べます。';if(retired)$('importStatus').textContent+=' 旧規格 '+retired+'枚は使用不可です。';if(!$('setup').hidden)renderSetup();renderLobby();
  }catch{$('importStatus').textContent='端末作品を読み込めませんでした。試遊カードで遊べます。'}
+ finally{importing=false;$('import').disabled=false}
+}
+
+async function loadOwned(){
+ if(importing)return;importing=true;$('import').disabled=true;$('importStatus').textContent='クラウド所持カードを確認中…';
+ try{const next=await TowerOnline.cards();const old=new Map(cards.map(c=>[c.id,c]));cards=next.map(c=>({...c,full:old.get(c.id)?.full||null}));
+  $('importStatus').textContent='所持カード '+cards.length+'枚（現行規格・オンライン所有確認済み）。5枚未満の場合はカード管理から作品を登録・購入してください。';
+  if(!$('setup').hidden)renderSetup();renderLobby();
+  // Images are loaded lazily in small batches, strict ownership checked by the API.
+  void (async()=>{const snapshot=cards;for(let i=0;i<snapshot.length&&cards===snapshot;i+=6){const batch=snapshot.slice(i,i+6);await Promise.all(batch.map(async c=>{if(!c.full)c.full=await TowerOnline.image(c.id)}));if(cards!==snapshot)break;if(!$('setup').hidden)renderSetup();if(!$('lobby').hidden){renderLobby();if(typeof setupTowerLobby==='function')setupTowerLobby()}}})();
+ }catch(e){$('importStatus').textContent=e.message;cards=[];if(!$('setup').hidden)renderSetup();renderLobby()}
  finally{importing=false;$('import').disabled=false}
 }

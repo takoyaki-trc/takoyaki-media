@@ -26,13 +26,13 @@ function matchBonuses(m,c){
  $('matchBonus').replaceChildren(...rows.map(([title,hint,a,b],i)=>{const tr=node('tr'),th=node('td','',title);th.append(node('small','',hint));const fmt=x=>i===3?'+'+x.toLocaleString('ja-JP'):(i===4?'−':'+')+x.toFixed(1)+'%';tr.append(th,node('td',a>b?'higher':'',fmt(a)),node('td',b>a?'higher':'',fmt(b)));return tr}))
 }
 async function start(){
- if(booting||!validDeck(saved)||$('lobbyStart').disabled)return;
+ const resume=typeof liveDeckMode!=='undefined'&&liveDeckMode&&TowerOnline.pending?.started;if(booting||(!resume&&!validDeck(saved))||$('lobbyStart').disabled)return;
  collectTrainers();const tower=typeof towerBattleRequest==='function'?towerBattleRequest():null;if(typeof towerTrialRoute!=='undefined'&&towerTrialRoute&&!tower)return;const t=selectedTrainer(),tier=tower?towerTier(tower.floor):TIERS[allowedTier(progress.tier)?progress.tier:0],deck=saved.map(getCard),cs=cpuStats(t.stats,tier),mh=maxHP(t.stats),ch=maxHP(cs);
  if(tower?.online){
   $('lobbyStart').disabled=true;
   try{const defense=validDeck(presets.defense)?presets.defense.map(getCard):deck;
-  const x=await TowerOnline.call('start',{id:tower.id,trainer:{id:t.id,stats:t.stats},deck:deck.map(towerOnlineCard),defense:defense.map(towerOnlineCard)}),sb=x.battle;
-  if(!sb||sb.deckIds.some(id=>!getCard(id)))throw Error('開始済みのデッキを用意してください');
+  const x=await TowerOnline.call('start',{id:tower.id,trainer:{id:t.id,stats:t.stats},deck:resume?[]:deck.map(towerOnlineCard),defense:resume?[]:defense.map(towerOnlineCard)}),sb=x.battle;
+  if(!sb)throw Error('開始済みのデッキを用意してください');
   const my={...TRAINERS.find(c=>c.id===sb.trainer.id),stats:sb.trainer.stats,total:statTotal(sb.trainer.stats),grade:grade(sb.trainer.stats)},op={...TRAINERS.find(c=>c.id===sb.opponent.id),stats:sb.opponent.stats,total:statTotal(sb.opponent.stats),grade:grade(sb.opponent.stats)};
   if(sb.opponentName){op.name=sb.opponentName+' ／ '+op.name;op.onlineOwner=true;}
   game={deck:sb.deck.map(c=>({...getCard(c.id),...c})),used:new Set(sb.used),cpu:[],round:sb.round,myHP:sb.myHP,cpuHP:sb.cpuHP,myMax:sb.myMax,cpuMax:sb.cpuMax,trainer:my,cpuTrainer:op,cpuStats:op.stats,tier,tower,resolving:false,phase:null,active:null,resolved:false,log:sb.log,last:null,done:false,awarded:false,started:false};

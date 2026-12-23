@@ -39,7 +39,7 @@ function renderBattle(){
 async function play(){
  const g=game;if(!g||!g.started||g.resolved||g.resolving)return;
  const c=current();let cpu=opponent(),r,serverTurn;g.resolving=true;$('submitCard').disabled=true;
- if(g.tower?.online){try{const x=await TowerOnline.call('turn',{id:g.tower.id,round:g.round,card:c.id});serverTurn=x.turn;if(!serverTurn)throw Error('対戦結果を確認できません');cpu=serverTurn.cpu;g.cpu[g.round-1]=cpu;r=serverTurn.r}catch(e){g.resolving=false;$('submitCard').disabled=false;$('message').textContent=e.message;return}}else r=result(c,cpu,g.trainer.stats,g.cpuStats,g.myHP,g.cpuHP);g.used.add(c.id);g.last=r;g.phase='flip';renderBattle();scrollTopPage();
+ if(g.tower?.online){try{const x=await TowerOnline.call('turn',{id:g.tower.id,round:g.round,card:c.id});serverTurn=x.turn;if(!serverTurn)throw Error('対戦結果を確認できません');cpu=serverTurn.cpu;if(cpu.id?.startsWith('cloud:'))cpu={...cpu,full:await TowerOnline.image(cpu.id)};g.cpu[g.round-1]=cpu;r=serverTurn.r}catch(e){g.resolving=false;$('submitCard').disabled=false;$('message').textContent=e.message;return}}else r=result(c,cpu,g.trainer.stats,g.cpuStats,g.myHP,g.cpuHP);g.used.add(c.id);g.last=r;g.phase='flip';renderBattle();scrollTopPage();
  await pause(600);if(game!==g)return;g.phase='reveal';renderBattle();
  await pause(480);if(game!==g)return;
  showAttackCutin(g);await pause(2680);if(game!==g)return;hideAttackCutin();
@@ -49,11 +49,11 @@ async function play(){
  const mh=Math.max(0,g.myHP-r.q.total),ch=Math.max(0,g.cpuHP-r.p.total);
  await Promise.all([animateHP('my',g.myHP,mh,g.myMax,g),animateHP('cpu',g.cpuHP,ch,g.cpuMax,g)]);if(game!==g)return;
  g.myHP=mh;g.cpuHP=ch;g.resolving=false;g.resolved=true;g.phase='settled';
- g.log.push({round:g.round,mine:c.name,theirs:cpu.name,dealt:r.p.total,received:r.q.total});g.done=serverTurn?serverTurn.done:finish(g.myHP,g.cpuHP,g.round);if(serverTurn)g.onlineLast=serverTurn.last;if(g.done)awardProgress(g);renderBattle();
+ g.log.push({round:g.round,mine:c.name,theirs:cpu.name,dealt:r.p.total,received:r.q.total});g.done=serverTurn?serverTurn.done:finish(g.myHP,g.cpuHP,g.round);if(serverTurn)g.onlineLast=serverTurn.last;if(g.done)awardProgress(g);renderBattle();if(g.done&&g.onlineLast?.delta)window.TowerWalletUI?.settled(g.onlineLast);
  if(g.done)$('final').scrollIntoView({block:'nearest',behavior:reduceMotion()?'instant':'smooth'});
 }
 function awardProgress(g){
- if(!g.done||g.awarded)return;g.awarded=true;if(g.tower){const outcome=g.myHP>g.cpuHP?'win':g.myHP<g.cpuHP?'loss':'draw';const r=g.onlineLast;g.progressMessage=r?(r.outcome==='stale'?'他のユーザーが先に制覇しました。この勝敗は集計されません。':outcome==='win'?r.floor+'F 制覇！ フロアマスター交代／倍率 1.0倍':outcome==='loss'?'仮支払 '+r.paid.toLocaleString('ja-JP')+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍':'引き分け：倍率・マスター変更なし'):'タワー結果は既に確定済みです';return}const before=arenaLevel();
+ if(!g.done||g.awarded)return;g.awarded=true;if(g.tower){const outcome=g.myHP>g.cpuHP?'win':g.myHP<g.cpuHP?'loss':'draw';const r=g.onlineLast;g.progressMessage=r?(r.outcome==='stale'?'他のユーザーが先に制覇しました。この勝敗は集計されません。':outcome==='win'?r.floor+'F 制覇！ +'+(r.amount||0).toLocaleString('ja-JP')+' OCTO ／ フロアマスター交代':outcome==='loss'?r.debt?'残高不足：未払い '+r.debt.toLocaleString('ja-JP')+' OCTO。タワーで精算してください。':'支払 '+r.paid.toLocaleString('ja-JP')+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍'+(r.retreat?' ／ '+(r.retreat.angel?'天使！下降なし':r.retreat.die+'×'+r.retreat.multiplier+' → '+r.retreat.to+'F'):''):'引き分け：倍率・マスター変更なし'):'タワー結果は既に確定済みです';return}const before=arenaLevel();
  if(g.myHP>g.cpuHP){progress.wins=bounded(progress.wins+1,1000000)}else if(g.myHP<g.cpuHP){progress.losses=bounded(progress.losses+1,1000000)}else progress.draws=bounded(progress.draws+1,1000000);
  saveProgress();const after=arenaLevel();g.progressMessage=(g.myHP>g.cpuHP?'勝利数 +1　':'')+(after>before?'LEVEL UP! LV '+before+' → '+after+' ／ '+levelTier().title:'闘技場 LV '+after+(after<50?' ／ 次のLVまで '+(3-progress.wins%3)+'勝':''))+(progressSaved?'':'（保存できません）')
 }
