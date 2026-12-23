@@ -1,6 +1,7 @@
 import {retiredCreator,notRetired} from "./creator-retirement.js";
 import {handleTower} from "./tower-trial.js";
 import {handleLiveTower} from "./tower-live.js";
+import {statueSnapshot,donateStatue} from "./plaza-statue.js";
 import {activitySchema,touch,open408,away408,canList408} from "./presence.js";
 import {schema as skins408} from "./market-skins.js";
 import {schema as official408} from "./official-market.js";
@@ -60,6 +61,8 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   const me=await account(req,env);return me?json({player:me,test:true}):json({error:"開発用アカウントの上限または接続エラー"},409);
  }
  const me=await account(req,env);if(!me)return json({error:"招待キーが無効または期限切れ"},401);const id=me.player_id;
+ if(path==="/pilot/statue"&&method==="GET")return statueSnapshot(env,id);
+ if(path==="/pilot/statue"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return donateStatue(env,me,await data(req,8192));}
  if(path==="/pilot/tower-trial"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);const d=await data(req,16000);return d?.economy==="live-v1"?handleLiveTower(env,me,d):handleTower(env,me,d);}
  if(["/pilot/presence","/pilot/social-rooms","/pilot/listings","/pilot/official-market"].includes(path)||path.endsWith("/buy"))await activitySchema(env);
  if(path==="/pilot/presence"&&method==="POST"){

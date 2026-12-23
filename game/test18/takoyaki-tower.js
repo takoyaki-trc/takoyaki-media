@@ -86,7 +86,7 @@
   try{const c=demo.pending||await demo.startChallenge();if(!c||!demo.save())throw Error('対戦データを保存できません。');
    if($tower('floorDialog').open)$tower('floorDialog').close();
    setCurrent(demo.position);await window.TowerScene.cutin('BATTLE','battle');
-   location.href='./creator-battle-test.html?v=481&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
+   location.href='./creator-battle-test.html?v=482&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
   }catch(e){pending=null;hud();showError(e);$tower('detailResult').textContent=e.message;}
  }
  $tower('challengeFloor').onclick=enterBattle;$tower('towerChallenge').onclick=enterBattle;
@@ -99,11 +99,14 @@
  paintFace($tower('diceIcon'),5);
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,reduced?Math.min(ms,70):ms));
  async function animateRetreat(r){
-  if(!r?.retreat||!r.id)return;
-  const key='takomin_tower_retreat_seen';try{if(sessionStorage.getItem(key)===r.id)return;sessionStorage.setItem(key,r.id)}catch{}
-  const move=r.retreat;if(move.angel||move.from===move.to)return;
-  // The server already decided the move. Reveal the actual descent one floor at a time.
-  if(pending)return;pending={};travelFloor=move.from;setCurrent(move.from);const counter=$tower('moveCounter');counter.hidden=false;for(let f=move.from-1;f>=move.to;f--){await wait(240);travelFloor=f;counter.textContent=(move.from-f)+' / '+(move.from-move.to)+'　'+f+'F';setCurrent(f)}travelFloor=null;pending=null;counter.hidden=true;setCurrent(demo.position);
+  if(!r?.retreat||!r.id||pending)return;
+  const key='takomin_tower_retreat_seen';try{if(sessionStorage.getItem(key)===r.id)return}catch{}
+  const move=r.retreat;pending={};hud();const view=$tower('towerViewport'),counter=$tower('moveCounter');travelFloor=move.from;setCurrent(move.from);
+  try{
+   await window.TowerRetreat?.reveal(move);
+   if(!move.angel&&move.from!==move.to){view.dataset.retreat='1';counter.hidden=false;for(let f=move.from-1;f>=move.to;f--){await wait(320);travelFloor=f;counter.textContent='▼ '+(move.from-f)+' / '+(move.from-move.to)+'　'+f+'F';setCurrent(f)}}
+   try{sessionStorage.setItem(key,r.id)}catch{}
+  }finally{delete view.dataset.retreat;travelFloor=null;pending=null;counter.hidden=true;setCurrent(demo.position);hud()}
  }
  async function announceResult(){const r=demo.last;if(!r)return;const n=$tower('towerNotice');n.hidden=false;const retreat=r.retreat?' ／ '+(r.retreat.angel?'天使！下降なし':r.retreat.die+'×'+r.retreat.multiplier+' → '+r.retreat.to+'F'):'';
  n.textContent=r.outcome==='jackpot'?'🌈 JACKPOT！ '+fmt(r.amount)+' OCTO 獲得':r.outcome==='win'?r.floor+'F 制覇！ +'+fmt(r.amount)+' OCTO ／ フロアマスター！':r.outcome==='loss'?(r.debt?'残高不足：未払い '+fmt(r.debt)+' OCTO':'敗北：−'+fmt(r.paid)+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍'+retreat):r.outcome==='paid'?'支払い完了：−'+fmt(r.paid)+' OCTO'+retreat:r.outcome==='stale'?'対戦中にマスターが交代しました。結果は無効です。':'引き分け：倍率変更なし';

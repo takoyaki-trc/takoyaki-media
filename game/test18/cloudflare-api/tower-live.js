@@ -51,7 +51,7 @@ function view(s,p,id,m,w,debt){const floors={};for(const [f,r] of Object.entries
 function snapshot(b){return {trainer:b.trainer,opponent:b.opponent,opponentName:b.opponentName,deck:b.deck,deckIds:b.deck.map(c=>c.id),round:b.round,myHP:b.myHP,cpuHP:b.cpuHP,myMax:b.myMax,cpuMax:b.cpuMax,used:b.used,log:b.log,done:b.done}}
 function descend(p){const n=die(),mult=[1,2,3,0][Math.floor(Math.random()*4)],from=p.position,to=Math.max(1,from-n*mult);p.position=to;return {die:n,multiplier:mult,from,to,angel:mult===0}}
 function settlement(key,delta,recipient=null,recipientDelta=0){return {key,delta,recipient,recipientDelta}}
-function payLoss(s,p,amount,recipient,key){const pool=Math.floor(amount*.2);s.jackpot+=pool;const retreat=descend(p);return {event:settlement(key,-amount,recipient,recipient?amount-pool:0),retreat}}
+function payLoss(s,p,amount,recipient,key){const pool=recipient?Math.floor(amount*.2):amount;s.jackpot+=pool;const retreat=descend(p);return {event:settlement(key,-amount,recipient,recipient?amount-pool:0),retreat}}
 async function act(env,s,p,me,d,w,debt,m){
  const id=me.player_id;p.name=me.username;
  if(d.action==="pay"){

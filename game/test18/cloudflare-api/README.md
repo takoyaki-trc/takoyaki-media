@@ -47,3 +47,5 @@ v0.3.22: authenticated `/pilot/tower-trial` POST. The trial uses a separate mont
 
 
 v0.3.25: five-turn tower results use exact remaining HP fraction (cross-multiplied integers); simultaneous KO/equal fractions draw. Both live and trial settlement use the same rule; no D1 schema, fees, rewards, receipts or saved history changes.
+
+- v0.3.26: CPU loss paid amount goes 100% into JACKPOT (player master 20% unchanged). /pilot/statue GET/POST monthly patron statue uses self-initializing D1 ledger, server wallet, idempotent operation UUID and atomic burn. No manual schema migration needed; existing settled history untouched.
