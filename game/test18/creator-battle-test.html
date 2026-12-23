@@ -4,17 +4,17 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preload" href="./creator-battle-cardback.webp" as="image">
-<title>タコ民クロニクル｜クリエイターズカード闘技場 TEST 3.1</title>
+<title>タコ民クロニクル｜クリエイターズカード闘技場 TEST 3.2</title>
 <link rel="stylesheet" href="./creator-battle-base.css?v=33">
 <link rel="stylesheet" href="./creator-battle-match.css?v=20">
 <link rel="stylesheet" href="./creator-battle-combat.css?v=20">
 </head>
 <body>
 <main>
-<header class="top"><a id="battleTitleBack" href="./">← タイトルへ</a><span>試遊版 TEST 3.1</span><button class="small-btn" id="rules">遊び方</button></header>
+<header class="top"><a id="battleTitleBack" href="./">← タイトルへ</a><span>試遊版 TEST 3.2</span><button class="small-btn" id="rules">遊び方</button></header>
 <section class="hero" id="hero"><div class="sub">CREATORS CARD BATTLE</div><h1>クリエイターズカード<br>闘技場</h1><p>デッキを組んで、HPバトルに挑戦</p></section>
 <section id="lobby">
- <a id="towerLobbyLink" class="primary" style="display:block;margin-top:14px;text-align:center;text-decoration:none" href="./takoyaki-tower-test.html?v=14">🐙 たこ焼きすごろくタワーへ</a>
+ <a id="towerLobbyLink" class="primary" style="display:block;margin-top:14px;text-align:center;text-decoration:none" href="./takoyaki-tower-test.html?v=15">🐙 たこ焼きすごろくタワーへ</a>
  <div id="towerBattleNotice" class="panel" hidden></div>
  <div class="panel">
   <div class="row"><h2 class="section-title">出場タコ民</h2><span class="pill" id="trainerCount">0 / 21</span></div>
@@ -29,7 +29,7 @@
   <div class="lobby-buttons"><button class="secondary" id="openDeck">📚 デッキ編成</button><button class="primary" id="lobbyStart" disabled>⚔️ 対戦相手へ</button></div>
   <button class="small-btn" id="quickDeck" style="margin-top:12px;width:100%">おまかせデッキをセット</button>
  </div>
- <div class="panel">
+ <div class="panel" id="arenaRankPanel">
   <div class="row"><h2 class="section-title">闘技場ランク</h2><span class="pill" id="arenaRecord">0勝 0敗 0分</span></div>
   <div class="level-row"><strong id="arenaLevel">LV 1</strong><span id="arenaTitle">駆け出しカード使い</span></div>
   <div class="level-progress" role="progressbar" id="arenaXPBar" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax="3"><div id="arenaXPFill"></div></div><p class="caption" id="arenaXP">次のレベルまで あと3勝</p>
@@ -37,7 +37,7 @@
   <p class="caption" id="difficultyInfo"></p><p class="caption" id="progressStatus" role="status"></p>
  </div>
  <div class="panel"><div class="row"><h2 class="section-title">対戦ルール</h2><span class="pill">基本HP 5,000</span></div><p class="caption">攻撃用・防御用のどちらか5枚を選択。最大5ターン。属性相性で攻撃側を決定。ATK−DEFが基本ダメージ。</p><div class="tactics-rule"><span>🔥 炎 ＞ 🌿 自然</span><span>🌿 自然 ＞ 💧 水</span><span>💧 水 ＞ 🔥 炎</span><span>◆ 無：双方攻撃</span></div></div>
- <p class="note">試遊版：育成データ、OCTO、カード所有、ランキングには反映されません。</p>
+ <p class="note" id="battleTrialNote">試遊版：育成データ、OCTO、カード所有、ランキングには反映されません。</p>
 </section>
 <section id="trainer" hidden>
  <div class="deck-top"><h1>出場タコ民選択</h1><button class="small-btn" id="trainerBack">← 闘技場へ</button></div>
@@ -111,7 +111,7 @@
  <li>育成ボーナスは基本ダメージの計算後に適用。パワー最大15%増、片方だけ有利な場合の技術最大15%増（加算）、速度は最大12%の確率で被ダメージ半減、根性はHP30%以下で最大15%軽減。基本ダメージ0なら0のままです。</li>
  <li>攻撃用と防御用の編成を個別に保存でき、対戦前に使用する方を選びます。実際の攻守はカードの属性で決まります。</li>
  <li>5枚を1ターンに1枚使い、相手のHPを0にすると勝利。同時に0なら引分。5ターン終了時は残りHPで判定します。</li>
- <li>3勝ごとに闘技場LVが1上がり、称号と強いCPUが解放されます（最大LV50）。カードは消費されず、育成成績・OCTO・ランキング・カード所有は変更しません。</li>
+ <li id="arenaRankRule">3勝ごとに闘技場LVが1上がり、称号と強いCPUが解放されます（最大LV50）。カードは消費されず、育成成績・OCTO・ランキング・カード所有は変更しません。</li>
  </ul><div class="rules-table"><div>🔥 炎 ＞ 🌿 自然</div><div>💧 水 ＞ 🔥 炎</div><div>🌿 自然 ＞ 💧 水</div><div>◆ 無（すべて双方攻撃）</div></div>
  <p class="caption">カード固有の必殺技・副作用・オンライン対戦は未対応。旧カードは雷→炎、風・土・地→自然、光・闇→無に読み替えます。カード画像・能力値は変わりません。</p>
  <button class="primary" id="closeRules">閉じる</button>
@@ -122,12 +122,12 @@
 <script defer src="./creator-battle-data.js?v=33"></script>
 <script defer src="./creator-battle-storage.js?v=20"></script>
 <script defer src="./tower-unlock.js?v=1"></script><script defer src="./takoyaki-tower-state.js?v=8"></script>
-<script defer src="./creator-card-book.js?v=445"></script><script defer src="./takoyaki-tower-online.js?v=1"></script>
+<script defer src="./creator-card-book.js?v=445"></script><script defer src="./takoyaki-tower-online.js?v=2"></script>
 <script defer src="./creator-battle-lobby.js?v=33"></script>
 <script defer src="./creator-battle-match.js?v=25"></script>
 <script defer src="./creator-battle-effects.js?v=20"></script>
 <script defer src="./creator-battle-game.js?v=34"></script>
-<script defer src="./creator-battle-init.js?v=34"></script>
+<script defer src="./creator-battle-init.js?v=35"></script>
 <script defer src="./creator-battle-vs.js?v=20"></script>
 </body>
 </html>

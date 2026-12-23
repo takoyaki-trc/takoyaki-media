@@ -75,8 +75,11 @@ dialog{max-width:min(430px,calc(100% - 28px));width:100%;border:2px solid #e5bb7
 .dice-dialog:not([open]){display:none!important}
 .dice-dialog[open]{display:flex}
 .dice-dialog::backdrop{background:rgba(5,5,15,.78)}
-.dice-stage{--die-size:min(52vw,190px);position:relative;width:var(--die-size);height:var(--die-size);perspective:750px;display:grid;place-items:center}
-.dice-cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transform:rotateX(-25deg) rotateY(25deg)}
+.dice-stage{--die-size:clamp(86px,34vw,145px);position:relative;width:min(94vw,440px);height:clamp(238px,66vw,340px);perspective:850px;isolation:isolate}
+.dice-ground{position:absolute;bottom:0;left:0;right:0;height:32px;pointer-events:none}
+.dice-shadow{position:absolute;bottom:4px;left:50%;width:var(--die-size);height:24px;margin-left:calc(var(--die-size)/-2);border-radius:50%;background:radial-gradient(ellipse,#000e 0%,#0008 42%,transparent 72%);transform:scale(1);opacity:.9}
+.dice-flight{position:absolute;bottom:24px;left:50%;width:var(--die-size);height:var(--die-size);margin-left:calc(var(--die-size)/-2);transform-style:preserve-3d;will-change:transform}
+.dice-cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transform:rotateX(-25deg) rotateY(25deg);will-change:transform}
 .cube-face{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:14%;gap:8px;border:4px solid #fff5d6;border-radius:15%;background:linear-gradient(145deg,#fffcee,#d8b37a);box-shadow:inset 0 0 15px #b58448a0;backface-visibility:hidden}
 .cube-face.front{transform:translateZ(calc(var(--die-size)/2))}
 .cube-face.back{transform:rotateY(180deg) translateZ(calc(var(--die-size)/2))}
@@ -84,10 +87,42 @@ dialog{max-width:min(430px,calc(100% - 28px));width:100%;border:2px solid #e5bb7
 .cube-face.left{transform:rotateY(-90deg) translateZ(calc(var(--die-size)/2))}
 .cube-face.top-face{transform:rotateX(90deg) translateZ(calc(var(--die-size)/2))}
 .cube-face.bottom-face{transform:rotateX(-90deg) translateZ(calc(var(--die-size)/2))}
-.dice-cube.tumbling{animation:cube-tumble 1.8s cubic-bezier(.12,.55,.35,1) both}
-@keyframes cube-tumble{0%{transform:translate3d(-38vw,-80px,0) rotateX(0) rotateY(0) rotateZ(-20deg) scale(.6)}20%{transform:translate3d(16vw,26px,0) rotateX(300deg) rotateY(210deg) rotateZ(50deg) scale(.9)}38%{transform:translate3d(-12vw,-30px,0) rotateX(530deg) rotateY(390deg) rotateZ(120deg) scale(1)}58%{transform:translate3d(12vw,15px,0) rotateX(760deg) rotateY(575deg) rotateZ(180deg)}76%{transform:translate3d(-6vw,-11px,0) rotateX(960deg) rotateY(680deg) rotateZ(270deg)}100%{transform:translate3d(0,0,0) rotateX(1080deg) rotateY(720deg) rotateZ(360deg)}}
-.result-face{width:100%;height:100%;margin:0;padding:14%;animation:die-settle .42s ease-out;box-shadow:0 8px #a36c40,0 0 65px #ffe19b99}
-@keyframes die-settle{0%{transform:scale(1.14) rotate(8deg)}65%{transform:scale(.95) rotate(-3deg)}100%{transform:scale(1) rotate(0)}}
+.dice-stage.rolling .dice-flight{animation:dice-bounce-travel 2.05s linear both}
+.dice-stage.rolling .dice-cube{animation:dice-bounce-spin 2.05s linear both}
+.dice-stage.rolling .dice-shadow{animation:dice-bounce-shadow 2.05s linear both}
+.dice-stage.landed .dice-cube{transform:rotateX(var(--die-end-x)) rotateY(var(--die-end-y)) rotateZ(360deg);filter:none}
+.dice-stage.landed .dice-flight{animation:dice-landing-glow .55s ease-out both}
+@keyframes dice-bounce-travel{
+ 0%{transform:translate3d(-20vw,-108px,0) scale(.82);animation-timing-function:cubic-bezier(.5,0,.95,.65)}
+ 19%{transform:translate3d(-13vw,0,0) scale(1);animation-timing-function:cubic-bezier(.05,.65,.35,1)}
+ 35%{transform:translate3d(-5vw,-106px,0);animation-timing-function:cubic-bezier(.6,0,1,.55)}
+ 51%{transform:translate3d(5vw,0,0);animation-timing-function:cubic-bezier(.05,.7,.35,1)}
+ 63%{transform:translate3d(9vw,-65px,0);animation-timing-function:cubic-bezier(.6,0,1,.55)}
+ 75%{transform:translate3d(8vw,0,0);animation-timing-function:cubic-bezier(.1,.7,.4,1)}
+ 83%{transform:translate3d(4vw,-25px,0);animation-timing-function:cubic-bezier(.5,0,1,.55)}
+ 92%,100%{transform:translate3d(0,0,0)}
+}
+@keyframes dice-bounce-spin{
+ 0%{transform:rotateX(-30deg) rotateY(-35deg) rotateZ(-20deg)}
+ 19%{transform:rotateX(245deg) rotateY(185deg) rotateZ(68deg)}
+ 35%{transform:rotateX(480deg) rotateY(305deg) rotateZ(150deg)}
+ 51%{transform:rotateX(680deg) rotateY(420deg) rotateZ(220deg)}
+ 63%{transform:rotateX(810deg) rotateY(500deg) rotateZ(270deg)}
+ 75%{transform:rotateX(900deg) rotateY(590deg) rotateZ(315deg)}
+ 92%,100%{transform:rotateX(var(--die-end-x)) rotateY(var(--die-end-y)) rotateZ(360deg)}
+}
+@keyframes dice-bounce-shadow{
+ 0%{transform:translateX(-20vw) scale(.5);opacity:.24}
+ 19%{transform:translateX(-13vw) scale(1.08);opacity:.95}
+ 35%{transform:translateX(-5vw) scale(.55);opacity:.28}
+ 51%{transform:translateX(5vw) scale(1.1);opacity:.95}
+ 63%{transform:translateX(9vw) scale(.68);opacity:.42}
+ 75%{transform:translateX(8vw) scale(1.08);opacity:.95}
+ 83%{transform:translateX(4vw) scale(.82);opacity:.65}
+ 92%,100%{transform:translateX(0) scale(1);opacity:.9}
+}
+@keyframes dice-landing-glow{0%{filter:drop-shadow(0 0 16px #ffd772)}100%{filter:drop-shadow(0 0 4px #ffc75d55)}}
+@media(prefers-reduced-motion:reduce){.dice-stage.rolling .dice-flight,.dice-stage.rolling .dice-cube,.dice-stage.rolling .dice-shadow,.dice-stage.landed .dice-flight{animation:none}}
 #rollResult{font-size:clamp(42px,14vw,88px);font-weight:1000;color:#fff0a6;text-shadow:0 0 22px #ff9740,0 4px #633a12}
 .move-counter{position:absolute;z-index:7;top:144px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff3a4;background:#21172eea;border:2px solid #ffdd62;border-radius:10px;box-shadow:0 0 18px #ffe17580;padding:6px 14px;font-size:clamp(20px,7vw,36px);font-weight:1000;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 2px #623c18}
 .floor-row[data-stepping=true]{z-index:3}
@@ -97,7 +132,7 @@ dialog{max-width:min(430px,calc(100% - 28px));width:100%;border:2px solid #e5bb7
 @keyframes step-pop{0%{opacity:0;transform:scale(.75)}30%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
 @keyframes step-bounce{0%{transform:scale(.91)}40%{transform:scale(1.08) translateY(-3px)}100%{transform:scale(1)}}
 .tower-notice,.challenge-banner{margin-top:9px;width:100%}.tower-notice{padding:10px;color:#ffe9aa;text-align:center;border:1px solid #cf9b4e;border-radius:8px;background:#2c2334}
-@media(prefers-reduced-motion:reduce){.dice-trigger,.dice-cube.tumbling,.result-face,.floor-row[data-stepping=true] .floor-asset,.floor-row[data-stepping=true] .floor-asset::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.dice-trigger,.floor-row[data-stepping=true] .floor-asset,.floor-row[data-stepping=true] .floor-asset::after{animation:none}}
 
 /* Jackpot floors: same row pitch, no avatar or battle fee. */
 .jackpot-row .floor-info,.jackpot-row .master-info{border-color:#f7cb51;background:#241c2beF}
