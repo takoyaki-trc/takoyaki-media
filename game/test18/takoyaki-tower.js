@@ -2,13 +2,15 @@
 (async()=>{
  const fromPlaza=new URLSearchParams(location.search).get('from')==='plaza';
  if(!globalThis.TowerUnlock?.isUnlocked()) {document.getElementById('towerMain').hidden=true;document.getElementById('towerLockedPage').hidden=false;return}
- if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=492'}
+ if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=493'}
  const MAX_FLOOR=TOWER_MAX,PAGE_SIZE=24,demo=TowerOnline;
  const fmt=n=>n.toLocaleString('ja-JP'),mult=f=>(1+demo.floor(f).losses/10).toFixed(1)+'倍';
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
  const $tower=id=>document.getElementById(id);
  let current=demo.position,detailFloor=demo.position,pending=null,travelFloor=null,refreshing=false,landingFloor=null,userScrolling=false,scrollTimer=0,renderLo=1,renderHi=24;
  const colorFor=towerColor, floorRank=towerRank;
+ readProgress();collectTrainers();const traveler=selectedTrainer();let travelerArt=traveler.art;const preloadTraveler=src=>{if(src){travelerArt=src;const img=new Image();img.src=src}};if(travelerArt)preloadTraveler(travelerArt);else if(traveler.id?.startsWith('SCR-'))secretArtLater();
+ function secretArtLater(){queueMicrotask(()=>secretArt(traveler).then(preloadTraveler))}
  function masterFor(f){if(towerJackpot(f))return null;const r=demo.floor(f);return ['mine','other'].includes(r.owner)?TRAINERS.find(t=>t.id===r.trainer)||null:null}
  function masterLabels(f,r,t){const playerOwned=r.owner==='mine'||r.owner==='other';return playerOwned?{name:r.username||t?.name||'タコ民',rank:r.owner==='mine'?'👑 自分':'👑 '+(t?.name||'タコ民')}:{name:'マスター不在',rank:'CPU戦 '+floorRank(f)}}
  let secretPromise=null;
@@ -17,11 +19,11 @@
   if(!secretPromise)secretPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./chronicle-secret-art.js?v=352';s.onload=resolve;s.onerror=reject;document.head.append(s)}).catch(()=>{secretPromise=null});
   return secretPromise.then(()=>typeof SCR_POSES!=='undefined'?SCR_POSES[t.id.slice(-3)]?.[0]||'':'');
  }
- function avatar(t){
+ function avatar(t,visiting=false){
   const wrap=el('div','floor-avatar');wrap.style.setProperty('--trainer-art-scale',trainerArtScale(t?.id));
   function fallback(){wrap.classList.add('fallback');wrap.replaceChildren(el('span','','🐙'))}
-  function show(src){if(!src){fallback();return}wrap.classList.remove('fallback');const img=el('img');img.alt='';img.decoding='async';img.loading='lazy';img.onerror=fallback;img.src=src;wrap.replaceChildren(img)}
-  if(t?.art)show(t.art);else if(t){fallback();if(t.id?.startsWith('SCR-'))secretArt(t).then(show)}
+  function show(src){if(!src){fallback();return}wrap.classList.remove('fallback');const img=el('img');img.alt='';img.decoding='async';img.loading=visiting?'eager':'lazy';img.onerror=fallback;img.src=src;wrap.replaceChildren(img)}
+  if(visiting&&travelerArt)show(travelerArt);else if(t?.art)show(t.art);else if(t){fallback();if(t.id?.startsWith('SCR-'))secretArt(t).then(show)}
   return wrap
  }
  function rowFor(f){
@@ -40,11 +42,12 @@
   master.append(el('span','floor-master',name),el('span',owned?'master-status mine-status':'master-status',rank));}
   if(f===(travelFloor??demo.position))master.append(el('span','player-marker','● 現在地'));
   const art=el('div','floor-asset');art.style.setProperty('--atlas-x',c.x);art.style.setProperty('--atlas-y',c.y);
-  if(jp)art.classList.add('jackpot-asset');else if(t)art.append(avatar(t));if(owned||demo.floor(f).owner==='other')art.append(el('span','master-crown','👑'));
+  if(jp)art.classList.add('jackpot-asset');
+  if(f===(travelFloor??demo.position)){const v=avatar(traveler,true);v.classList.add('traveler-avatar');art.append(v);if(owned)art.append(el('span','master-crown','👑'))}else if(!jp&&t){art.append(avatar(t));art.append(el('span','master-crown','👑'))}
   row.append(info,art,master);row.onclick=()=>{if(!pending)showDetail(f)};return row
  }
  const bounds=f=>{const lo=Math.max(1,Math.min(MAX_FLOOR-PAGE_SIZE+1,f-11));return [lo,Math.min(MAX_FLOOR,lo+PAGE_SIZE-1)]};
- function hud(){ $tower('playerFloor').textContent=(travelFloor??demo.position)+'F';$tower('diceCount').textContent=String(demo.remaining);$tower('rollDice').disabled=!demo.ready||refreshing||!!pending||demo.remaining===0||demo.position===MAX_FLOOR||!!demo.pending||!!demo.debt;$tower('towerDebt').hidden=!demo.debt;$tower('towerDebtPay').disabled=!!pending||refreshing;$tower('towerDebtAmount').textContent=demo.debt?fmt(demo.debt.amount)+' OCTO':'';$tower('towerChallenge').hidden=!demo.pending||!!demo.debt;$tower('towerChallenge').textContent=demo.pending?demo.pending.floor+'F 対戦へ':'' }
+ function hud(){ $tower('ownedCount').textContent=String(demo.ownedFloors.length);$tower('ownedButton').disabled=!demo.ready||!!pending;$tower('playerFloor').textContent=(travelFloor??demo.position)+'F';$tower('diceCount').textContent=String(demo.remaining);$tower('rollDice').disabled=!demo.ready||refreshing||!!pending||demo.remaining===0||demo.position===MAX_FLOOR||!!demo.pending||!!demo.debt;$tower('towerDebt').hidden=!demo.debt;$tower('towerDebtPay').disabled=!!pending||refreshing;$tower('towerDebtAmount').textContent=demo.debt?fmt(demo.debt.amount)+' OCTO':'';$tower('towerChallenge').hidden=!demo.pending||!!demo.debt;$tower('towerChallenge').textContent=demo.pending?demo.pending.floor+'F 対戦へ':'' }
  function setCurrent(f,{scroll=true}={}){
   if(!Number.isInteger(f)||f<1||f>MAX_FLOOR)return;
   userScrolling=false;clearTimeout(scrollTimer);
@@ -76,8 +79,27 @@
   $tower('floorTitle').textContent=f+'F ／ '+c.name+'フロア';const {name,rank}=masterLabels(f,r,t);$tower('detailName').textContent=name;$tower('detailRank').textContent=rank;
   $tower('detailAmount').textContent=fmt(demo.fee(f,c.fee))+' OCTO';$tower('detailMultiplier').textContent=mult(f);$tower('challengeFloor').hidden=!!demo.debt||f!==demo.position||r.owner==='mine'||!!demo.last&&demo.last.floor===f&&!demo.pending&&f!==999;$tower('detailHint').textContent='勝利報酬 '+fmt(c.fee)+' OCTO。 '+(f!==demo.position?'閲覧中のフロアです。サイコロで止まった階に挑戦できます。':r.owner==='mine'?'自分のフロアです。':demo.last?.floor===f&&!demo.pending&&f!==999?'この階の対戦は終了しました。次のサイコロへ。':r.owner==='other'?'フロアマスターとのカードバトルに挑戦できます。':'マスター不在のため、この階の強さに応じたCPU守護者と対戦します。勝利するとマスターになれます。')
  }
- function showDetail(f){detailFloor=f;current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);for(const row of $tower('tower').querySelectorAll('.floor-row'))row.setAttribute('aria-current',String(Number(row.dataset.floor)===f));const zone=towerSky(f);$tower('towerViewport').dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('detailResult').textContent='';updateDetail();$tower('floorDialog').showModal()}
+ function showDetail(f){detailFloor=f;current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);for(const row of $tower('tower').querySelectorAll('.floor-row'))row.setAttribute('aria-current',String(Number(row.dataset.floor)===f));const zone=towerSky(f);$tower('towerViewport').dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('detailResult').textContent='';updateDetail();$tower('floorDialog').showModal();loadFloorHistory(f)}
  
+ let historyRequest=0;
+ async function loadFloorHistory(f){
+  const request=++historyRequest,root=$tower('floorHistory'),panel=$tower('floorHistoryPanel');panel.hidden=towerJackpot(f);if(panel.hidden)return;
+  root.replaceChildren(el('p','history-empty','戦績を読み込み中…'));
+  try{const x=await demo.history(f);if(request!==historyRequest||!$tower('floorDialog').open||detailFloor!==f)return;if(x.season!==demo.season)throw Error('月が変わりました。更新してください');
+   if(!x.records.length){root.replaceChildren(el('p','history-empty','まだ戦績がありません（v4.93以降の対戦を記録）'));return}
+   root.replaceChildren(...x.records.map(r=>{const item=el('li','history-entry'),top=el('div','history-top'),labels={win:'挑戦者勝利',loss:'防衛成功',draw:'引き分け',stale:'無効'};
+    top.append(el('b','history-outcome '+(r.outcome||''),labels[r.outcome]||'終了'),el('time','',new Date(r.date).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));
+    const names=el('div','history-names');names.append(el('span','',r.challenger),el('small','',' VS '),el('span','',r.defender));item.append(top,names);return item}));
+  }catch(e){if(request!==historyRequest||!$tower('floorDialog').open||detailFloor!==f)return;const retry=el('button','history-retry','再読み込み');retry.type='button';retry.onclick=()=>loadFloorHistory(f);root.replaceChildren(el('p','history-empty',e.message),retry)}
+ }
+ function renderOwned(){
+  const root=$tower('ownedFloors'),floors=demo.ownedFloors;$tower('ownedSummary').textContent=demo.season+' ／ 保有 '+floors.length+'階';
+  if(!floors.length){root.replaceChildren(el('p','history-empty','まだ保有している階はありません。勝利してフロアマスターになろう！'));return}
+  root.replaceChildren(...floors.map(f=>{const color=colorFor(f),t=masterFor(f),b=el('button','owned-floor');b.type='button';b.style.setProperty('--owned-color',color.color);const info=el('div','owned-info');info.append(el('strong','',f+'F ／ '+color.name),el('small','',t?.name||'タコ民'));b.append(info,el('span','owned-fee',fmt(demo.fee(f,color.fee))+' OCTO'),el('span','owned-more','戦績 ›'));b.onclick=()=>{$tower('ownedDialog').close();setCurrent(f);showDetail(f)};return b}));
+ }
+ $tower('ownedButton').onclick=()=>{if(!pending){renderOwned();$tower('ownedDialog').showModal()}};
+ $tower('closeOwned').onclick=()=>$tower('ownedDialog').close();
+ $tower('floorDialog').addEventListener('close',()=>{historyRequest++});
  $tower('jumpForm').onsubmit=e=>{e.preventDefault();const raw=$tower('jumpFloor').valueAsNumber;if(!pending&&Number.isInteger(raw)&&raw>=1&&raw<=MAX_FLOOR){$tower('searchDialog').close();setCurrent(raw)}};
  $tower('up').onclick=()=>{if(!pending)setCurrent(Math.min(MAX_FLOOR,current+6))};
  $tower('down').onclick=()=>{if(!pending)setCurrent(Math.max(1,current-6))};
@@ -98,7 +120,7 @@
   try{const c=demo.pending||await demo.startChallenge();if(!c||!demo.save())throw Error('対戦データを保存できません。');
    if($tower('floorDialog').open)$tower('floorDialog').close();
    setCurrent(demo.position);await window.TowerScene.cutin('BATTLE','battle');
-   location.href='./creator-battle-test.html?v=492&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
+   location.href='./creator-battle-test.html?v=493&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
   }catch(e){pending=null;hud();showError(e);$tower('detailResult').textContent=e.message;}
  }
  $tower('challengeFloor').onclick=enterBattle;$tower('towerChallenge').onclick=enterBattle;
@@ -140,7 +162,7 @@
  }
  $tower('rollDice').onclick=rollAndClimb;
  $tower('diceDialog').oncancel=e=>e.preventDefault();
- async function refresh(){if(pending||refreshing||userScrolling||document.hidden)return;refreshing=true;try{await demo.refresh();$tower('onlineStatus').textContent='オンライン '+demo.season;if(!userScrolling)setCurrent(current);if($tower('floorDialog').open)updateDetail();renderRanking()}catch(e){showError(e)}finally{refreshing=false;hud()}}
+ async function refresh(){if(pending||refreshing||userScrolling||document.hidden)return;refreshing=true;try{await demo.refresh();$tower('onlineStatus').textContent='オンライン '+demo.season;if(!userScrolling)setCurrent(current);if($tower('floorDialog').open){updateDetail();loadFloorHistory(detailFloor)}if($tower('ownedDialog').open)renderOwned();renderRanking()}catch(e){showError(e)}finally{refreshing=false;hud()}}
  function showError(e){$tower('onlineStatus').textContent=e.message;$tower('towerNotice').textContent=e.message;$tower('towerNotice').hidden=false;$tower('rollDice').disabled=true}
  function renderRanking(){const root=$tower('towerRanking');root.replaceChildren(...demo.ranking.map((x,i)=>{const all=x.wins+x.losses+x.draws;return el('li','', x.name+'　'+x.highest+'F　勝率 '+(all?Math.round(100*x.wins/all):0)+'%')}))}
  hud();try{await demo.refresh();current=demo.position;setCurrent(current);await announceResult();renderRanking();$tower('onlineStatus').textContent='オンライン '+demo.season;if(demo.pending)showDetail(demo.position)}catch(e){showError(e)}

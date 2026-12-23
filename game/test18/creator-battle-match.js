@@ -21,8 +21,9 @@ function matchRadar(root,t){
  STAT_KEYS.forEach((k,i)=>{const [x,y]=point(i,56*t.stats[k]/999);svg.append(svgEl('circle',{class:'radar-dot',cx:x,cy:y,r:2.3}));const [lx,ly]=[[95,13],[151,53],[137,152],[53,152],[39,53]][i];svg.append(svgEl('text',{x:lx,y:ly,'text-anchor':'middle'},STAT_LABELS[i]),svgEl('text',{class:'radar-number',x:lx,y:ly+13,'text-anchor':'middle'},String(t.stats[k])))});
  const hp=node('div','match-hp','最大HP');hp.append(node('strong','',maxHP(t.stats).toLocaleString('ja-JP')));root.replaceChildren(svg,hp)
 }
-function matchBonuses(m,c){
- const rows=[['⚡ 速度','被ダメージ半減の発生率',m.speed*12/999,c.speed*12/999],['💪 パワー','基本ダメージの増加率',m.power*15/999,c.power*15/999],['🎯 技術','片方のみ有利な時の追加増加率',m.tech*15/999,c.tech*15/999],['❤️ 持久力','最大HP',maxHP(m)-MAX_HP,maxHP(c)-MAX_HP],['🔥 根性','残りHP30%以下の軽減率',m.guts*15/999,c.guts*15/999]];
+function matchBonuses(m,c,version=2){
+ const speed=version===1?12:25,power=version===1?15:40,tech=version===1?15:30,guts=version===1?15:30;
+ const rows=[['⚡ 速度','被ダメージ半減の発生率',m.speed*speed/999,c.speed*speed/999],['💪 パワー','基本ダメージの増加率',m.power*power/999,c.power*power/999],['🎯 技術','片方のみ有利な時の追加増加率',m.tech*tech/999,c.tech*tech/999],['❤️ 持久力','最大HP',maxHP(m)-MAX_HP,maxHP(c)-MAX_HP],['🔥 根性','残りHP30%以下の軽減率',m.guts*guts/999,c.guts*guts/999]];
  $('matchBonus').replaceChildren(...rows.map(([title,hint,a,b],i)=>{const tr=node('tr'),th=node('td','',title);th.append(node('small','',hint));const fmt=x=>i===3?'+'+x.toLocaleString('ja-JP'):(i===4?'−':'+')+x.toFixed(1)+'%';tr.append(th,node('td',a>b?'higher':'',fmt(a)),node('td',b>a?'higher':'',fmt(b)));return tr}))
 }
 async function start(){
@@ -35,12 +36,12 @@ async function start(){
   if(!sb)throw Error('開始済みのデッキを用意してください');
   const my={...TRAINERS.find(c=>c.id===sb.trainer.id),stats:sb.trainer.stats,total:statTotal(sb.trainer.stats),grade:grade(sb.trainer.stats)},op={...TRAINERS.find(c=>c.id===sb.opponent.id),stats:sb.opponent.stats,total:statTotal(sb.opponent.stats),grade:grade(sb.opponent.stats)};
   if(sb.opponentName){op.name=sb.opponentName+' ／ '+op.name;op.onlineOwner=true;}
-  game={deck:sb.deck.map(c=>({...getCard(c.id),...c})),used:new Set(sb.used),cpu:[],round:sb.round,myHP:sb.myHP,cpuHP:sb.cpuHP,myMax:sb.myMax,cpuMax:sb.cpuMax,trainer:my,cpuTrainer:op,cpuStats:op.stats,tier,tower,resolving:false,phase:null,active:null,resolved:false,log:sb.log,last:null,done:false,awarded:false,started:false};
+  game={rulesVersion:sb.rulesVersion||1,deck:sb.deck.map(c=>({...getCard(c.id),...c})),used:new Set(sb.used),cpu:[],round:sb.round,myHP:sb.myHP,cpuHP:sb.cpuHP,myMax:sb.myMax,cpuMax:sb.cpuMax,trainer:my,cpuTrainer:op,cpuStats:op.stats,tier,tower,resolving:false,phase:null,active:null,resolved:false,log:sb.log,last:null,done:false,awarded:false,started:false};
   }catch(e){$('towerBattleNotice').textContent=e.message;$('lobbyStart').disabled=false;return}
  }else{const opponentTrainer=tower?{...towerCPU(tower.floor),stats:cs,total:statTotal(cs),grade:grade(cs)}:selectCPUPortrait(t,cs);game={deck,used:new Set(),cpu:tower?buildTowerCPUDeck(tower.floor,opponentTrainer.id):buildCPUDeck(deck,tier,opponentTrainer.id),round:1,myHP:mh,cpuHP:ch,myMax:mh,cpuMax:ch,trainer:t,cpuTrainer:opponentTrainer,cpuStats:cs,tier,tower,resolving:false,phase:null,active:saved[0],resolved:false,log:[],last:null,done:false,awarded:false,started:false};}
 
  route('');$('trainer').hidden=true;$('lobby').hidden=true;$('setup').hidden=true;$('hero').hidden=true;$('battle').hidden=true;$('final').hidden=true;$('matchup').hidden=false;
- $('matchTier').textContent=(tower?'タワー '+tower.floor+'F':'CPU '+tier.name)+' ／ '+PRESET_NAMES[deckKind]+'デッキ';matchContender($('matchMy'),game.trainer,false);matchContender($('matchCPU'),game.cpuTrainer,true);matchRadar($('matchMyRadar'),game.trainer);matchRadar($('matchCPURadar'),game.cpuTrainer);matchBonuses(game.trainer.stats,game.cpuStats);const label=game.cpuTrainer.onlineOwner?'相手':'CPU';$('cpuHP').parentElement.firstChild.textContent=label;document.querySelector('.bonus-table thead th:last-child').textContent=label;scrollTopPage()
+ $('matchTier').textContent=(tower?'タワー '+tower.floor+'F':'CPU '+tier.name)+' ／ '+PRESET_NAMES[deckKind]+'デッキ';matchContender($('matchMy'),game.trainer,false);matchContender($('matchCPU'),game.cpuTrainer,true);matchRadar($('matchMyRadar'),game.trainer);matchRadar($('matchCPURadar'),game.cpuTrainer);matchBonuses(game.trainer.stats,game.cpuStats,game.rulesVersion||2);const label=game.cpuTrainer.onlineOwner?'相手':'CPU';$('cpuHP').parentElement.firstChild.textContent=label;document.querySelector('.bonus-table thead th:last-child').textContent=label;scrollTopPage()
 }
 function beginMatch(){if(!game||game.started)return;game.started=true;$('matchup').hidden=true;$('battle').hidden=false;mountBattleActors(game);prepare();scrollTopPage()}
 function current(){return game.deck.find(c=>c.id===game.active)}

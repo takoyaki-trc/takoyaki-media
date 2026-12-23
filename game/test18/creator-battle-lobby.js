@@ -46,7 +46,7 @@ function trainerSummary(root,statRoot,t){
  const info=node('div','');info.append(node('b','trainer-name',t.name));
  const grades=node('div','grades');grades.append(node('span','grade '+t.grade.toLowerCase(),t.id?'育成評価 '+t.grade:'育成記録なし'),node('span','grade','HP '+maxHP(t.stats).toLocaleString('ja-JP')));
  if(t.id)grades.append(node('span','grade','WEEK '+t.week+' ／ 合計 '+t.total));info.append(grades);
- info.append(node('div','trainer-effects',t.id?'攻撃 +'+(15*t.stats.power/999).toFixed(1)+'% ／ 有利時の技術 +'+(15*t.stats.tech/999).toFixed(1)+'% ／ 回避 '+(12*t.stats.speed/999).toFixed(1)+'% ／ 瀕死軽減 '+(15*t.stats.guts/999).toFixed(1)+'%':'タコ民の育成を一度終了すると出場できます。'));
+ info.append(node('div','trainer-effects',t.id?'攻撃 +'+(40*t.stats.power/999).toFixed(1)+'% ／ 有利時の技術 +'+(30*t.stats.tech/999).toFixed(1)+'% ／ 回避 '+(25*t.stats.speed/999).toFixed(1)+'% ／ 瀕死軽減 '+(30*t.stats.guts/999).toFixed(1)+'%':'タコ民の育成を一度終了すると出場できます。'));
  root.replaceChildren(portraitNode(t),info);statRow(statRoot,t.stats)
 }
 function renderProgress(){

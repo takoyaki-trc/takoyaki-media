@@ -41,17 +41,17 @@ function attackRoles(my,op){
  const a=attrAdv(my.attribute,op.attribute),b=attrAdv(op.attribute,my.attribute);
  return {myAttack:a||!b,cpuAttack:b||!a,myAdv:a&&!b,cpuAdv:b&&!a}
 }
-function calc(c,opp,canAttack,advantage,attacker=ZERO,defender=ZERO,defHP=maxHP(defender),roll=Math.random()){
+function calc(c,opp,canAttack,advantage,attacker=ZERO,defender=ZERO,defHP=maxHP(defender),roll=Math.random(),version=2){
  const base=canAttack?Math.max(0,c.atk-opp.def):0;
- const bonus=1+.15*attacker.power/999+(advantage ? .15*attacker.tech/999 : 0);
- const guts=defHP<=maxHP(defender)*.3?1-.15*defender.guts/999:1;
- const evade=base>0&&roll<.12*defender.speed/999;
+ const bonus=1+(version===1?.15:.40)*attacker.power/999+(advantage ? (version===1?.15:.30)*attacker.tech/999 : 0);
+ const guts=defHP<=maxHP(defender)*.3?1-(version===1?.15:.30)*defender.guts/999:1;
+ const evade=base>0&&roll<(version===1?.12:.25)*defender.speed/999;
  return {attack:canAttack,advantage,atk:c.atk,def:opp.def,base,bonus,guts,evade,total:Math.round(base*bonus*guts*(evade?.5:1))}
 }
-function result(my,op,ms=ZERO,cs=ZERO,mhp=maxHP(ms),chp=maxHP(cs),rollMy=Math.random(),rollCPU=Math.random()){
+function result(my,op,ms=ZERO,cs=ZERO,mhp=maxHP(ms),chp=maxHP(cs),rollMy=Math.random(),rollCPU=Math.random(),version=2){
  const roles=attackRoles(my,op);
- const p=calc(my,op,roles.myAttack,roles.myAdv,ms,cs,chp,rollMy);
- const q=calc(op,my,roles.cpuAttack,roles.cpuAdv,cs,ms,mhp,rollCPU);
+ const p=calc(my,op,roles.myAttack,roles.myAdv,ms,cs,chp,rollMy,version);
+ const q=calc(op,my,roles.cpuAttack,roles.cpuAdv,cs,ms,mhp,rollCPU,version);
  return {p,q,roles,outcome:p.total>q.total?'win':p.total<q.total?'lose':'tie'}
 }
 function finish(p,q,r){return p<=0||q<=0||r>=5}

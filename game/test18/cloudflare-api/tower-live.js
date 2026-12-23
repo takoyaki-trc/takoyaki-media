@@ -24,6 +24,8 @@ function prepare(env){
  await env.DB.batch([
  env.DB.prepare("CREATE TABLE IF NOT EXISTS tower_live_seasons (month TEXT PRIMARY KEY, rev INTEGER NOT NULL, payload TEXT NOT NULL)"),
  env.DB.prepare("CREATE TABLE IF NOT EXISTS tower_octo_events (event_id TEXT PRIMARY KEY, player_id TEXT NOT NULL, month TEXT NOT NULL, delta INTEGER NOT NULL, recipient TEXT, recipient_delta INTEGER NOT NULL, applied INTEGER NOT NULL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP)"),
+ env.DB.prepare("CREATE TABLE IF NOT EXISTS tower_floor_history (month TEXT NOT NULL, floor INTEGER NOT NULL, battle_id TEXT PRIMARY KEY, seq INTEGER NOT NULL, payload TEXT NOT NULL)"),
+ env.DB.prepare("CREATE INDEX IF NOT EXISTS tower_floor_history_order ON tower_floor_history(month,floor,seq DESC)"),
  env.DB.prepare("CREATE TABLE IF NOT EXISTS tower_octo_debts (player_id TEXT PRIMARY KEY, debt_id TEXT NOT NULL UNIQUE, amount INTEGER NOT NULL CHECK(amount>0), recipient TEXT, month TEXT NOT NULL, floor INTEGER NOT NULL)")
  ]);
  })().catch(e=>{prepared=null;throw e}));
@@ -49,7 +51,7 @@ const fee=(s,f)=>Math.round(base(f)*(10+getF(s,f).losses)/10);
 function challenge(s,p,id){if(jp(p.position)||getF(s,p.position).owner===id)return;p.pending={id:crypto.randomUUID(),floor:p.position,battle:null}}
 function player(s,me){return s.players[me.player_id]||(s.players[me.player_id]={name:me.username,position:1,day:today(),remaining:0,questVersion:1,questCredit:0,highest:1,wins:0,losses:0,draws:0,pending:null,last:null,rolls:{}})}
 function view(s,p,id,m,w,debt){const floors={};for(const [f,r] of Object.entries(s.floors))floors[f]={owner:r.owner===id?"mine":r.owner?"other":"cpu",trainer:r.trainer?.id||null,username:r.name||null,losses:r.losses,stats:r.trainer?.stats||null};return {economy:"live-v1",season:m,position:p.position,remaining:p.remaining,pending:p.pending&&{id:p.pending.id,floor:p.pending.floor,started:!!p.pending.battle},last:p.last,jackpot:s.jackpot,wallet:{balance:w.balance},debt:debt?{amount:debt.amount,floor:debt.floor}:null,floors,ranking:Object.values(s.players).sort((a,b)=>b.highest-a.highest||b.wins-a.wins).slice(0,30).map(x=>({name:x.name,highest:x.highest,wins:x.wins,losses:x.losses,draws:x.draws}))}}
-function snapshot(b){return {trainer:b.trainer,opponent:b.opponent,opponentName:b.opponentName,deck:b.deck,deckIds:b.deck.map(c=>c.id),round:b.round,myHP:b.myHP,cpuHP:b.cpuHP,myMax:b.myMax,cpuMax:b.cpuMax,used:b.used,log:b.log,done:b.done}}
+function snapshot(b){return {rulesVersion:b.rulesVersion||1,trainer:b.trainer,opponent:b.opponent,opponentName:b.opponentName,deck:b.deck,deckIds:b.deck.map(c=>c.id),round:b.round,myHP:b.myHP,cpuHP:b.cpuHP,myMax:b.myMax,cpuMax:b.cpuMax,used:b.used,log:b.log,done:b.done}}
 function descend(p){const n=die(),mult=[1,2,3,0][Math.floor(Math.random()*4)],from=p.position,to=Math.max(1,from-n*mult);p.position=to;return {die:n,multiplier:mult,from,to,angel:mult===0}}
 function settlement(key,delta,recipient=null,recipientDelta=0){return {key,delta,recipient,recipientDelta}}
 function payLoss(s,p,amount,recipient,key){const pool=recipient?Math.floor(amount*.2):amount;s.jackpot+=pool;const retreat=descend(p);return {event:settlement(key,-amount,recipient,recipient?amount-pool:0),retreat}}
@@ -77,13 +79,13 @@ async function act(env,s,p,me,d,w,debt,m){
   let opponent=r.owner?r.trainer:{id:cpu(f).id,stats:Object.fromEntries(STAT_KEYS.map(k=>[k,a]))};
   let cpuDeck=buildTowerCPUDeck(f,cpu(f).id);
   if(r.owner){const current=await owned(env,r.owner);try{cpuDeck=shuffle(normalizeDeck(r.deck,current))}catch{/* invalid/sold defense: floor guardian deck instead */}}
-  const myMax=maxHP(t.stats),cpuMax=maxHP(opponent.stats),b={trainer:t,opponent,opponentName:r.owner?r.name:null,defense,deck,cpu:cpuDeck,ownerAtStart:r.owner,round:1,myHP:myMax,cpuHP:cpuMax,myMax,cpuMax,used:[],log:[],done:false};p.pending.battle=b;return {battle:snapshot(b)};
+  const myMax=maxHP(t.stats),cpuMax=maxHP(opponent.stats),b={rulesVersion:2,trainer:t,opponent,opponentName:r.owner?r.name:null,defense,deck,cpu:cpuDeck,ownerAtStart:r.owner,round:1,myHP:myMax,cpuHP:cpuMax,myMax,cpuMax,used:[],log:[],done:false};p.pending.battle=b;return {battle:snapshot(b)};
  }
  if(d.action==="turn"){
   if(p.receipt?.id===d.id&&p.receipt.round===d.round&&p.receipt.card===d.card)return {turn:p.receipt.turn};
   const b=p.pending?.id===d.id&&p.pending.battle;if(!b||b.done||b.round!==d.round||b.used.includes(d.card))throw Error("対戦状態を更新してください");
   const c=b.deck.find(x=>x.id===d.card),op=b.cpu[b.round-1];if(!c||!op)throw Error("カードが不正です");
-  const r=result(c,op,b.trainer.stats,b.opponent.stats,b.myHP,b.cpuHP);b.myHP=Math.max(0,b.myHP-r.q.total);b.cpuHP=Math.max(0,b.cpuHP-r.p.total);b.used.push(c.id);b.log.push({round:b.round,mine:c.name,theirs:op.name,dealt:r.p.total,received:r.q.total});b.done=finish(b.myHP,b.cpuHP,b.round);const turn={r,cpu:op,myHP:b.myHP,cpuHP:b.cpuHP,done:b.done,last:null};let event=null;
+  const r=result(c,op,b.trainer.stats,b.opponent.stats,b.myHP,b.cpuHP,Math.random(),Math.random(),b.rulesVersion||1);b.myHP=Math.max(0,b.myHP-r.q.total);b.cpuHP=Math.max(0,b.cpuHP-r.p.total);b.used.push(c.id);b.log.push({round:b.round,mine:c.name,theirs:op.name,dealt:r.p.total,received:r.q.total});b.done=finish(b.myHP,b.cpuHP,b.round);const turn={r,cpu:op,myHP:b.myHP,cpuHP:b.cpuHP,done:b.done,last:null};let event=null,history=null;
   if(b.done){
    const battleDay=p.day;(p.questBattles||={})[battleDay]=(Number(p.questBattles[battleDay])||0)+1;
    const f=p.position,old=getF(s,f),outcome=battleOutcome(b.myHP,b.cpuHP,b.myMax,b.cpuMax),key=m+":"+id+":battle:"+d.id;
@@ -93,16 +95,21 @@ async function act(env,s,p,me,d,w,debt,m){
     if(w.balance<amount){p.last.debt=amount;event={...settlement(key,0),newDebt:{id:key,amount,recipient:old.owner||null,floor:f}}}
     else{const pay=payLoss(s,p,amount,old.owner||null,key);event=pay.event;Object.assign(p.last,{paid:amount,delta:-amount,retreat:pay.retreat})}
    }else{p.draws++;p.last={id:key,floor:f,outcome,delta:0,paid:0,multiplier:1+old.losses/10}}
+   history={floor:f,id:key,record:{date:Date.now(),challenger:clean(p.name,32),defender:clean(b.opponentName||('CPU '+(TRAINERS.find(t=>t.id===b.opponent.id)?.name||'守護者')),48),outcome:p.last.outcome,myHP:b.myHP,myMax:b.myMax,cpuHP:b.cpuHP,cpuMax:b.cpuMax}};
    p.pending=null;turn.last=p.last;
   }else b.round++;
-  p.receipt={id:d.id,round:d.round,card:d.card,turn};return {turn,event};
+  p.receipt={id:d.id,round:d.round,card:d.card,turn};return {turn,event,history};
  }
  throw Error("不明な操作");
 }
 /* Reserve event + common wallet + persistent debt + tower CAS in one D1 batch.
    Every write depends on the exact pending event. A replay can't apply a second time. */
-async function commit(env,m,rev,payload,id,w,event){
- if(!event){const a=await q(env,"UPDATE tower_live_seasons SET rev=rev+1,payload=? WHERE month=? AND rev=?",payload,m,rev).run();return a.meta.changes===1}
+function historyWrites(env,m,rev,h,guard='',args=[]){
+ if(!h)return [];
+ return [q(env,'INSERT OR IGNORE INTO tower_floor_history(month,floor,battle_id,seq,payload) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tower_live_seasons WHERE month=? AND rev=?)'+guard,m,h.floor,h.id,rev+1,JSON.stringify(h.record),m,rev,...args),q(env,'DELETE FROM tower_floor_history WHERE month=? AND floor=? AND battle_id NOT IN (SELECT battle_id FROM tower_floor_history WHERE month=? AND floor=? ORDER BY seq DESC LIMIT 10) AND EXISTS(SELECT 1 FROM tower_floor_history WHERE battle_id=?)',m,h.floor,m,h.floor,h.id)];
+}
+async function commit(env,m,rev,payload,id,w,event,history){
+ if(!event){const update=q(env,"UPDATE tower_live_seasons SET rev=rev+1,payload=? WHERE month=? AND rev=?",payload,m,rev);if(!history)return (await update.run()).meta.changes===1;const a=await env.DB.batch([...historyWrites(env,m,rev,history),update]);return a[2].meta.changes===1}
  const e=event,pending="EXISTS(SELECT 1 FROM tower_octo_events WHERE event_id=? AND player_id=? AND applied=0)";
  const statements=[
   q(env,"INSERT OR IGNORE INTO tower_octo_events(event_id,player_id,month,delta,recipient,recipient_delta) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tower_live_seasons WHERE month=? AND rev=?) AND EXISTS(SELECT 1 FROM common_octo_wallets WHERE player_id=? AND imported=1 AND balance=? AND balance+? BETWEEN 0 AND ?) AND (? IS NULL OR EXISTS(SELECT 1 FROM common_octo_wallets WHERE player_id=? AND imported=1 AND balance+?<=?)) AND ((? IS NULL AND NOT EXISTS(SELECT 1 FROM tower_octo_debts WHERE player_id=?)) OR EXISTS(SELECT 1 FROM tower_octo_debts WHERE player_id=? AND debt_id=?))",e.key,id,m,e.delta,e.recipient,e.recipientDelta,m,rev,id,w.balance,e.delta,MAX,e.recipient,e.recipient,e.recipientDelta,MAX,e.clearDebt||null,id,id,e.clearDebt||null),
@@ -111,6 +118,7 @@ async function commit(env,m,rev,payload,id,w,event){
  if(e.recipient&&e.recipientDelta)statements.push(q(env,"UPDATE common_octo_wallets SET balance=balance+? WHERE player_id=? AND "+pending,e.recipientDelta,e.recipient,e.key,id));
  if(e.newDebt)statements.push(q(env,"INSERT INTO tower_octo_debts(player_id,debt_id,amount,recipient,month,floor) SELECT ?,?,?,?,?,? WHERE "+pending,id,e.newDebt.id,e.newDebt.amount,e.newDebt.recipient,m,e.newDebt.floor,e.key,id));
  if(e.clearDebt)statements.push(q(env,"DELETE FROM tower_octo_debts WHERE player_id=? AND debt_id=? AND "+pending,id,e.clearDebt,e.key,id));
+ statements.push(...historyWrites(env,m,rev,history,' AND '+pending,[e.key,id]));
  statements.push(q(env,"UPDATE tower_live_seasons SET rev=rev+1,payload=? WHERE month=? AND rev=? AND "+pending,payload,m,rev,e.key,id),q(env,"UPDATE tower_octo_events SET applied=1 WHERE event_id=? AND player_id=? AND applied=0",e.key,id));
  const a=await env.DB.batch(statements);return a[0].meta.changes===1;
 }
@@ -118,6 +126,7 @@ export async function handleLiveTower(env,me,d){
  await prepare(env);if(d?.action==="cards")return reply({economy:"live-v1",cards:await owned(env,me.player_id)});
  if(d?.action==="image"){const id=me.player_id,cid=String(d.id||"");if(!/^cloud:pilot-card-[a-f0-9]{64}$/.test(cid))return reply({error:"カードなし"},404);const row=await q(env,"SELECT image_key,owner_id FROM custom_cards WHERE card_id=?",cid.slice(6)).first();const st=await q(env,"SELECT payload FROM tower_live_seasons WHERE month=?",season()).first();const p=st?JSON.parse(st.payload).players[id]:null;if(!row||!(row.owner_id===id||p?.receipt?.turn?.cpu?.id===cid))return reply({error:"カードなし"},404);const obj=await env.CARD_IMAGES.get(row.image_key);return obj?new Response(obj.body,{headers:{"Content-Type":"image/jpeg","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}}):reply({error:"画像なし"},404)}
  const m=season(),id=me.player_id;
+ if(d?.action==='history'){if(!integer(d.floor,1,999))return reply({error:'階数が正しくありません'},400);const rows=await q(env,'SELECT payload FROM tower_floor_history WHERE month=? AND floor=? ORDER BY seq DESC LIMIT 10',m,d.floor).all();return reply({economy:'live-v1',season:m,floor:d.floor,records:rows.results.map(x=>JSON.parse(x.payload))})}
  await q(env,"INSERT OR IGNORE INTO tower_live_seasons VALUES (?,0,?)",m,JSON.stringify({players:{},floors:{},jackpot:0})).run();
  for(let attempt=0;attempt<8;attempt++){
   const row=await q(env,"SELECT rev,payload FROM tower_live_seasons WHERE month=?",m).first(),w=await wallet(env,id),debt=await outstanding(env,id);
@@ -127,9 +136,9 @@ export async function handleLiveTower(env,me,d){
   const earned=await questEarned(env,id,m),changed=applyQuestDice(p,earned,date);
   if(d.action==="view"&&existing&&!changed)return reply(view(s,p,id,m,w,debt));
   let extra={};try{if(d.action!=="view")extra=await act(env,s,p,me,d,w,debt,m)}catch(e){return reply({error:e.message},409)}
-  const {event,...response}=extra,payload=JSON.stringify(s);
+  const {event,history,...response}=extra,payload=JSON.stringify(s);
   if(new TextEncoder().encode(payload).length>1500000)return reply({error:"タワーサーバーの上限に達しました"},503);
-  if(await commit(env,m,row.rev,payload,id,w,event)){
+  if(await commit(env,m,row.rev,payload,id,w,event,history)){
    const balance=await wallet(env,id),owed=await outstanding(env,id);
    return reply({...view(s,p,id,m,balance,owed),...response});
   }

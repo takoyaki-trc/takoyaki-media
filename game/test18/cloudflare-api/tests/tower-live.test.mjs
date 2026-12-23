@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {handleLiveTower} from '../tower-live.js';
 import {handleQuests,questWeek,questBalance,applyQuestDice,dailyPlan} from '../tower-quests.js';
 import {schema} from '../common-octo.js';
-import {TRAINERS} from '../tower-rules.js';
+import {TRAINERS,result} from '../tower-rules.js';
 const actualNow=Date.now;Date.now=()=>Date.parse('2026-12-24T03:00:00Z');
 const db=new DatabaseSync(':memory:');
 db.exec("CREATE TABLE players(player_id TEXT PRIMARY KEY); CREATE TABLE custom_cards(card_id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, rarity TEXT, card_data TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,image_key TEXT);");
@@ -59,9 +59,13 @@ w=await call('b','turn',{id:ch.pending.id,round:1,card:deckB[0].id});
 assert.equal(w.turn.last.outcome,'loss');assert.equal(balance('b'),9500);assert.equal(balance('a'),100900);assert.equal(w.jackpot,100);
 await call('b','turn',{id:ch.pending.id,round:1,card:deckB[0].id});assert.equal(balance('b'),9500);assert.equal(balance('a'),100900);
 function fixture(id,f,update={}){const row=db.prepare('SELECT * FROM tower_live_seasons').get();const s=JSON.parse(row.payload);const p=s.players[id];Object.assign(p,{position:f,pending:null,last:null,...update});db.prepare('UPDATE tower_live_seasons SET payload=?,rev=rev+1 WHERE month=?').run(JSON.stringify(s),row.month)}
+let records=(await call('a','history',{floor:1})).records;assert.equal(records.length,2);assert.equal(records[0].outcome,'loss');assert.equal(records[0].defender,'a');assert.equal(records[1].outcome,'win');assert.equal(records[1].challenger,'a');
+await call('a','history',{floor:0},400);assert.deepEqual((await call('a','history',{floor:2})).records,[]);
+for(let i=0;i<12;i++)db.prepare('INSERT INTO tower_floor_history VALUES(?,?,?,?,?)').run('2026-12',1,'seed-'+i,-i-1,JSON.stringify({outcome:'draw'}));
 fixture('b',1);db.prepare("UPDATE common_octo_wallets SET balance=0 WHERE player_id='b'").run();
 ch=await call('b','challenge');await call('b','start',{id:ch.pending.id,trainer:{...trainer,stats:weak},deck:deckB});
 w=await call('b','turn',{id:ch.pending.id,round:1,card:deckB[0].id});
+records=(await call('b','history',{floor:1})).records;assert.equal(records.length,10);assert.equal(records[0].outcome,'loss');assert.equal(db.prepare('SELECT COUNT(*) n FROM tower_floor_history WHERE floor=1').get().n,10);
 assert.equal(w.debt.amount,550);assert.equal(w.jackpot,100);assert.equal(balance('a'),100900);
 await call('b','roll',{key:crypto.randomUUID()},409);
 await call('b','pay',{},409);db.prepare("UPDATE common_octo_wallets SET balance=1000 WHERE player_id='b'").run();
@@ -94,3 +98,5 @@ Date.now=()=>Date.parse('2026-12-25T03:00:00Z');q=await quest('a','view');assert
 assert.equal(q.daily.filter(x=>x.claimed).length,0);assert.equal(q.weekly.filter(x=>x.claimed).length,3);await claim('a','visit',409);await claim('a','battle',400);
 db.prepare('INSERT INTO social_room_events VALUES(?,?,?)').run('a',q.date,'visit');await claim('a','visit',409);db.prepare('INSERT INTO social_room_events VALUES(?,?,?)').run('a',q.date,'visit');assert.equal((await claim('a','visit')).received,3);
 Date.now=actualNow;console.log('PASS seven weekday plans, date rollover, no old period loss, changing target and inactive quest rejection');
+
+const attack={attribute:'無',atk:1000,def:0},defense={attribute:'無',atk:0,def:0};const v1=result(attack,defense,stats,weak,14990,5000,1,1,1),v2=result(attack,defense,stats,weak,14990,5000,1,1,2);assert.equal(v1.p.total,1150);assert.equal(v2.p.total,1400);console.log('PASS versioned buffs, floor history ordering, replay and 10-entry cap');
