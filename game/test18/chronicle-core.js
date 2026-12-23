@@ -1435,7 +1435,7 @@ function rosterScreen(offer=false){
 function savedAthleteScreen(offer=false){
  const all=rosterRead();const rows=all.map((r,i)=>{const total=jetRankRecord({...r,ended:true}).total;return '<div class="jrRosterRow"><img src="'+escapeCardText(r.portrait||'')+'" alt=""><div><b>'+(i+1)+'. '+escapeCardText(r.name)+'</b><small>WEEK '+jetRankValue(r.week,72)+' ／ 能力合計 '+total.toLocaleString()+'</small><small>'+escapeCardText(r.reason)+'</small></div><div><button type="button" class="jrRosterDetail" data-index="'+i+'">詳細</button><button type="button" class="rosterDelete" data-index="'+i+'">削除</button></div></div>';}).join('');
  const canSave=state.careerEnded&&state.characterId&&all.length<10&&!state.registered;
- open('🏅 保存した育成選手','<p>登録 '+all.length+' / 10人。こちらは育成終了時の保存記録です。JET図鑑の解放とは別に管理します。</p>'+(offer?'<div class="notice">'+escapeCardText(state.characterName||'タコ民')+' ／ '+escapeCardText(state.careerReason||'育成終了')+'</div>':'')+(canSave?'<button class="option gachaGo" id="registerAthlete">🏅 この選手を登録する</button>':state.registered?'<p>この選手は登録済みです。</p>':all.length>=10?'<p>登録枠が満員です。不要な選手を削除すると登録できます。</p>':'')+'<button class="option" id="jbLegacyBack">← JET図鑑へ戻る</button><div>'+rows+'</div><button class="option" id="rosterExport">📋 登録選手データをコピー</button>');
+ open('🏅 保存した育成選手','<p>登録 '+all.length+' / 10人。こちらはお気に入りの育成結果を手動で登録する別枠です。JET図鑑・カードバトル用の自動記録には10人制限はありません。</p>'+(offer?'<div class="notice">'+escapeCardText(state.characterName||'タコ民')+' ／ '+escapeCardText(state.careerReason||'育成終了')+'</div>':'')+(canSave?'<button class="option gachaGo" id="registerAthlete">🏅 この選手を登録する</button>':state.registered?'<p>この選手は登録済みです。</p>':all.length>=10?'<p>登録枠が満員です。不要な選手を削除すると登録できます。</p>':'')+'<button class="option" id="jbLegacyBack">← JET図鑑へ戻る</button><div>'+rows+'</div><button class="option" id="rosterExport">📋 登録選手データをコピー</button>');
  $('jbLegacyBack').onclick=()=>rosterScreen(offer);
  if(canSave)$('registerAthlete').onclick=()=>{
   const current=rosterRead();if(current.length>=10){savedAthleteScreen(true);return}
@@ -2557,7 +2557,7 @@ $('train').onclick=train;$('rest').onclick=rest;$('food').onclick=food;$('stats'
  ['🍱','ごはんと疲労','ごはんは週1回、OCTOで購入。行動回数を使わず体力を10〜25回復します。','広場でもらったたこ焼き弁当は別枠で週1個まで無料。体力と能力が上がります。','体力が0になると翌週は行動も食事もできません。その次の週に体力が35まで回復します。'],
  ['🎟️','タコロト','第3週から4週ごとに、家賃の前週に無料で1回開催。4人を左から順に選び、位置が一致した人数で賞金が決まります。','全員一致で100,000、2人で20,000、1人で5,000、0人でも1,000 OCTO。71週目の超タコロトは全賞金2倍！行動回数は減りません。'],
  ['💰','スポンサーと家賃','育成開始時と防衛成功後にスポンサーを選べます。4週ごとの支援金を受け取っても体力は減りません。','防衛に成功し、契約ミッションも達成すると追加報酬！ 家賃の支払いに備えてOCTOを残しておこう。'],
- ['💾','中断と育成の終了','下の「中断」で育成を保存。OCTOはゲームの街と共通なので、街で稼いでから「つづきから」で再開できます。','育成は最長18ヶ月（72週）。延長はありません。育成したタコ民の記録は10人分まで保存できます。']
+ ['💾','中断と育成の終了','下の「中断」で育成を保存。OCTOはゲームの街と共通なので、街で稼いでから「つづきから」で再開できます。','育成は最長18ヶ月（72週）。延長はありません。育成終了時の能力記録は、全21種類のタコ民ごとに自動記録されます。カードバトルでは、各タコ民の育成終了済み記録から能力合計が最も高い記録を使用できます。','「保存した育成選手」はお気に入りの育成結果を手動で保存する別枠（最大10人）です。登録しなくても過去最高の育成記録は残ります。']
  ];
  open('❔ 遊び方','<div id="guide430"><div class="mission430"><b>夜のモンスターから街を守ろう！</b><br>全72週　／　12週ごとに防衛戦</div>'+topics.map(([icon,label,...lines],i)=>'<details name="guide430" '+(i?'':'open')+'><summary>'+icon+'　'+label+'</summary><ul>'+lines.map(line=>'<li>'+line+'</li>').join('')+'</ul></details>').join('')+'</div>');
 }
