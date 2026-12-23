@@ -22,9 +22,9 @@
   const body=el("div","qbBody"),status=el("p","qbStatus");status.setAttribute("role","status");
   d.append(head,body,status);d.addEventListener("close",()=>d.remove());document.body.append(d);d.showModal();
   function go(item){
-   if(["train","coach"].includes(item.id)){try{if(g.parent!==g&&typeof g.parent.PlazaQuestOpenTraining==="function"){g.parent.PlazaQuestOpenTraining();return}}catch{}location.href="./index.html?v=491#quest-training";return}
-   if(["market","shopper"].includes(item.id)){location.href="./market-preview.html?v=491";return}
-   if(["battle","fighter"].includes(item.id)){if(g.TowerUnlock?.isUnlocked()){location.href="./takoyaki-tower-test.html?v=491&from=plaza";return}return}
+   if(["train","coach"].includes(item.id)){try{if(g.parent!==g&&typeof g.parent.PlazaQuestOpenTraining==="function"){g.parent.PlazaQuestOpenTraining();return}}catch{}location.href="./index.html?v=492#quest-training";return}
+   if(["market","shopper"].includes(item.id)){location.href="./market-preview.html?v=492";return}
+   if(["battle","fighter"].includes(item.id)){if(g.TowerUnlock?.isUnlocked()){location.href="./takoyaki-tower-test.html?v=492&from=plaza";return}return}
    if(["visit","stamp","gift","friends"].includes(item.id)){d.close();g.PlazaQuests.openDirectory?.()}
   }
   function destination(id){if(["train","coach"].includes(id))return "育成ルームへ ›";if(["market","shopper"].includes(id))return "青空フリマへ ›";if(["battle","fighter"].includes(id))return g.TowerUnlock?.isUnlocked()?"タワーへ ›":"育成後に解放";if(["visit","stamp","gift","friends"].includes(id))return "みんなの家へ ›";return null}
@@ -43,7 +43,7 @@
      const claim=button("qbClaim"+(navigate&&!locked?" qbNavigate":""),item.claimed?"受取済み":claimed>=max?"上限到達":done?"受け取る":dest||(item.id==="active"?"次の日に確認":"挑戦中"),()=>navigate?go(item):load("claim",{group:tab,id:item.id,period:tab==="daily"?data.date:data.week}));claim.disabled=busy||item.claimed||claimed>=max||(!done&&(!navigate||locked));line.append(tracking,claim);card.append(line);list.append(card);
     }body.append(list);
     body.append(el("p","qbNote","毎日0時・毎週月曜0時更新（日本時間）。未受取の報酬は期限まで。所持サイコロは月末まで繰り越せます。週の報酬はデイリーとは別枠です。"));
-    if(g.TowerUnlock?.isUnlocked()){const go=el("a","qbGo","すごろくタワーへ ▶");go.href="./takoyaki-tower-test.html?v=491&from=plaza";body.append(go)}
+    if(g.TowerUnlock?.isUnlocked()){const go=el("a","qbGo","すごろくタワーへ ▶");go.href="./takoyaki-tower-test.html?v=492&from=plaza";body.append(go)}
     const refresh=button("qbRefresh","↻ 更新",()=>load("view"));refresh.disabled=busy;body.append(refresh);
    }else{body.append(el("p","qbLoading",busy?"クエストを確認中…":"クエストを取得できませんでした。"));const refresh=button("qbRefresh","再試行",()=>load("view"));refresh.disabled=busy;body.append(refresh)}
    status.textContent=message;status.hidden=!message;body.scrollTop=offset;

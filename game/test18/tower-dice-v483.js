@@ -1,11 +1,14 @@
 'use strict';
-/* Verified pixel-art faces; all spinning positions are visual only. */
+/* High-resolution pip artwork and scalable die faces; spinning positions are visual only. */
 window.TowerDiceFX=(()=>{
  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const faces=[[1,'front'],[6,'back'],[2,'right'],[5,'left'],[3,'top-face'],[4,'bottom-face']];
  const multipliers={1:1,6:'angel',2:2,5:3,3:1,4:2};
- const asset=(kind,n)=>'./dice-v483/'+kind+'-'+n+'.png';
- function face(el,kind,n){el.replaceChildren();el.style.setProperty('--face-art','url("'+asset(kind,n)+'")');el.classList.add('pixel-die-face')}
+ const positions={1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+ function pip(el,x,y){const p=document.createElement('span');p.className='takoyaki-die-pip';p.style.setProperty('--pip-x',x+'%');p.style.setProperty('--pip-y',y+'%');el.append(p)}
+ function face(el,kind,n){el.replaceChildren();el.style.removeProperty('--face-art');el.classList.remove('pixel-die-face');el.classList.add('sharp-die-face');el.dataset.dieKind=kind;el.dataset.dieValue=String(n);
+  if(kind==='multiplier'){if(n==='angel'){const halo=document.createElement('span');halo.className='sharp-die-halo';el.append(halo);for(const side of ['left','right']){const wing=document.createElement('span');wing.className='sharp-die-wing '+side;el.append(wing)}pip(el,50,57)}else{const factor=document.createElement('b');factor.className='sharp-die-factor';factor.textContent='×'+n;el.append(factor)}}else for(const [x,y] of positions[n]||positions[1])pip(el,x,y);
+ }
  function paint(cube,kind){for(const f of cube.children)face(f,kind,kind==='multiplier'?multipliers[f.dataset.face]:Number(f.dataset.face))}
  function orient(cube,n){const [x,y]=({1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]})[n]||[0,0];cube.style.setProperty('--die-end-x',(1080+x)+'deg');cube.style.setProperty('--die-end-y',(720+y)+'deg')}
  function create(kind){const stage=document.createElement('div');stage.className='dice-stage retreat-stage';const ground=document.createElement('div');ground.className='dice-ground';const shadow=document.createElement('span');shadow.className='dice-shadow';ground.append(shadow);const flight=document.createElement('div');flight.className='dice-flight';const cube=document.createElement('div');cube.className='dice-cube';cube.setAttribute('aria-hidden','true');for(const [n,cls] of faces){const f=document.createElement('div');f.className='cube-face '+cls;f.dataset.face=n;cube.append(f)}paint(cube,kind);flight.append(cube);stage.append(ground,flight);return {stage,cube}}
