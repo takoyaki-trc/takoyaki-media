@@ -2,7 +2,7 @@
 (async()=>{
  const fromPlaza=new URLSearchParams(location.search).get('from')==='plaza';
  if(!globalThis.TowerUnlock?.isUnlocked()) {document.getElementById('towerMain').hidden=true;document.getElementById('towerLockedPage').hidden=false;return}
- if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=475'}
+ if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=476'}
  const MAX_FLOOR=TOWER_MAX,PAGE_SIZE=12,demo=TowerOnline;
  const fmt=n=>n.toLocaleString('ja-JP'),mult=f=>(1+demo.floor(f).losses/10).toFixed(1)+'倍';
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
@@ -72,7 +72,7 @@
  $tower('up').onclick=()=>{if(!pending)setCurrent(Math.min(MAX_FLOOR,bounds(current)[1]+1))};
  $tower('down').onclick=()=>{if(!pending)setCurrent(Math.max(1,bounds(current)[0]-1))};
  $tower('closeFloor').onclick=()=>$tower('floorDialog').close();
- async function enterBattle(){if(pending||refreshing||!demo.ready||towerJackpot(demo.position))return;let c;try{c=demo.pending||await demo.startChallenge()}catch(e){$tower('detailResult').textContent=e.message;return}if(!c||!demo.save()){$tower('detailResult').textContent='試遊データを保存できません。';return}location.href='./creator-battle-test.html?v=35&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'')}
+ async function enterBattle(){if(pending||refreshing||!demo.ready||towerJackpot(demo.position))return;let c;try{c=demo.pending||await demo.startChallenge()}catch(e){$tower('detailResult').textContent=e.message;return}if(!c||!demo.save()){$tower('detailResult').textContent='試遊データを保存できません。';return}location.href='./creator-battle-test.html?v=36&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'')}
  $tower('challengeFloor').onclick=enterBattle;$tower('towerChallenge').onclick=enterBattle;
  $tower('help').onclick=()=>$tower('helpDialog').showModal();
  $tower('closeHelp').onclick=$tower('helpDone').onclick=()=>$tower('helpDialog').close();

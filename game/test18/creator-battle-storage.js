@@ -71,12 +71,12 @@ async function readArchive(){
 }
 async function loadLocal(){
  if(importing)return;importing=true;$('import').disabled=true;$('importStatus').textContent='端末の作品データを読み込んでいます…';
- try{const raw=await readArchive(),existing=new Set(cards.map(c=>c.id));let count=0,valid=0;
-  for(const c of raw){const m=c?.cardMeta||{},a=Number(m.attack),d=Number(m.defense);if(!Number.isFinite(a)||!Number.isFinite(d)||a<=0||d<=0||a>99999||d>99999||typeof c.image!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(c.image))continue;valid++;
+ try{const raw=await readArchive(),existing=new Set(cards.map(c=>c.id));let count=0,valid=0,retired=0;
+  for(const c of raw){const m=c?.cardMeta||{},a=Number(m.attack),d=Number(m.defense);if(!Number.isFinite(a)||!Number.isFinite(d)||a<=0||d<=0||a>99999||d>99999||typeof c.image!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(c.image))continue;const budget=STAT_BUDGET[String(m.rarity||c.rarity)];if(budget&&a+d>budget){retired++;continue}valid++;
    const id='local:'+String(c.id);if(existing.has(id))continue;existing.add(id);
    cards.push({id,name:String(c.title||'無題').slice(0,100),rarity:['N','R','SR','UR','LR'].includes(String(m.rarity||c.rarity))?String(m.rarity||c.rarity):'N',attribute:attr(m.attribute),atk:Math.round(a),def:Math.round(d),skill:String(m.skill||'固有必殺技').slice(0,100),full:c.image});count++;
   }
-  $('importStatus').textContent=valid?('端末作品 '+valid+'枚（追加 '+count+'枚）。作品の控えを使う試遊モードです。クラウド所有権・売却の確認は未対応。'):'この端末に能力データ付きの作品が見つかりませんでした。試遊カードで遊べます。';if(!$('setup').hidden)renderSetup();renderLobby();
+  $('importStatus').textContent=valid?('端末作品 '+valid+'枚（追加 '+count+'枚）。作品の控えを使う試遊モードです。クラウド所有権・売却の確認は未対応。'):'この端末に能力データ付きの作品が見つかりませんでした。試遊カードで遊べます。';if(retired)$('importStatus').textContent+=' 旧規格 '+retired+'枚は使用不可です。';if(!$('setup').hidden)renderSetup();renderLobby();
  }catch{$('importStatus').textContent='端末作品を読み込めませんでした。試遊カードで遊べます。'}
  finally{importing=false;$('import').disabled=false}
 }

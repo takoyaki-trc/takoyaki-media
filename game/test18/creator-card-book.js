@@ -75,10 +75,13 @@
   if(c.listing_id)node("p","","出品中："+Number(c.price).toLocaleString()+" OCTO",d);
   if(!local){node("b","","取引履歴",d);const rows=history.filter(t=>t.card_id===c.card_id);if(!rows.length)node("p","","取引記録なし",d);for(const t of rows)node("p","",String(t.created_at||"").slice(0,10)+" ／ "+(t.buyer_name||"購入者")+" ← "+(t.seller_name||"販売者")+" ／ "+Number(t.price).toLocaleString()+" OCTO",d);}
  }
+const RETIRED_BUDGET={N:2000,R:4000,SR:6000,UR:8000,LR:10000};
+function retiredCard(card){const m=card?.cardMeta||{},limit=RETIRED_BUDGET[String(m.rarity||card?.rarity)];const a=Number(m.attack),d=Number(m.defense);return !!limit&&Number.isFinite(a)&&Number.isFinite(d)&&a>0&&d>0&&a+d>limit}
  async function mount(root,career){
   if(!root)return;const seq=String((Number(root.dataset.creatorSeq)||0)+1);root.dataset.creatorSeq=seq;const alive=()=>root.isConnected&&root.dataset.creatorSeq===seq;
   root.replaceChildren();node("p","creatorNotice","所持カードを確認中…",root);
   let cards=[],localFailed=false;try{const failed=await TakominCollection.capture(career);const migrated=await TakominCollection.migrate();cards=await TakominCollection.all();localFailed=!!(failed||migrated);}catch{localFailed=true;cards=(Array.isArray(career)?career:[]).filter(c=>typeof c.image==="string"&&c.image.startsWith("data:image/jpeg;base64,")).map(c=>({...c,rarity:c.cardMeta?.rarity||"N"}));}
+  cards=cards.filter(c=>!retiredCard(c));
   let token=get();let cloud=null,history=[];try{token=(await ensure()).token;}catch{}
   if(token){try{const x=await request("/pilot/collection",token);if(!x.player||!Array.isArray(x.owned)||!Array.isArray(x.created)||!Array.isArray(x.history))throw Error();cloud=x;history=x.history;cards=await unregistered(cards,x.player.player_id,x.created);}catch{cloud=null;}}
   if(!alive()||get()!==token&&get())return;
@@ -86,7 +89,7 @@
   if(cloud){node("p","creatorNotice",cloud.player.username+" ／ 所持 "+(cloud.owned.length+cards.length)+"枚（オンライン "+cloud.owned.length+"枚・未登録 "+cards.length+"枚）",root);const grid=section(root,"所持クリエイターズカード（クラウド）");if(!cloud.owned.length)node("p","","まだ所持カードはありません。",grid);for(const c of sorted(cloud.owned))tile(grid,c,cloud.player,history,token,false);const draft=section(root,"未登録の制作カード");for(const c of sorted(cards))tile(draft,c,cloud.player,[],token,true);if(!cards.length)node("p","","未登録カードはありません。",draft);}
   else{node("p","creatorNotice",token?"通信できないため、オンラインの所有権は確認できません。":"オンライン未接続。購入・売却済みカードの所有権は接続時に確認します。",root);const grid=section(root,"端末の制作記録（所持未確認）");for(const c of sorted(cards))tile(grid,c,null,[],"",true);if(!cards.length)node("p","","まだ制作カードはありません。",grid);}
   if(localFailed)node("p","creatorNotice","一部の端末作品を読み込めませんでした。元のセーブは維持されています。",root);
-  if(root.id!=="creatorCollection"){const a=node("a","option","クリエイターズカードの管理",root);a.href="./card-collection.html?v=14";}
+  if(root.id!=="creatorCollection"){const a=node("a","option","クリエイターズカードの管理",root);a.href="./card-collection.html?v=15";}
   const b=node("button","option","所持カードを更新",root);b.type="button";b.onclick=()=>mount(root,career);
  }
  window.CreatorCardSession={get,set,clear,request,unregistered,ensure};
