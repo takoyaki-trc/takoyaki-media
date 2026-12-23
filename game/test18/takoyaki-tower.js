@@ -1,15 +1,15 @@
 'use strict';
-(()=>{
+(async()=>{
  const fromPlaza=new URLSearchParams(location.search).get('from')==='plaza';
  if(!globalThis.TowerUnlock?.isUnlocked()) {document.getElementById('towerMain').hidden=true;document.getElementById('towerLockedPage').hidden=false;return}
- if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=470'}
- const MAX_FLOOR=TOWER_MAX,PAGE_SIZE=12,demo=createTowerDemo();
+ if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=471'}
+ const MAX_FLOOR=TOWER_MAX,PAGE_SIZE=12,demo=TowerOnline;
  const fmt=n=>n.toLocaleString('ja-JP'),mult=f=>(1+demo.floor(f).losses/10).toFixed(1)+'倍';
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
  const $tower=id=>document.getElementById(id),cpuPool=TRAINERS.filter(t=>t.rarity!=='SCR');
- let current=demo.position,detailFloor=demo.position,pending=null,travelFloor=null;
+ let current=demo.position,detailFloor=demo.position,pending=null,travelFloor=null,refreshing=false;
  const colorFor=towerColor, floorRank=towerRank, cpuFor=towerCPU;
- function masterFor(f){if(towerJackpot(f))return null;const r=demo.floor(f);return r.owner==='mine'?TRAINERS.find(t=>t.id===r.trainer)||TRAINERS.find(t=>t.id==='TN-054'):r.owner==='vacant'?null:cpuFor(f)}
+ function masterFor(f){if(towerJackpot(f))return null;const r=demo.floor(f);return ['mine','other'].includes(r.owner)?TRAINERS.find(t=>t.id===r.trainer)||TRAINERS.find(t=>t.id==='TN-054'):r.owner==='vacant'?null:cpuFor(f)}
  let secretPromise=null;
  function secretArt(t){
   if(typeof SCR_POSES!=='undefined')return Promise.resolve(SCR_POSES[t.id.slice(-3)]?.[0]||'');
@@ -24,7 +24,7 @@
   return wrap
  }
  function rowFor(f){
-  const jp=towerJackpot(f),c=colorFor(f),t=masterFor(f),owned=demo.floor(f).owner==='mine',name=t?.name||'空きフロア',rank=owned?'👑 自分（試遊）':t?'CPU '+floorRank(f):'マスター不在',amount=demo.fee(f,c.fee);
+  const jp=towerJackpot(f),c=colorFor(f),t=masterFor(f),owned=demo.floor(f).owner==='mine',name=demo.floor(f).username||t?.name||'空きフロア',rank=owned?'👑 自分':demo.floor(f).owner==='other'?'👑 '+(t?.name||'タコ民'):t?'CPU '+floorRank(f):'マスター不在',amount=demo.fee(f,c.fee);
   const row=el('button','floor-row');row.type='button';if(jp)row.classList.add('jackpot-row');row.dataset.floor=String(f);row.setAttribute('aria-current',String(f===current));row.dataset.player=String(f===(travelFloor??demo.position));row.dataset.stepping=String(f===travelFloor);
   row.setAttribute('aria-label',jp?f+'階 ジャックポット 蓄積 '+fmt(demo.jackpot)+' OCTO':f+'階 '+c.name+'フロア 敗北時 '+fmt(amount)+' OCTO '+mult(f)+' '+name);
   row.style.setProperty('--level-color',c.color);row.style.setProperty('--level-light',c.light);
@@ -39,11 +39,11 @@
   master.append(el('span','floor-master',name),el('span',owned?'master-status mine-status':'master-status',rank));}
   if(f===(travelFloor??demo.position))master.append(el('span','player-marker','● 現在地'));
   const art=el('div','floor-asset');art.style.setProperty('--atlas-x',c.x);art.style.setProperty('--atlas-y',c.y);
-  if(jp)art.classList.add('jackpot-asset');else if(t)art.append(avatar(t));if(owned)art.append(el('span','master-crown','👑'));
+  if(jp)art.classList.add('jackpot-asset');else if(t)art.append(avatar(t));if(owned||demo.floor(f).owner==='other')art.append(el('span','master-crown','👑'));
   row.append(info,art,master);row.onclick=()=>{if(!pending)showDetail(f)};return row
  }
  const bounds=f=>{const lo=Math.floor((f-1)/PAGE_SIZE)*PAGE_SIZE+1;return [lo,Math.min(MAX_FLOOR,lo+PAGE_SIZE-1)]};
- function hud(){ $tower('playerFloor').textContent=(travelFloor??demo.position)+'F';$tower('diceCount').textContent=String(demo.remaining);$tower('rollDice').disabled=!!pending||demo.remaining===0||demo.position===MAX_FLOOR||!!demo.pending;$tower('towerChallenge').hidden=!demo.pending;$tower('towerChallenge').textContent=demo.pending?demo.pending.floor+'F 対戦へ':'' }
+ function hud(){ $tower('playerFloor').textContent=(travelFloor??demo.position)+'F';$tower('diceCount').textContent=String(demo.remaining);$tower('rollDice').disabled=!demo.ready||!!pending||demo.remaining===0||demo.position===MAX_FLOOR||!!demo.pending;$tower('towerChallenge').hidden=!demo.pending;$tower('towerChallenge').textContent=demo.pending?demo.pending.floor+'F 対戦へ':'' }
  function setCurrent(f,{scroll=true}={}){
   if(!Number.isInteger(f)||f<1||f>MAX_FLOOR)return;
   current=f;const [lo,hi]=bounds(f),nodes=[];for(let i=hi;i>=lo;i--)nodes.push(rowFor(i));
@@ -62,7 +62,7 @@
    $tower('detailHint').textContent=won?'獲得完了！ 残りは次のジャックポットへ。':'この階に止まると、蓄積額の40%を獲得できます。';
    $tower('detailResult').textContent=won?'獲得 '+fmt(demo.last.amount)+' OCTO（仮）':'現在の獲得予定 '+fmt(Math.floor(demo.jackpot*0.4))+' OCTO（仮）';return;
   }
-  $tower('floorTitle').textContent=f+'F ／ '+c.name+'フロア';$tower('detailName').textContent=t?.name||'空きフロア';$tower('detailRank').textContent=r.owner==='mine'?'👑 自分（試遊）':t?'CPU '+floorRank(f):'マスター不在';
+  $tower('floorTitle').textContent=f+'F ／ '+c.name+'フロア';$tower('detailName').textContent=r.username||t?.name||'空きフロア';$tower('detailRank').textContent=r.owner==='mine'?'👑 自分':r.owner==='other'?'👑 '+(t?.name||'タコ民'):t?'CPU '+floorRank(f):'マスター不在';
   $tower('detailAmount').textContent=fmt(demo.fee(f,c.fee))+' OCTO';$tower('detailMultiplier').textContent=mult(f);$tower('challengeFloor').hidden=f!==demo.position||r.owner==='mine'||!!demo.last&&demo.last.floor===f&&!demo.pending&&f!==999;$tower('detailHint').textContent=f!==demo.position?'閲覧中のフロアです。サイコロで止まった階に挑戦できます。':r.owner==='mine'?'自分のフロアです。':demo.last?.floor===f&&!demo.pending&&f!==999?'この階の対戦は終了しました。次のサイコロへ。':r.owner==='vacant'?'空きフロアのCPU守護者に勝利するとマスターになります。':'フロアマスターとのカードバトルに挑戦できます。'
  }
  function showDetail(f){detailFloor=f;current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);for(const row of $tower('tower').children)row.setAttribute('aria-current',String(Number(row.dataset.floor)===f));const zone=towerSky(f);$tower('towerViewport').dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('detailResult').textContent='';updateDetail();$tower('floorDialog').showModal()}
@@ -71,7 +71,7 @@
  $tower('up').onclick=()=>{if(!pending)setCurrent(Math.min(MAX_FLOOR,bounds(current)[1]+1))};
  $tower('down').onclick=()=>{if(!pending)setCurrent(Math.max(1,bounds(current)[0]-1))};
  $tower('closeFloor').onclick=()=>$tower('floorDialog').close();
- function enterBattle(){if(pending||towerJackpot(demo.position))return;const c=demo.pending||demo.startChallenge();if(!c||!demo.save()){$tower('detailResult').textContent='試遊データを保存できません。';return}location.href='./creator-battle-test.html?v=33&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'')}
+ async function enterBattle(){if(pending||refreshing||!demo.ready||towerJackpot(demo.position))return;let c;try{c=demo.pending||await demo.startChallenge()}catch(e){$tower('detailResult').textContent=e.message;return}if(!c||!demo.save()){$tower('detailResult').textContent='試遊データを保存できません。';return}location.href='./creator-battle-test.html?v=34&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'')}
  $tower('challengeFloor').onclick=enterBattle;$tower('towerChallenge').onclick=enterBattle;
  $tower('help').onclick=()=>$tower('helpDialog').showModal();
  $tower('closeHelp').onclick=$tower('helpDone').onclick=()=>$tower('helpDialog').close();
@@ -81,20 +81,23 @@
  for(const face of $tower('dieCube').children)paintFace(face,Number(face.dataset.face));
  paintFace($tower('diceIcon'),5);
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,reduced?Math.min(ms,70):ms));
- function announceResult(){const r=demo.last;if(!r)return;const n=$tower('towerNotice');n.hidden=false;n.textContent=r.outcome==='jackpot'?'🌈 JACKPOT！ '+fmt(r.amount)+' OCTO 獲得（仮）':r.outcome==='win'?r.floor+'F 制覇！ フロアマスターになりました！':r.outcome==='loss'?'敗北：仮 '+fmt(r.paid)+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍':'引き分け：倍率変更なし'}
+ function announceResult(){const r=demo.last;if(!r)return;const n=$tower('towerNotice');n.hidden=false;n.textContent=r.outcome==='jackpot'?'🌈 JACKPOT！ '+fmt(r.amount)+' OCTO 獲得（仮）':r.outcome==='win'?r.floor+'F 制覇！ フロアマスターになりました！':r.outcome==='loss'?'敗北：仮 '+fmt(r.paid)+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍':r.outcome==='stale'?'対戦中にマスターが交代しました。結果は無効です。':'引き分け：倍率変更なし'}
  async function rollAndClimb(){
-  if(pending||demo.pending)return;pending=demo.roll();if(!pending)return;hud();$tower('towerNotice').hidden=true;
+  if(pending||refreshing||demo.pending||!demo.ready)return;pending={};hud();try{pending=await demo.roll()}catch(e){pending=null;hud();showError(e);await refresh();return}if(!pending)return;hud();$tower('towerNotice').hidden=true;
   const dialog=$tower('diceDialog'),cube=$tower('dieCube'),resultFace=$tower('dieResultFace');
   resultFace.hidden=true;cube.hidden=false;cube.classList.add('tumbling');$tower('rollResult').textContent='ROLL!';dialog.showModal();
   await wait(1800);cube.classList.remove('tumbling');cube.hidden=true;paintFace(resultFace,pending.die);resultFace.hidden=false;$tower('rollResult').textContent=pending.die+'！';await wait(850);dialog.close();
   const total=pending.to-pending.from;const counter=$tower('moveCounter');counter.hidden=false;
   travelFloor=pending.from;counter.textContent='0 / '+total;setCurrent(travelFloor);
   for(let i=1;i<=total;i++){await wait(440);travelFloor=pending.from+i;counter.textContent=i+' / '+total+'　'+travelFloor+'F';setCurrent(travelFloor)}
-  await wait(550);demo.land(pending);pending=null;travelFloor=null;counter.hidden=true;setCurrent(demo.position);announceResult();
+  await wait(550);demo.land(pending);pending=null;travelFloor=null;counter.hidden=true;setCurrent(demo.position);announceResult();renderRanking();
   showDetail(demo.position);
  }
  $tower('rollDice').onclick=rollAndClimb;
  $tower('diceDialog').oncancel=e=>e.preventDefault();
- setCurrent(demo.position);announceResult();
- if(demo.pending)showDetail(demo.position);
+ async function refresh(){if(pending||refreshing||document.hidden)return;refreshing=true;try{await demo.refresh();$tower('onlineStatus').textContent='オンライン '+demo.season+' ／ 共有中';setCurrent(current,{scroll:false});if($tower('floorDialog').open)updateDetail();renderRanking()}catch(e){showError(e)}finally{refreshing=false}}
+ function showError(e){$tower('onlineStatus').textContent=e.message;$tower('rollDice').disabled=true}
+ function renderRanking(){const root=$tower('towerRanking');root.replaceChildren(...demo.ranking.map((x,i)=>{const all=x.wins+x.losses+x.draws;return el('li','', x.name+'　'+x.highest+'F　勝率 '+(all?Math.round(100*x.wins/all):0)+'%')}))}
+ hud();try{await demo.refresh();current=demo.position;setCurrent(current);announceResult();renderRanking();$tower('onlineStatus').textContent='オンライン '+demo.season+' ／ 共有中';if(demo.pending)showDetail(demo.position)}catch(e){showError(e)}
+ $tower('onlineRefresh').onclick=refresh;setInterval(refresh,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();

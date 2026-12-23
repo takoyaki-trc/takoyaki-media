@@ -2,7 +2,7 @@
 /* カード公開、発光、対戦UI・ターン進行・決着 */
 function fighter(root,c,isCPU,detail){
  root.classList.toggle('hit',!!detail&&detail.hit&&detail.received.attack&&detail.received.total>0);
- root.replaceChildren(node('div','fighter-label',isCPU?'CPU':'あなた'),face(c),node('div','battle-name',c.name+'　'+c.rarity));
+ root.replaceChildren(node('div','fighter-label',isCPU?(game?.cpuTrainer?.onlineOwner?'相手':'CPU'):'あなた'),face(c),node('div','battle-name',c.name+'　'+c.rarity));
  const stats=node('div','battle-stats');stats.append(attributeBadge(c,'battle-attr'),node('span','attack','ATK '+c.atk.toLocaleString('ja-JP')),node('span','defense','DEF '+c.def.toLocaleString('ja-JP')));root.append(stats);
  if(detail&&detail.show){const r=detail.received;if(r.attack){const txt=r.total?'−'+r.total.toLocaleString('ja-JP')+' HP':'BLOCK! 0';root.append(node('div',r.total?'result-damage':'result-damage zero',txt));if(r.evade)root.append(node('div','caption','回避！ ダメージ半減'))}else root.append(node('div','result-damage zero','NO DAMAGE'))}
 }
@@ -13,7 +13,7 @@ function hiddenFighter(root,c=null){
  if(c){
   const flip=node('div','card-flip'),inner=node('div','flip-inner'),front=face(c);front.classList.add('flip-front');front.setAttribute('aria-hidden','true');inner.append(visual,front);flip.append(inner);visual=flip;
  }
- root.replaceChildren(node('div','fighter-label','CPU'),visual,node('div','battle-name','伏せカード'),node('div','caption','カードは非公開'));
+ root.replaceChildren(node('div','fighter-label',game?.cpuTrainer?.onlineOwner?'相手':'CPU'),visual,node('div','battle-name','伏せカード'),node('div','caption','カードは非公開'));
 }
 function fighterRole(root,role,isCPU){root.className='fighter'+(isCPU?' cpu':'')+(role?' role-'+role:'')}
 function hp(id,n,max){$(id+'HP').textContent=n.toLocaleString('ja-JP')+' / '+max.toLocaleString('ja-JP');$(id+'HPFill').style.width=(n/max*100)+'%';$(id+'HPBar').setAttribute('aria-valuemax',String(max));$(id+'HPBar').setAttribute('aria-valuenow',String(n));$(id+'HPFill').classList.toggle('danger',n<=max*.3)}
@@ -38,8 +38,8 @@ function renderBattle(){
 }
 async function play(){
  const g=game;if(!g||!g.started||g.resolved||g.resolving)return;
- const c=current(),cpu=opponent();g.resolving=true;g.used.add(c.id);
- const r=result(c,cpu,g.trainer.stats,g.cpuStats,g.myHP,g.cpuHP);g.last=r;g.phase='flip';renderBattle();scrollTopPage();
+ const c=current();let cpu=opponent(),r,serverTurn;g.resolving=true;$('submitCard').disabled=true;
+ if(g.tower?.online){try{const x=await TowerOnline.call('turn',{id:g.tower.id,round:g.round,card:c.id});serverTurn=x.turn;if(!serverTurn)throw Error('対戦結果を確認できません');cpu=serverTurn.cpu;g.cpu[g.round-1]=cpu;r=serverTurn.r}catch(e){g.resolving=false;$('submitCard').disabled=false;$('message').textContent=e.message;return}}else r=result(c,cpu,g.trainer.stats,g.cpuStats,g.myHP,g.cpuHP);g.used.add(c.id);g.last=r;g.phase='flip';renderBattle();scrollTopPage();
  await pause(600);if(game!==g)return;g.phase='reveal';renderBattle();
  await pause(480);if(game!==g)return;
  showAttackCutin(g);await pause(2680);if(game!==g)return;hideAttackCutin();
@@ -49,11 +49,11 @@ async function play(){
  const mh=Math.max(0,g.myHP-r.q.total),ch=Math.max(0,g.cpuHP-r.p.total);
  await Promise.all([animateHP('my',g.myHP,mh,g.myMax,g),animateHP('cpu',g.cpuHP,ch,g.cpuMax,g)]);if(game!==g)return;
  g.myHP=mh;g.cpuHP=ch;g.resolving=false;g.resolved=true;g.phase='settled';
- g.log.push({round:g.round,mine:c.name,theirs:cpu.name,dealt:r.p.total,received:r.q.total});g.done=finish(g.myHP,g.cpuHP,g.round);if(g.done)awardProgress(g);renderBattle();
+ g.log.push({round:g.round,mine:c.name,theirs:cpu.name,dealt:r.p.total,received:r.q.total});g.done=serverTurn?serverTurn.done:finish(g.myHP,g.cpuHP,g.round);if(serverTurn)g.onlineLast=serverTurn.last;if(g.done)awardProgress(g);renderBattle();
  if(g.done)$('final').scrollIntoView({block:'nearest',behavior:reduceMotion()?'instant':'smooth'});
 }
 function awardProgress(g){
- if(!g.done||g.awarded)return;g.awarded=true;if(g.tower){const outcome=g.myHP>g.cpuHP?'win':g.myHP<g.cpuHP?'loss':'draw';const r=createTowerDemo().settle(g.tower.id,outcome,g.trainer);g.progressMessage=r?(outcome==='win'?r.floor+'F 制覇！ フロアマスター交代／倍率 1.0倍':outcome==='loss'?'仮支払 '+r.paid.toLocaleString('ja-JP')+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍':'引き分け：倍率・マスター変更なし'):'タワー結果は既に確定済みです';return}const before=arenaLevel();
+ if(!g.done||g.awarded)return;g.awarded=true;if(g.tower){const outcome=g.myHP>g.cpuHP?'win':g.myHP<g.cpuHP?'loss':'draw';const r=g.onlineLast;g.progressMessage=r?(r.outcome==='stale'?'他のユーザーが先に制覇しました。この勝敗は集計されません。':outcome==='win'?r.floor+'F 制覇！ フロアマスター交代／倍率 1.0倍':outcome==='loss'?'仮支払 '+r.paid.toLocaleString('ja-JP')+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍':'引き分け：倍率・マスター変更なし'):'タワー結果は既に確定済みです';return}const before=arenaLevel();
  if(g.myHP>g.cpuHP){progress.wins=bounded(progress.wins+1,1000000)}else if(g.myHP<g.cpuHP){progress.losses=bounded(progress.losses+1,1000000)}else progress.draws=bounded(progress.draws+1,1000000);
  saveProgress();const after=arenaLevel();g.progressMessage=(g.myHP>g.cpuHP?'勝利数 +1　':'')+(after>before?'LEVEL UP! LV '+before+' → '+after+' ／ '+levelTier().title:'闘技場 LV '+after+(after<50?' ／ 次のLVまで '+(3-progress.wins%3)+'勝':''))+(progressSaved?'':'（保存できません）')
 }

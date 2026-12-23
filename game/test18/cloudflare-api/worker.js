@@ -1,6 +1,6 @@
 import { handleVault } from "./vault.js";
 import { handlePilot } from "./pilot.js";
-const VERSION = "0.3.21";
+const VERSION = "0.3.22";
 const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json = (data,status=200) => Response.json(data,{status,headers});
 export default {

@@ -4,24 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>タコ民クロニクル｜たこ焼きすごろくタワー TEST 0.9</title>
+<title>タコ民クロニクル｜たこ焼きすごろくタワー TEST 1.0</title>
 <link rel="preload" href="./takoyaki-tower-floors.webp?v=1" as="image">
 <link rel="stylesheet" href="./takoyaki-tower.css?v=6">
 </head>
 <body>
-<section id="towerLockedPage" hidden style="max-width:430px;margin:12vh auto;padding:22px;text-align:center;background:#282332;border:2px solid #e4bd72;border-radius:12px;color:#fff0bd"><div style="font-size:44px">🔒</div><h1>たこ焼きすごろくタワー</h1><p>育成を一度終えると解放されます。</p><a href="./social-preview.html?v=470" style="color:#ffe194">← 広場へ</a></section><main id="towerMain">
-<header class="top"><a id="towerBack" href="./creator-battle-test.html?v=33">← 闘技場へ</a><span>試遊版 TEST 0.9</span><button type="button" class="small-btn" id="help">遊び方</button></header>
+<section id="towerLockedPage" hidden style="max-width:430px;margin:12vh auto;padding:22px;text-align:center;background:#282332;border:2px solid #e4bd72;border-radius:12px;color:#fff0bd"><div style="font-size:44px">🔒</div><h1>たこ焼きすごろくタワー</h1><p>育成を一度終えると解放されます。</p><a href="./social-preview.html?v=471" style="color:#ffe194">← 広場へ</a></section><main id="towerMain">
+<header class="top"><a id="towerBack" href="./creator-battle-test.html?v=34">← 闘技場へ</a><span>試遊版 TEST 1.0</span><button type="button" class="small-btn" id="help">遊び方</button></header>
 <section class="hero">
  <h1>たこ焼き<span>すごろくタワー</span></h1>
  <p>1F → 999F</p>
 </section>
+<section class="footer-panel"><strong id="onlineStatus" role="status">オンライン接続中…</strong><button type="button" class="small-btn" id="onlineRefresh">更新</button></section>
 <section class="explore" aria-label="タワーの階を閲覧">
  <div class="explore-head"><div><small>閲覧中</small><strong id="viewFloor">1F</strong><span> / 999F</span></div><span id="range" class="range">1～12F</span></div>
  <form id="jumpForm" class="jump"><label for="jumpFloor">階数指定</label><input id="jumpFloor" type="number" inputmode="numeric" min="1" max="999" value="1" required><button type="submit">移動</button></form>
 </section>
 <section class="tower-shell" aria-label="たこ焼きタワー">
  <div class="tower-controls"><button id="up" type="button">▲ 上の階を見る</button></div>
- <div class="dice-hud"><div><strong id="zoneName">朝</strong><small>現在地 <b id="playerFloor">1F</b></small></div><button id="rollDice" type="button" class="dice-trigger"><span id="diceIcon" class="mini-die" aria-hidden="true"></span><span>サイコロを振る<small>残り <b id="diceCount">10</b> 回｜1〜6階</small></span></button></div>
+ <div class="dice-hud"><div><strong id="zoneName">朝</strong><small>現在地 <b id="playerFloor">1F</b></small></div><button id="rollDice" disabled type="button" class="dice-trigger"><span id="diceIcon" class="mini-die" aria-hidden="true"></span><span>サイコロを振る<small>残り <b id="diceCount">10</b> 回｜1〜6階</small></span></button></div>
  <div id="moveCounter" class="move-counter" hidden role="status"></div>
  <div id="towerViewport" class="tower-viewport" tabindex="0" aria-label="上下にスクロールできるタワー">
   <div id="tower" class="tower"></div>
@@ -30,9 +31,10 @@
 </section>
 <div id="towerNotice" class="tower-notice" role="status" hidden></div>
 <button id="towerChallenge" class="primary challenge-banner" type="button" hidden>対戦へ</button>
+<section class="footer-panel"><details><summary>月間タワーランキング</summary><ol id="towerRanking"></ol></details></section>
 <section class="footer-panel">
- <span>試遊版：カードバトルの勝敗がタワーに反映されます。実際のOCTO・闘技場の戦績・本編セーブは変わりません。</span>
- <a class="battle-link" href="./creator-battle-test.html?v=33">⚔️ カードバトル試遊へ</a>
+ <span>オンライン試遊：全ユーザー共通のタワーです。勝敗・階主・倍率・JACKPOTを共有します。実際のOCTO・闘技場の戦績・本編セーブは変わりません。</span>
+ <a class="battle-link" href="./creator-battle-test.html?v=34">⚔️ カードバトル試遊へ</a>
 </section>
 </main>
 <dialog id="floorDialog" aria-labelledby="floorTitle">
@@ -44,15 +46,16 @@
 </dialog>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
  <div class="dialog-head"><h2 id="helpTitle">たこ焼きすごろくタワー</h2><button id="closeHelp" type="button" aria-label="閉じる">×</button></div>
- <p>1F～999Fを閲覧できます。サイコロで止まった階のCPUとカードバトルし、勝利するとその階のマスターになれます。</p>
- <p>試遊用サイコロ10回で1〜6階ずつ登れます。勝利で倍率1.0、敗北で次回の倍率＋0.1。空きフロアはCPU守護者と戦います。タブ内のみ保存。実OCTO決済・敗北時の下降・オンライン同期は未接続です。</p>
- <p>77F〜977Fの100階間隔にJACKPOT階があります。敗北時の仮支払額の20%が共通プールへ。JACKPOT階に止まるとバトルなしで40%を獲得します（試遊タブ内の仮OCTO）。</p>
+ <p>1F～999Fを閲覧できます。サイコロで止まった階のマスター（CPUまたは他のユーザーの防御デッキ）とカードバトルし、勝利するとその階のマスターになれます。</p>
+ <p>試遊用サイコロは毎日10回で1〜6階ずつ登れます。勝利で倍率1.0、敗北で次回の倍率＋0.1。空きフロアはCPU守護者と戦います。毎月日本時間1日に新シーズンへ。実OCTO決済・敗北時の下降・デイリークエストは未接続です。育成・カード情報の認証は試遊仕様です。</p>
+ <p>77F〜977Fの100階間隔にJACKPOT階があります。敗北時の仮支払額の20%が共通プールへ。JACKPOT階に止まるとバトルなしで40%を獲得します（全ユーザー共通の仮OCTO）。</p>
  <button class="secondary" id="helpDone" type="button">閉じる</button>
 </dialog>
 <dialog id="diceDialog" class="dice-dialog" aria-labelledby="rollResult"><div class="dice-stage"><div id="dieCube" class="dice-cube" aria-hidden="true"><div data-face="1" class="cube-face front"></div><div data-face="6" class="cube-face back"></div><div data-face="2" class="cube-face right"></div><div data-face="5" class="cube-face left"></div><div data-face="3" class="cube-face top-face"></div><div data-face="4" class="cube-face bottom-face"></div></div><div id="dieResultFace" class="die result-face" aria-hidden="true" hidden></div></div><strong id="rollResult" role="status">ROLL!</strong></dialog>
 <script defer src="./creator-battle-data.js?v=23"></script>
 <script defer src="./creator-battle-storage.js?v=20"></script>
-<script defer src="./tower-unlock.js?v=1"></script><script defer src="./takoyaki-tower-state.js?v=7"></script>
-<script defer src="./takoyaki-tower.js?v=13"></script>
+<script defer src="./tower-unlock.js?v=1"></script><script defer src="./takoyaki-tower-state.js?v=8"></script>
+<script defer src="./creator-card-book.js?v=445"></script><script defer src="./takoyaki-tower-online.js?v=1"></script>
+<script defer src="./takoyaki-tower.js?v=14"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 'use strict';
 /* 操作イベントと起動 */
 const towerTrialRoute=typeof location.search==='string'&&/(?:^|[?&])tower=/.test(location.search);
-const towerTrialMode=typeof towerBattleRequest==='function'?towerBattleRequest():null;
-function towerReturnURL(){return './takoyaki-tower-test.html?v=13'+(new URLSearchParams(location.search).get('from')==='plaza'?'&from=plaza':'')}
+let towerTrialMode=typeof towerBattleRequest==='function'?towerBattleRequest():null;
+function towerReturnURL(){return './takoyaki-tower-test.html?v=14'+(new URLSearchParams(location.search).get('from')==='plaza'?'&from=plaza':'')}
 function returnTower(){location.href=towerReturnURL()}
-function setupTowerLobby(){if(!towerTrialRoute)return;if(!towerTrialMode){$('towerBattleNotice').hidden=false;$('towerBattleNotice').textContent='対戦は終了済み、または試遊状態がありません。タワーへ戻ってください。';$('lobbyStart').disabled=true;return}$('towerBattleNotice').hidden=false;$('towerBattleNotice').textContent=towerTrialMode.floor+'F フロアマスター挑戦 ／ '+towerCPU(towerTrialMode.floor).name;$('towerLobbyLink').textContent='← タワーへ戻る';$('towerLobbyLink').href=towerReturnURL();$('difficulty').disabled=true;$('difficultyInfo').textContent='タワーの階数に応じた難易度です';$('quit').textContent='タワーへ戻る';$('battleTitleBack').href=towerReturnURL()}
+function setupTowerLobby(){if(!towerTrialRoute)return;if(!towerTrialMode){$('towerLobbyLink').textContent='← タワーへ戻る';$('towerLobbyLink').href=towerReturnURL();$('battleTitleBack').href=towerReturnURL();$('towerBattleNotice').hidden=false;$('towerBattleNotice').textContent='対戦は終了済み、または試遊状態がありません。タワーへ戻ってください。';$('lobbyStart').disabled=true;return}$('towerBattleNotice').hidden=false;$('towerBattleNotice').textContent=towerTrialMode.floor+'F フロアマスター挑戦 ／ '+(TowerOnline.floor(towerTrialMode.floor).username||towerCPU(towerTrialMode.floor).name);$('towerLobbyLink').textContent='← タワーへ戻る';$('towerLobbyLink').href=towerReturnURL();$('difficulty').disabled=true;$('difficultyInfo').textContent='タワーの階数に応じた難易度です';$('quit').textContent='タワーへ戻る';$('battleTitleBack').href=towerReturnURL()}
 $('openTrainer').onclick=()=>goTrainer();$('trainerBack').onclick=()=>goLobby();$('starterTrainer').onclick=()=>{draftTrainer='';renderTrainer()};$('trainerDone').onclick=()=>{progress.trainerId=selectedTrainer(draftTrainer).id;saveProgress();goLobby()};$('difficulty').onchange=()=>{const i=Number($('difficulty').value);if(allowedTier(i)){progress.tier=i;saveProgress()}renderProgress()};$('openDeck').onclick=()=>goDeck();$('backLobby').onclick=()=>goLobby();
 $('attackDeck').onclick=()=>chooseDeck('attack');$('defenseDeck').onclick=()=>chooseDeck('defense');
 $('auto').onclick=()=>{selected=suggestedDeck();renderSetup()};$('clearDraft').onclick=()=>{selected=[];renderSetup()};
@@ -14,5 +14,5 @@ $('submitCard').onclick=play;
 $('next').onclick=next;$('editDeck').onclick=()=>goDeck();$('rematch').onclick=()=>towerTrialMode?returnTower():start();$('quit').onclick=()=>towerTrialMode?returnTower():goLobby();
 $('rules').onclick=$('rules2').onclick=()=>$('rulesDialog').showModal();$('closeRules').onclick=()=>$('rulesDialog').close();
 window.addEventListener('hashchange',()=>{if(!booting){if(location.hash==='#deck')goDeck(false);else if(location.hash==='#trainer')goTrainer(false);else goLobby(false)}});
-async function init(){readProgress();collectTrainers();saved=readStoredDeck();booting=[...presets.attack,...presets.defense].some(id=>id.startsWith('local:'));goLobby(false);if(booting){await loadLocal();booting=false}if(location.hash==='#deck')goDeck(false);else if(location.hash==='#trainer')goTrainer(false);else goLobby(false)}
+async function init(){if(towerTrialRoute){$('lobbyStart').disabled=true;try{await TowerOnline.refresh();towerTrialMode=towerBattleRequest()}catch(e){$('towerBattleNotice').hidden=false;$('towerBattleNotice').textContent=e.message;}}readProgress();collectTrainers();saved=readStoredDeck();booting=[...presets.attack,...presets.defense].some(id=>id.startsWith('local:'));goLobby(false);if(booting){await loadLocal();booting=false}if(location.hash==='#deck')goDeck(false);else if(location.hash==='#trainer')goTrainer(false);else goLobby(false)}
 init();
