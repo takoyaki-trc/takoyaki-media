@@ -28,7 +28,7 @@ function saveProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(pro
 function arenaLevel(){return Math.min(50,1+Math.floor(progress.wins/3))}
 function levelTier(){return TIERS.filter(t=>arenaLevel()>=t.lv).at(-1)}
 function allowedTier(i){return Number.isInteger(i)&&i>=0&&i<TIERS.length&&arenaLevel()>=TIERS[i].lv}
-function selectedTrainer(id=progress.trainerId){if(id===null)id=Object.entries(bestTrainers).sort((a,b)=>b[1].total-a[1].total||b[1].week-a[1].week||a[0].localeCompare(b[0]))[0]?.[0]||'';const t=TRAINERS.find(c=>c.id===id),r=bestTrainers[id];return t&&r?{...t,...r,grade:grade(r.stats)}:{id:'',name:'練習用タコ民',rarity:'',art:'',stats:ZERO,total:0,week:0,grade:'―'}}
+function selectedTrainer(id=progress.trainerId){if(id===null||!bestTrainers[id])id=Object.entries(bestTrainers).sort((a,b)=>b[1].total-a[1].total||b[1].week-a[1].week||a[0].localeCompare(b[0]))[0]?.[0]||'';const t=TRAINERS.find(c=>c.id===id),r=bestTrainers[id];return t&&r?{...t,...r,grade:grade(r.stats)}:{id:'',name:'出場可能なタコ民なし',rarity:'',art:'',stats:ZERO,total:0,week:0,grade:'―'}}
 const liveDeckMode=new URLSearchParams(location.search).has('tower'),deckStorageKey=liveDeckMode?'takomin_tower_live_decks_v1':DECK_KEY;
 let cards=liveDeckMode?[]:[...samples],selected=[],saved=[],game=null,importing=false,booting=false,persisted=false,storageError=false,deckKind='attack',presets={attack:[],defense:[]};
 const PRESET_NAMES={attack:'攻撃用',defense:'防御用'};

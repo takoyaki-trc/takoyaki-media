@@ -27,7 +27,7 @@ function matchBonuses(m,c){
 }
 async function start(){
  const resume=typeof liveDeckMode!=='undefined'&&liveDeckMode&&TowerOnline.pending?.started;if(booting||(!resume&&!validDeck(saved))||$('lobbyStart').disabled)return;
- collectTrainers();const tower=typeof towerBattleRequest==='function'?towerBattleRequest():null;if(typeof towerTrialRoute!=='undefined'&&towerTrialRoute&&!tower)return;const t=selectedTrainer(),tier=tower?towerTier(tower.floor):TIERS[allowedTier(progress.tier)?progress.tier:0],deck=saved.map(getCard),cs=cpuStats(t.stats,tier),mh=maxHP(t.stats),ch=maxHP(cs);
+ collectTrainers();const tower=typeof towerBattleRequest==='function'?towerBattleRequest():null;if(typeof towerTrialRoute!=='undefined'&&towerTrialRoute&&!tower)return;const t=selectedTrainer();if(!resume&&!t.id){goTrainer();return}const tier=tower?towerTier(tower.floor):TIERS[allowedTier(progress.tier)?progress.tier:0],deck=saved.map(getCard),cs=cpuStats(t.stats,tier),mh=maxHP(t.stats),ch=maxHP(cs);
  if(tower?.online){
   $('lobbyStart').disabled=true;
   try{const defense=validDeck(presets.defense)?presets.defense.map(getCard):deck;
@@ -37,7 +37,7 @@ async function start(){
   if(sb.opponentName){op.name=sb.opponentName+' ／ '+op.name;op.onlineOwner=true;}
   game={deck:sb.deck.map(c=>({...getCard(c.id),...c})),used:new Set(sb.used),cpu:[],round:sb.round,myHP:sb.myHP,cpuHP:sb.cpuHP,myMax:sb.myMax,cpuMax:sb.cpuMax,trainer:my,cpuTrainer:op,cpuStats:op.stats,tier,tower,resolving:false,phase:null,active:null,resolved:false,log:sb.log,last:null,done:false,awarded:false,started:false};
   }catch(e){$('towerBattleNotice').textContent=e.message;$('lobbyStart').disabled=false;return}
- }else{game={deck,used:new Set(),cpu:buildCPUDeck(deck,tier),round:1,myHP:mh,cpuHP:ch,myMax:mh,cpuMax:ch,trainer:t,cpuTrainer:tower?{...towerCPU(tower.floor),stats:cs,total:statTotal(cs),grade:grade(cs)}:selectCPUPortrait(t,cs),cpuStats:cs,tier,tower,resolving:false,phase:null,active:saved[0],resolved:false,log:[],last:null,done:false,awarded:false,started:false};}
+ }else{const opponentTrainer=tower?{...towerCPU(tower.floor),stats:cs,total:statTotal(cs),grade:grade(cs)}:selectCPUPortrait(t,cs);game={deck,used:new Set(),cpu:tower?buildTowerCPUDeck(tower.floor,opponentTrainer.id):buildCPUDeck(deck,tier,opponentTrainer.id),round:1,myHP:mh,cpuHP:ch,myMax:mh,cpuMax:ch,trainer:t,cpuTrainer:opponentTrainer,cpuStats:cs,tier,tower,resolving:false,phase:null,active:saved[0],resolved:false,log:[],last:null,done:false,awarded:false,started:false};}
 
  route('');$('trainer').hidden=true;$('lobby').hidden=true;$('setup').hidden=true;$('hero').hidden=true;$('battle').hidden=true;$('final').hidden=true;$('matchup').hidden=false;
  $('matchTier').textContent=(tower?'タワー '+tower.floor+'F':'CPU '+tier.name)+' ／ '+PRESET_NAMES[deckKind]+'デッキ';matchContender($('matchMy'),game.trainer,false);matchContender($('matchCPU'),game.cpuTrainer,true);matchRadar($('matchMyRadar'),game.trainer);matchRadar($('matchCPURadar'),game.cpuTrainer);matchBonuses(game.trainer.stats,game.cpuStats);const label=game.cpuTrainer.onlineOwner?'相手':'CPU';$('cpuHP').parentElement.firstChild.textContent=label;document.querySelector('.bonus-table thead th:last-child').textContent=label;scrollTopPage()

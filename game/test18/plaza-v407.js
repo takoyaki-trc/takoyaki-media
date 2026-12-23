@@ -126,9 +126,9 @@
   child.onload=()=>{
    if(frame!==child)return;
    resetHeader();
-   try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else if(child.contentDocument?.getElementById('towerMain')){panel.classList.add('tower483')}else bindMarket(child.contentDocument)}catch{}
+   try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else if(child.contentDocument?.getElementById('towerMain')||child.contentDocument?.body?.classList.contains('tower-battle')||(child.contentDocument?.getElementById('towerBattleNotice')&&new URL(child.contentWindow.location.href).searchParams.has('tower'))){panel.classList.add('tower483')}else bindMarket(child.contentDocument)}catch{}
   };
-  child.src='./social-preview.html?v=484';
+  child.src='./social-preview.html?v=485';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);

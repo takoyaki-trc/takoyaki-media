@@ -57,10 +57,47 @@ function result(my,op,ms=ZERO,cs=ZERO,mhp=maxHP(ms),chp=maxHP(cs),rollMy=Math.ra
 function finish(p,q,r){return p<=0||q<=0||r>=5}
 // Compare remaining HP fractions exactly; KO and equal fractions are draws/wins naturally.
 function battleOutcome(myHP,cpuHP,myMax,cpuMax){const a=myHP*cpuMax,b=cpuHP*myMax;return a>b?'win':a<b?'loss':'draw'}
-function buildCPUDeck(deck,tier){
- return shuffle(tier.rarities).map((rarity,i)=>{const pool=samples.filter(c=>c.rarity===rarity&&!c.full),c=pool[Math.floor(Math.random()*pool.length)];return {...c,id:'cpu-'+i+'-'+c.id}})
+// CPU-only cards: each character has a consistent collecting habit.
+const CPU_ATTRIBUTES={
+ 'TN-052':'無','TN-053':'炎','TN-054':'自然','TN-055':'自然','TN-056':'水','TN-057':'無',
+ 'TN-058':'無','TN-059':'炎','TN-060':'自然','TN-061':'炎','TN-062':'炎','TN-063':'水',
+ 'TN-064':'炎','TN-065':'無','TN-066':'炎','TN-067':'水','TN-068':'水','TN-069':'自然'
+};
+const CPU_RARITIES=['N','R','SR','UR','LR'];
+const CPU_ELEMENTS=['炎','水','自然','無'];
+function cpuPick(list,rng){return list[Math.floor(rng()*list.length)]}
+function cpuShuffle(list,rng){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function cpuFloorRarities(f,rng=Math.random){
+ if(f<=100)return Array(5).fill('N');
+ if(f<=200)return rng()<.5?['N','N','N','R','R']:['N','N','R','R','R'];
+ if(f<=300){const x=rng();return ['R','R','R','R',x<.1?'N':x<.2?'SR':'R']}
+ if(f<=400)return rng()<.5?['R','R','R','SR','SR']:['R','R','SR','SR','SR'];
+ if(f<=500){const x=rng();return ['SR','SR','SR','SR',x<.1?'R':x<.2?'UR':'SR']}
+ return Array.from({length:5},()=>cpuPick(CPU_RARITIES,rng));
 }
+function cpuCatalogDeck(rarities,trainerId,rng){
+ const preferred=CPU_ATTRIBUTES[trainerId]||cpuPick(CPU_ELEMENTS,rng);
+ const elements=Array(5).fill(preferred);
+ // Four to five cards share the character's favourite element; one may differ.
+ if(rng()<.8)elements[4]=cpuPick(CPU_ELEMENTS.filter(a=>a!==preferred),rng);
+ const attrs=cpuShuffle(elements,rng);
+ return cpuShuffle(rarities,rng).map((rarity,i)=>{
+  const attribute=attrs[i],pool=samples.filter(c=>c.art&&c.attribute===attribute),base=cpuPick(pool,rng);
+  const budget=STAT_BUDGET[rarity],style=cpuPick(['攻勢','均衡','守勢'],rng);
+  const part=style==='攻勢'?.58+rng()*.12:style==='守勢'?.30+rng()*.12:.44+rng()*.12;
+  const atk=Math.round(budget*part);
+  return {...base,id:'cpu-'+i+'-'+base.id+'-'+rarity+'-'+attribute,name:base.name+'・'+style,rarity,attribute,atk,def:budget-atk};
+ });
+}
+// A floor's collection remains consistent across repeat attempts; high floors have independently random rarities.
+function buildTowerCPUDeck(floor,trainerId){
+ let seed=(Math.imul(floor,2654435761)^0x4a61b25d)>>>0;
+ for(const ch of String(trainerId||''))seed=(Math.imul(seed,33)+ch.charCodeAt(0))>>>0;
+ const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ return cpuCatalogDeck(cpuFloorRarities(floor,rng),trainerId,rng);
+}
+function buildCPUDeck(deck,tier,trainerId){return cpuCatalogDeck(tier.rarities,trainerId,Math.random)}
 function cpuStats(my,tier){return Object.fromEntries(STAT_KEYS.map(k=>[k,tier.ability]))}
 function shuffle(xs){let a=[...xs];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-export {battleOutcome,samples,STAT_BUDGET,STAT_KEYS,TRAINERS,TIERS,attr,maxHP,result,finish,buildCPUDeck,cpuStats,shuffle};
+export {battleOutcome,samples,STAT_BUDGET,STAT_KEYS,TRAINERS,TIERS,attr,maxHP,result,finish,buildCPUDeck,buildTowerCPUDeck,cpuStats,shuffle};

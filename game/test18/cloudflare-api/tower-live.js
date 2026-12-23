@@ -1,4 +1,4 @@
-import {samples,STAT_BUDGET,STAT_KEYS,TRAINERS,TIERS,attr,maxHP,result,finish,battleOutcome,buildCPUDeck,shuffle} from "./tower-rules.js";
+import {samples,STAT_BUDGET,STAT_KEYS,TRAINERS,TIERS,attr,maxHP,result,finish,battleOutcome,buildTowerCPUDeck,shuffle} from "./tower-rules.js";
 const reply=(v,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store"}});
 const jp=f=>f>=77&&f<=977&&f%100===77;
 const base=f=>[500,1500,1000,3000,5000,10000][f===999?5:(f-1)%6];
@@ -74,7 +74,7 @@ async function act(env,s,p,me,d,w,debt,m){
   // Legacy career stats are bounded but not independently attested by the training game.
   const t=normalizeTrainer(d.trainer),all=await owned(env,id),deck=normalizeDeck(d.deck,all),defense=normalizeDeck(d.defense||d.deck,all),f=p.position,r=getF(s,f),a=ability(f),tier=TIERS.reduce((x,y)=>y.ability<=a?y:x,TIERS[0]);
   let opponent=r.owner?r.trainer:{id:cpu(f).id,stats:Object.fromEntries(STAT_KEYS.map(k=>[k,a]))};
-  let cpuDeck=buildCPUDeck(deck,tier);
+  let cpuDeck=buildTowerCPUDeck(f,cpu(f).id);
   if(r.owner){const current=await owned(env,r.owner);try{cpuDeck=shuffle(normalizeDeck(r.deck,current))}catch{/* invalid/sold defense: floor guardian deck instead */}}
   const myMax=maxHP(t.stats),cpuMax=maxHP(opponent.stats),b={trainer:t,opponent,opponentName:r.owner?r.name:null,defense,deck,cpu:cpuDeck,ownerAtStart:r.owner,round:1,myHP:myMax,cpuHP:cpuMax,myMax,cpuMax,used:[],log:[],done:false};p.pending.battle=b;return {battle:snapshot(b)};
  }

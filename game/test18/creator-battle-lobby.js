@@ -44,9 +44,9 @@ function portraitNode(t,known=true){
 function statRow(root,stats){root.replaceChildren(...STAT_KEYS.map((k,i)=>{const b=node('div','trainer-stat');b.append(node('span','',STAT_ICONS[i]+STAT_LABELS[i]),node('b','',String(stats[k])));return b}))}
 function trainerSummary(root,statRoot,t){
  const info=node('div','');info.append(node('b','trainer-name',t.name));
- const grades=node('div','grades');grades.append(node('span','grade '+t.grade.toLowerCase(),t.id?'育成評価 '+t.grade:'育成ボーナスなし'),node('span','grade','HP '+maxHP(t.stats).toLocaleString('ja-JP')));
+ const grades=node('div','grades');grades.append(node('span','grade '+t.grade.toLowerCase(),t.id?'育成評価 '+t.grade:'育成記録なし'),node('span','grade','HP '+maxHP(t.stats).toLocaleString('ja-JP')));
  if(t.id)grades.append(node('span','grade','WEEK '+t.week+' ／ 合計 '+t.total));info.append(grades);
- info.append(node('div','trainer-effects',t.id?'攻撃 +'+(15*t.stats.power/999).toFixed(1)+'% ／ 有利時の技術 +'+(15*t.stats.tech/999).toFixed(1)+'% ／ 回避 '+(12*t.stats.speed/999).toFixed(1)+'% ／ 瀕死軽減 '+(15*t.stats.guts/999).toFixed(1)+'%':'育成を終えたタコ民はここから選べます。'));
+ info.append(node('div','trainer-effects',t.id?'攻撃 +'+(15*t.stats.power/999).toFixed(1)+'% ／ 有利時の技術 +'+(15*t.stats.tech/999).toFixed(1)+'% ／ 回避 '+(12*t.stats.speed/999).toFixed(1)+'% ／ 瀕死軽減 '+(15*t.stats.guts/999).toFixed(1)+'%':'タコ民の育成を一度終了すると出場できます。'));
  root.replaceChildren(portraitNode(t),info);statRow(statRoot,t.stats)
 }
 function renderProgress(){
@@ -59,8 +59,10 @@ function renderProgress(){
 }
 function renderTrainer(){
  const t=selectedTrainer(draftTrainer);trainerSummary($('selectedTrainerSummary'),$('selectedTrainerStats'),t);$('trainerFound').textContent=Object.keys(bestTrainers).length+' / 21';
- $('trainerStatus').textContent=trainerReadError?'一部の育成記録を読み込めませんでした。読み込めた個体と練習用は選べます。':'育成終了済みの最高記録だけを選べます。ロック中は育成終了で解放。';
- $('trainerGrid').replaceChildren(...TRAINERS.map(c=>{const r=bestTrainers[c.id],known=!!r,secret=c.rarity==='SCR'&&!known;const b=node('button','trainer-tile'+(draftTrainer===c.id?' active':''));b.type='button';b.disabled=!known;b.setAttribute('aria-label',known?c.name+' 育成評価 '+grade(r.stats):secret?'未解放シークレット':c.name+' 育成終了記録なし');b.setAttribute('aria-pressed',String(draftTrainer===c.id));b.append(portraitNode(c,known),node('div','trainer-name',secret?'？？？':c.name),node('span','grade',known?grade(r.stats)+' ／ '+r.total:'未解放'));b.onclick=()=>{draftTrainer=c.id;renderTrainer()};return b}));
+ const count=Object.keys(bestTrainers).length;$('trainerUnlockedCount').textContent=count+'人';$('trainerLockedCount').textContent=(TRAINERS.length-count)+'人';$('trainerDone').disabled=!t.id;
+ $('trainerStatus').textContent=trainerReadError?'一部の育成記録を読み込めませんでした。':count?'タップして出場タコ民を変更できます。':'育成を一度終えると参加できます。';
+ const tiles=TRAINERS.map(c=>{const r=bestTrainers[c.id],known=!!r,secret=c.rarity==='SCR'&&!known;const b=node('button','trainer-tile'+(t.id===c.id?' active':''));b.type='button';b.disabled=!known;b.setAttribute('aria-label',known?c.name+' 育成評価 '+grade(r.stats):secret?'未解放シークレット':c.name+' 育成終了記録なし');b.setAttribute('aria-pressed',String(t.id===c.id));b.append(portraitNode(c,known),node('div','trainer-name',secret?'？？？':c.name),node('span','grade',known?grade(r.stats)+' ／ '+r.total:'未解放'));b.onclick=()=>{draftTrainer=c.id;renderTrainer();$('selectedTrainerSummary').scrollIntoView({block:'nearest',behavior:'smooth'})};return {known,b}});
+ $('trainerGrid').replaceChildren(...tiles.filter(x=>x.known).map(x=>x.b));$('trainerLockedGrid').replaceChildren(...tiles.filter(x=>!x.known).map(x=>x.b));$('trainerLocked').hidden=count===TRAINERS.length;
 }
 function renderLobbyTrainer(){
  $('trainerCount').textContent=Object.keys(bestTrainers).length+' / 21';trainerSummary($('trainerSummary'),$('lobbyTrainerStats'),selectedTrainer());renderProgress()
@@ -76,7 +78,7 @@ function renderLobby(){
  renderSlots($('lobbySlots'),saved,false);
  $('lobbyCount').textContent=booting?'読込中':ready?'5 / 5枚':saved.length?'要確認':'未設定';
  $('lobbyStatus').textContent=booting?'保存デッキのカードを読み込んでいます…':ready?(persisted?'デッキ保存済み。すぐに対戦できます。':'この画面内でセット済み。ブラウザ保存は利用できません。'):saved.length?'保存カードの一部が見つかりません。デッキ編成で選び直してください。':storageError?'保存データを読み込めませんでした。新しいデッキをセットしてください。':'最初に5枚をセットしてください。';
- $('lobbyStart').disabled=!ready;$('openDeck').disabled=booting;$('openTrainer').disabled=booting;$('quickDeck').hidden=!!saved.length;$('quickDeck').disabled=booting;
+ const resume=typeof liveDeckMode!=='undefined'&&liveDeckMode&&TowerOnline.pending?.started;$('lobbyStart').disabled=!ready||(!resume&&!selectedTrainer().id);if(!resume&&!selectedTrainer().id)$('lobbyStatus').textContent='育成を一度終えると対戦できます。';$('openDeck').disabled=booting;$('openTrainer').disabled=booting;$('quickDeck').hidden=!!saved.length;$('quickDeck').disabled=booting;
 }
 function renderSetup(){
  $('deckHeading').textContent=PRESET_NAMES[deckKind]+'デッキ編成';$('saveDeck').textContent=PRESET_NAMES[deckKind]+'の5枚を保存する';
