@@ -12,7 +12,7 @@
   if(active)return;active=true;const help=document.getElementById('helpDialog');if(help?.open)help.close();
   const layer=document.createElement('div');layer.className='wallet-preview'+(delta<0?' loss':'');layer.setAttribute('role','dialog');layer.setAttribute('aria-label',real?'OCTO決済結果':'OCTO演出プレビュー');
   const inner=document.createElement('div');inner.className='wallet-preview-inner';layer.append(inner);
-  const label=document.createElement('div');label.className='wallet-demo-label';label.textContent=real?(syncPending?'決済完了・残高同期待ち':'共通OCTO 決済完了'):'演出プレビュー・実際の残高は変わりません';inner.append(label);
+  const label=document.createElement('div');label.className='wallet-demo-label';label.textContent=real?(syncPending?'決済完了・残高同期待ち':'共通OCTO 決済完了'):'演出プレビュー・実際の残高は変わりません';if(!real||syncPending)inner.append(label);
   const chest=document.createElement('img');chest.className='chest';chest.alt='宝箱';chest.src='./support-v390/chest-'+(delta<0?'1':'0')+'.webp';inner.append(chest);
   const amt=document.createElement('div');amt.className='wallet-amount';amt.textContent=delta>0?'+0':'−0';inner.append(amt);
   const cap=document.createElement('p');const after=syncPending?null:value(),before=real&&after!==null&&after-delta>=0?after-delta:after;cap.textContent='所持 OCTO：'+fmt(before);inner.append(cap);

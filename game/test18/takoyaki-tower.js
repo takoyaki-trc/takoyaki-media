@@ -72,7 +72,7 @@
  $tower('up').onclick=()=>{if(!pending)setCurrent(Math.min(MAX_FLOOR,bounds(current)[1]+1))};
  $tower('down').onclick=()=>{if(!pending)setCurrent(Math.max(1,bounds(current)[0]-1))};
  $tower('closeFloor').onclick=()=>$tower('floorDialog').close();
- async function enterBattle(){if(pending||refreshing||!demo.ready||demo.debt||towerJackpot(demo.position))return;let c;try{c=demo.pending||await demo.startChallenge()}catch(e){$tower('detailResult').textContent=e.message;return}if(!c||!demo.save()){$tower('detailResult').textContent='対戦データを保存できません。';return}location.href='./creator-battle-test.html?v=37&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'')}
+ async function enterBattle(){if(pending||refreshing||!demo.ready||demo.debt||towerJackpot(demo.position))return;let c;try{c=demo.pending||await demo.startChallenge()}catch(e){$tower('detailResult').textContent=e.message;return}if(!c||!demo.save()){$tower('detailResult').textContent='対戦データを保存できません。';return}location.href='./creator-battle-test.html?v=479&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'')}
  $tower('challengeFloor').onclick=enterBattle;$tower('towerChallenge').onclick=enterBattle;
  $tower('help').onclick=()=>$tower('helpDialog').showModal();
  $tower('closeHelp').onclick=$tower('helpDone').onclick=()=>$tower('helpDialog').close();
@@ -110,9 +110,9 @@
  }
  $tower('rollDice').onclick=rollAndClimb;
  $tower('diceDialog').oncancel=e=>e.preventDefault();
- async function refresh(){if(pending||refreshing||document.hidden)return;refreshing=true;try{await demo.refresh();$tower('onlineStatus').textContent='オンライン '+demo.season+' ／ 共通OCTO';setCurrent(current,{scroll:false});if($tower('floorDialog').open)updateDetail();renderRanking()}catch(e){showError(e)}finally{refreshing=false;hud()}}
+ async function refresh(){if(pending||refreshing||document.hidden)return;refreshing=true;try{await demo.refresh();$tower('onlineStatus').textContent='オンライン '+demo.season;setCurrent(current,{scroll:false});if($tower('floorDialog').open)updateDetail();renderRanking()}catch(e){showError(e)}finally{refreshing=false;hud()}}
  function showError(e){$tower('onlineStatus').textContent=e.message;$tower('rollDice').disabled=true}
  function renderRanking(){const root=$tower('towerRanking');root.replaceChildren(...demo.ranking.map((x,i)=>{const all=x.wins+x.losses+x.draws;return el('li','', x.name+'　'+x.highest+'F　勝率 '+(all?Math.round(100*x.wins/all):0)+'%')}))}
- hud();try{await demo.refresh();current=demo.position;setCurrent(current);announceResult();renderRanking();$tower('onlineStatus').textContent='オンライン '+demo.season+' ／ 共通OCTO';if(demo.pending)showDetail(demo.position)}catch(e){showError(e)}
+ hud();try{await demo.refresh();current=demo.position;setCurrent(current);announceResult();renderRanking();$tower('onlineStatus').textContent='オンライン '+demo.season;if(demo.pending)showDetail(demo.position)}catch(e){showError(e)}
  $tower('onlineRefresh').onclick=refresh;setInterval(refresh,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();

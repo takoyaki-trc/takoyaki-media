@@ -3,7 +3,7 @@
  "use strict";
  const API="https://takomin-chronicle-api.japan47pixel.workers.dev",MAX=999999999999,$=id=>document.getElementById(id);
  const state={enabled:false,me:null,owned:[],listings:[],history:[],local:[],officialReady:false,officialError:"",skinReady:false,skinError:"",skin:{owned:["wood"],equipped:"wood",public_equipped:{}}};
- let key="",busy=false,epoch=0,redraw=()=>{},notify=()=>{},enter=()=>{},localError=false;
+ let key="",busy=false,epoch=0,redraw=()=>{},notify=()=>{},enter=()=>{},localError=false,registrationError="";
  const cache=new Map(),urls=new Set();
  const money=n=>Number(n).toLocaleString("ja-JP");
  const create=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x;};
@@ -41,7 +41,7 @@
   $("marketOnlineStatus").textContent=state.enabled?(state.walletReady?"":"オンライン接続済み・OCTO同期が必要です"):"オンライン接続中（端末作品は表示できます）";
  }
  async function refresh(){Object.assign(state,await snapshot());state.enabled=true;clearImages();await readLocal();banner();redraw();}
- async function connect(){const x=await window.CreatorCardSession.ensure();key=x.token;window.pingPlaza?.(key);state.walletReady=false;let syncError=null;try{await window.CommonOcto.sync(key);state.walletReady=true;}catch(e){syncError=e;}try{await window.MarketShopProfile.market();}catch(e){syncError=e;}await refresh();if(syncError)throw syncError;}
+ async function connect(){const x=await window.CreatorCardSession.ensure();key=x.token;window.pingPlaza?.(key);state.walletReady=false;let syncError=null;try{await window.CommonOcto.sync(key);state.walletReady=true;}catch(e){syncError=e;}try{await window.MarketShopProfile.market();}catch(e){syncError=e;}registrationError="";try{const result=await window.CreatorCardSession.syncCollection(x);registrationError=result.errors[0]||"";}catch(e){registrationError=e.message||"登録待ちの作品を確認できません";}await refresh();if(syncError)throw syncError;}
  async function run(action){if(busy)return;busy=true;$("marketOnlineRefresh").disabled=true;try{await action();}catch(e){notify(e.message||"処理できませんでした");$("marketOnlineStatus").textContent=e.message||"処理できませんでした";if($("skinShop")?.open)$("skinStatus").textContent=e.message||"処理できませんでした";}finally{busy=false;$("marketOnlineRefresh").disabled=false;}}
  function bind(callbacks){
   redraw=callbacks.redraw;notify=callbacks.notify;enter=callbacks.enter;
@@ -142,8 +142,8 @@
    if(!state.enabled)return;
    for(const c of state.listings.filter(x=>x.seller_id===state.me.player_id))add(c,[score(c),["meta","出品中・1枚"],["price",money(c.price)+" OCTO"]],[action("取り消す","secondary",()=>cancel(c))]);
   }else if(tab==="sell"){
-   for(const c of state.owned.filter(x=>!x.listing_id))add(c,[score(c),["meta","所持 1枚"]],[action("出品する","primary",()=>sell(c,false))]);
-   for(const c of state.local)add(c,[score(c),["meta","所持 1枚"]],[action("出品する","primary",()=>sell(c,true))]);
+   for(const c of state.owned.filter(x=>!x.listing_id).sort((a,b)=>String(b.produced_at||b.created_at).localeCompare(String(a.produced_at||a.created_at))))add(c,[score(c),["meta","所持 1枚"]],[action("出品する","primary",()=>sell(c,false))]);
+   if($("cardKind").value!=="official"&&state.local.length){const msg=create("p","empty","登録待ち "+state.local.length+"枚。更新すると自動登録します。"+(registrationError?"（"+registrationError+"）":""));list.append(msg);}
    if(localError)list.append(create("p","empty","端末の作品を一部読み込めませんでした。"));
   }else{
    if(!state.enabled)return;

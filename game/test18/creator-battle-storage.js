@@ -85,8 +85,8 @@ async function loadLocal(){
 
 async function loadOwned(){
  if(importing)return;importing=true;$('import').disabled=true;$('importStatus').textContent='クラウド所持カードを確認中…';
- try{const next=await TowerOnline.cards();const old=new Map(cards.map(c=>[c.id,c]));cards=next.map(c=>({...c,full:old.get(c.id)?.full||null}));
-  $('importStatus').textContent='所持カード '+cards.length+'枚（現行規格・オンライン所有確認済み）。5枚未満の場合はカード管理から作品を登録・購入してください。';
+ try{let syncWarning='';try{const result=await window.CreatorCardSession.syncCollection();syncWarning=result.errors[0]||'';}catch(e){syncWarning=e.message||'登録待ちの確認に失敗しました';}const next=await TowerOnline.cards();const old=new Map(cards.map(c=>[c.id,c]));cards=next.map(c=>({...c,full:old.get(c.id)?.full||null}));
+  $('importStatus').textContent='所持カード '+cards.length+'枚（現行規格・オンライン所有確認済み）。5枚未満の場合はカード制作・購入をしてください。'+(syncWarning?' 登録待ち：'+syncWarning:'');
   if(!$('setup').hidden)renderSetup();renderLobby();
   // Images are loaded lazily in small batches, strict ownership checked by the API.
   void (async()=>{const snapshot=cards;for(let i=0;i<snapshot.length&&cards===snapshot;i+=6){const batch=snapshot.slice(i,i+6);await Promise.all(batch.map(async c=>{if(!c.full)c.full=await TowerOnline.image(c.id)}));if(cards!==snapshot)break;if(!$('setup').hidden)renderSetup();if(!$('lobby').hidden){renderLobby();if(typeof setupTowerLobby==='function')setupTowerLobby()}}})();

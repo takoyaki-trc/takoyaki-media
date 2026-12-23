@@ -77,21 +77,62 @@
  }
 const RETIRED_BUDGET={N:2000,R:4000,SR:6000,UR:8000,LR:10000};
 function retiredCard(card){const m=card?.cardMeta||{},limit=RETIRED_BUDGET[String(m.rarity||card?.rarity)];const a=Number(m.attack),d=Number(m.defense);return !!limit&&Number.isFinite(a)&&Number.isFinite(d)&&a>0&&d>0&&a+d>limit}
+ // Register current-format cards only. Identity is derived by the server from creator + JPEG.
+ const pendingKey="takomin_creator_pending_upload_v1";
+ const pendingIds=()=>{try{return JSON.parse(localStorage.getItem(pendingKey)||"{}")||{}}catch{return {}}};
+ function setPending(id,on){try{const p=pendingIds();if(on)p[id]=true;else delete p[id];localStorage.setItem(pendingKey,JSON.stringify(p));}catch{}}
+ function eligible(c){const m=c?.cardMeta||{},r=String(m.rarity||c?.rarity);return !!RETIRED_BUDGET[r]&&Number.isInteger(m.attack)&&Number.isInteger(m.defense)&&m.attack>0&&m.defense>0&&m.attack+m.defense<=RETIRED_BUDGET[r]&&Number.isInteger(c.score)&&c.score>=0&&c.score<=100&&typeof c.image==="string"&&c.image.startsWith("data:image/jpeg;base64,");}
+ const inflight=new Map();
+ async function register(c,session){
+  if(!eligible(c))throw Error("現行規格のカードのみ登録できます");
+  const x=session||await ensure(),flightKey=x.token+":"+c.image;
+  if(get()!==x.token)throw Error("オンライン接続を確認してください");
+  if(inflight.has(flightKey))return inflight.get(flightKey);
+  const task=(async()=>{
+   const id=await cloudId(c,x.player.player_id);if(!id||get()!==x.token)throw Error("オンライン接続を確認してください");
+   setPending(id,true);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+   try{
+    const response=await fetch(API+"/pilot/cards",{method:"POST",cache:"no-store",signal:controller.signal,headers:{Authorization:"Bearer "+x.token,"Content-Type":"application/json"},body:JSON.stringify({title:c.title,rarity:c.cardMeta.rarity||c.rarity,score:c.score,image:c.image,cardMeta:c.cardMeta,producedAt:c.createdAt})});
+    const result=await response.json();
+    if(!response.ok||result.card_id!==id)throw Error(result.error||"カードを登録できません");
+    setPending(id,false);return result;
+   }finally{clearTimeout(timer)}
+  })().finally(()=>inflight.delete(flightKey));
+  inflight.set(flightKey,task);return task;
+ }
+ let syncing=null;
+ async function syncCollection(session,cards){
+  if(syncing)return syncing;
+  syncing=(async()=>{
+   const x=session||await ensure();
+   let cloud=await request("/pilot/collection",x.token);
+   if(!cloud.player||!Array.isArray(cloud.created)||!Array.isArray(cloud.owned)||!Array.isArray(cloud.history))throw Error("所有情報が不正です");
+   if(!cards){await window.TakominCollection.migrate();cards=await window.TakominCollection.all();}
+   const known=new Map(cloud.created.map(c=>[c.card_id,c])),errors=[];let changed=false;
+   for(const c of cards){if(!eligible(c))continue;const id=await cloudId(c,x.player.player_id),old=known.get(id);
+    if(old&&(!pendingIds()[id]||old.owner_id!==x.player.player_id)){if(old.owner_id!==x.player.player_id)setPending(id,false);continue;}
+    try{await register(c,x);changed=true;}catch(e){errors.push(e.message||"通信エラー");if(e.name==="AbortError"||e instanceof TypeError)break;}
+   }
+   if(changed)cloud=await request("/pilot/collection",x.token);
+   return {cloud,errors};
+  })().finally(()=>{syncing=null;});
+  return syncing;
+ }
  async function mount(root,career){
   if(!root)return;const seq=String((Number(root.dataset.creatorSeq)||0)+1);root.dataset.creatorSeq=seq;const alive=()=>root.isConnected&&root.dataset.creatorSeq===seq;
   root.replaceChildren();node("p","creatorNotice","所持カードを確認中…",root);
   let cards=[],localFailed=false;try{const failed=await TakominCollection.capture(career);const migrated=await TakominCollection.migrate();cards=await TakominCollection.all();localFailed=!!(failed||migrated);}catch{localFailed=true;cards=(Array.isArray(career)?career:[]).filter(c=>typeof c.image==="string"&&c.image.startsWith("data:image/jpeg;base64,")).map(c=>({...c,rarity:c.cardMeta?.rarity||"N"}));}
   cards=cards.filter(c=>!retiredCard(c));
-  let token=get();let cloud=null,history=[];try{token=(await ensure()).token;}catch{}
-  if(token){try{const x=await request("/pilot/collection",token);if(!x.player||!Array.isArray(x.owned)||!Array.isArray(x.created)||!Array.isArray(x.history))throw Error();cloud=x;history=x.history;cards=await unregistered(cards,x.player.player_id,x.created);}catch{cloud=null;}}
+  let token=get();let cloud=null,history=[],syncErrors=[];try{const session=await ensure();token=session.token;const x=await syncCollection(session,cards);cloud=x.cloud;syncErrors=x.errors;history=cloud.history;cards=await unregistered(cards,cloud.player.player_id,cloud.created);}catch{cloud=null;}
   if(!alive()||get()!==token&&get())return;
   root.replaceChildren();
-  if(cloud){node("p","creatorNotice",cloud.player.username+" ／ 所持 "+(cloud.owned.length+cards.length)+"枚（オンライン "+cloud.owned.length+"枚・未登録 "+cards.length+"枚）",root);const grid=section(root,"所持クリエイターズカード（クラウド）");if(!cloud.owned.length)node("p","","まだ所持カードはありません。",grid);for(const c of sorted(cloud.owned))tile(grid,c,cloud.player,history,token,false);const draft=section(root,"未登録の制作カード");for(const c of sorted(cards))tile(draft,c,cloud.player,[],token,true);if(!cards.length)node("p","","未登録カードはありません。",draft);}
+  if(cloud){node("p","creatorNotice",cloud.player.username+" ／ 所持 "+(cloud.owned.length+cards.length)+"枚（オンライン "+cloud.owned.length+"枚・未登録 "+cards.length+"枚）",root);const grid=section(root,"所持クリエイターズカード（クラウド）");if(!cloud.owned.length)node("p","","まだ所持カードはありません。",grid);for(const c of sorted(cloud.owned))tile(grid,c,cloud.player,history,token,false);if(cards.length||syncErrors.length){const draft=section(root,"登録待ちの制作カード");for(const c of sorted(cards))tile(draft,c,cloud.player,[],token,true);node("p","creatorNotice",syncErrors.length?"登録できなかった作品があります："+syncErrors[0]+"。更新すると再試行します。":"現行規格のカードは自動登録されます。旧規格は利用できません。",draft);}}
   else{node("p","creatorNotice",token?"通信できないため、オンラインの所有権は確認できません。":"オンライン未接続。購入・売却済みカードの所有権は接続時に確認します。",root);const grid=section(root,"端末の制作記録（所持未確認）");for(const c of sorted(cards))tile(grid,c,null,[],"",true);if(!cards.length)node("p","","まだ制作カードはありません。",grid);}
   if(localFailed)node("p","creatorNotice","一部の端末作品を読み込めませんでした。元のセーブは維持されています。",root);
   if(root.id!=="creatorCollection"){const a=node("a","option","クリエイターズカードの管理",root);a.href="./card-collection.html?v=15";}
   const b=node("button","option","所持カードを更新",root);b.type="button";b.onclick=()=>mount(root,career);
  }
- window.CreatorCardSession={get,set,clear,request,unregistered,ensure};
+ window.CreatorCardSession={get,set,clear,request,unregistered,ensure,register,syncCollection,eligible};
  window.CreatorCardBook={mount};
 })();
