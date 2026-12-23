@@ -58,7 +58,47 @@
  function cardDate(c){const value=c.produced_at||c.createdAt;if(!value||!Number.isFinite(Date.parse(value)))return "";return new Date(Date.parse(value)+9*3600000).toISOString().slice(0,10);}
  function sorted(cards){return cards.slice().sort((a,b)=>{const ad=cardDate(a)||"9999-99-99",bd=cardDate(b)||"9999-99-99";return ad.localeCompare(bd)||String(a.creator_name||profileName()).localeCompare(String(b.creator_name||profileName()),"ja")||cardNumber(a).localeCompare(cardNumber(b),"ja",{numeric:true})||String(a.card_id||a.id||"").localeCompare(String(b.card_id||b.id||""));});}
  const node=(tag,cls,text,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;if(parent)parent.append(e);return e;};
- function section(root,title){node("h3","creatorHeading",title,root);return node("div","creatorGrid",undefined,root);}
+ const PAGE_SIZE=12;
+ function cardPage488(cards,rarity,order,page){
+  let rows=sorted(cards).filter(c=>rarity==="all"||String(c.rarity||c.cardMeta?.rarity||"N")===rarity);
+  if(order==="score")rows.sort((a,b)=>(Number.isFinite(Number(b.score))?Number(b.score):-1)-(Number.isFinite(Number(a.score))?Number(a.score):-1));
+  if(order==="recent")rows.reverse();
+  const pages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE)),current=Math.min(pages,Math.max(1,page)),start=(current-1)*PAGE_SIZE;
+  return {rows:rows.slice(start,start+PAGE_SIZE),pages,current,total:rows.length,start};
+ }
+ function catalogue488(root,groups){
+  const toolbar=node("div","creatorFilters",undefined,root);
+  const rl=node("label","creatorFilterLabel","レアリティ",toolbar),rarity=node("select","",undefined,rl);
+  for(const [value,label] of [["all","すべて"],["N","N"],["R","R"],["SR","SR"],["UR","UR"],["LR","LR"]]){const opt=node("option","",label,rarity);opt.value=value;}
+  const sl=node("label","creatorFilterLabel","並び順",toolbar),order=node("select","",undefined,sl);
+  for(const [value,label] of [["original","制作日順（古い順）"],["recent","制作日順（新しい順）"],["score","得点が高い順"]]){const opt=node("option","",label,order);opt.value=value;}
+  const panels=groups.map(group=>{
+   const section=node("div","creatorPageSection",undefined,root);
+   node("h3","creatorHeading",group.title,section);
+   const top=node("div","creatorPager",undefined,section),grid=node("div","creatorGrid",undefined,section),bottom=node("div","creatorPager creatorPagerBottom",undefined,section);
+   const panel={group,section,top,grid,bottom,page:1};
+   if(group.note)node("p","creatorNotice",group.note,section);
+   return panel;
+  });
+  function draw(panel){
+   const {group,top,grid,bottom}=panel,view=cardPage488(group.cards,rarity.value,order.value,panel.page);panel.page=view.current;
+   function pager(bar,isBottom){
+    bar.replaceChildren();bar.hidden=isBottom&&view.pages===1;
+    const prev=node("button","creatorPageButton","◀ 前へ",bar);prev.type="button";prev.disabled=panel.page===1;
+    const status=node("span","creatorPageStatus",undefined,bar);status.setAttribute("aria-live","polite");
+    node("b","",view.current+" / "+view.pages+" ページ",status);node("small","",view.total? (view.start+1)+"〜"+(view.start+view.rows.length)+" / "+view.total+"枚":"0枚",status);
+    const next=node("button","creatorPageButton","次へ ▶",bar);next.type="button";next.disabled=panel.page===view.pages;
+    const move=delta=>{panel.page+=delta;draw(panel);if(isBottom)panel.section.scrollIntoView({block:"start",behavior:"auto"});};
+    prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+   }
+   pager(top,false);grid.replaceChildren();
+   if(!view.rows.length)node("p","creatorEmpty",group.cards.length?"条件に合うカードがありません。":group.empty,grid);
+   for(const c of view.rows)tile(grid,c,group.me,group.history,group.token,group.local);
+   pager(bottom,true);
+  }
+  const reset=()=>{for(const panel of panels){panel.page=1;draw(panel);}};
+  rarity.onchange=order.onchange=reset;reset();
+ }
  function tile(root,c,me,history,token,local){
   const d=node("details","creatorTile",undefined,root),summary=node("summary","",undefined,d),img=node("img","",undefined,summary);img.alt=c.title;img.loading="lazy";
   node("strong","",c.title||"無題のカード",summary);node("small","",(c.rarity||"N")+" ／ "+(Number.isFinite(Number(c.score))?c.score+"点":"採点不明"),summary);
@@ -95,7 +135,7 @@ function retiredCard(card){const m=card?.cardMeta||{},limit=RETIRED_BUDGET[Strin
    try{
     const response=await fetch(API+"/pilot/cards",{method:"POST",cache:"no-store",signal:controller.signal,headers:{Authorization:"Bearer "+x.token,"Content-Type":"application/json"},body:JSON.stringify({title:c.title,rarity:c.cardMeta.rarity||c.rarity,score:c.score,image:c.image,cardMeta:c.cardMeta,producedAt:c.createdAt})});
     const result=await response.json();
-    if(!response.ok||result.card_id!==id)throw Error(result.error||"カードを登録できません");
+    if(!response.ok||result.card_id!==id){const e=Error(result.error||"カードを登録できません");e.code=result.code;throw e;}
     setPending(id,false);return result;
    }finally{clearTimeout(timer)}
   })().finally(()=>inflight.delete(flightKey));
@@ -109,10 +149,12 @@ function retiredCard(card){const m=card?.cardMeta||{},limit=RETIRED_BUDGET[Strin
    let cloud=await request("/pilot/collection",x.token);
    if(!cloud.player||!Array.isArray(cloud.created)||!Array.isArray(cloud.owned)||!Array.isArray(cloud.history))throw Error("所有情報が不正です");
    if(!cards){await window.TakominCollection.migrate();cards=await window.TakominCollection.all();}
-   const known=new Map(cloud.created.map(c=>[c.card_id,c])),errors=[];let changed=false;
+   const known=new Map(cloud.created.map(c=>[c.card_id,c])),errors=[],limit=Number(cloud.creatorLimit)||100;let changed=false,limited=false;
    for(const c of cards){if(!eligible(c))continue;const id=await cloudId(c,x.player.player_id),old=known.get(id);
     if(old&&(!pendingIds()[id]||old.owner_id!==x.player.player_id)){if(old.owner_id!==x.player.player_id)setPending(id,false);continue;}
-    try{await register(c,x);changed=true;}catch(e){errors.push(e.message||"通信エラー");if(e.name==="AbortError"||e instanceof TypeError)break;}
+    if(!old&&(limited||known.size>=limit)){if(!limited){errors.push("オンライン登録上限"+limit+"枚に達しました。未登録作品は端末に残ります");limited=true;}continue;}
+    try{const result=await register(c,x);changed=true;if(!old)known.set(id,{card_id:id,owner_id:result.transferred?"":x.player.player_id});}
+    catch(e){if(e.code==="CREATOR_LIMIT"){if(!limited)errors.push(e.message);limited=true;continue;}errors.push(e.message||"通信エラー");if(e.name==="AbortError"||e instanceof TypeError)break;}
    }
    if(changed)cloud=await request("/pilot/collection",x.token);
    return {cloud,errors};
@@ -127,10 +169,18 @@ function retiredCard(card){const m=card?.cardMeta||{},limit=RETIRED_BUDGET[Strin
   let token=get();let cloud=null,history=[],syncErrors=[];try{const session=await ensure();token=session.token;const x=await syncCollection(session,cards);cloud=x.cloud;syncErrors=x.errors;history=cloud.history;cards=await unregistered(cards,cloud.player.player_id,cloud.created);}catch{cloud=null;}
   if(!alive()||get()!==token&&get())return;
   root.replaceChildren();
-  if(cloud){node("p","creatorNotice",cloud.player.username+" ／ 所持 "+(cloud.owned.length+cards.length)+"枚（オンライン "+cloud.owned.length+"枚・未登録 "+cards.length+"枚）",root);const grid=section(root,"所持クリエイターズカード（クラウド）");if(!cloud.owned.length)node("p","","まだ所持カードはありません。",grid);for(const c of sorted(cloud.owned))tile(grid,c,cloud.player,history,token,false);if(cards.length||syncErrors.length){const draft=section(root,"登録待ちの制作カード");for(const c of sorted(cards))tile(draft,c,cloud.player,[],token,true);node("p","creatorNotice",syncErrors.length?"登録できなかった作品があります："+syncErrors[0]+"。更新すると再試行します。":"現行規格のカードは自動登録されます。旧規格は利用できません。",draft);}}
-  else{node("p","creatorNotice",token?"通信できないため、オンラインの所有権は確認できません。":"オンライン未接続。購入・売却済みカードの所有権は接続時に確認します。",root);const grid=section(root,"端末の制作記録（所持未確認）");for(const c of sorted(cards))tile(grid,c,null,[],"",true);if(!cards.length)node("p","","まだ制作カードはありません。",grid);}
+  if(cloud){
+   node("p","creatorNotice",cloud.player.username+" ／ 所持 "+(cloud.owned.length+cards.length)+"枚（オンライン "+cloud.owned.length+"枚・未登録 "+cards.length+"枚）",root);
+   node("p","creatorNotice","制作カードのオンライン登録："+cloud.created.length+" / "+(Number(cloud.creatorLimit)||100)+"枚（売却済みを含む）",root);
+   const groups=[{title:"所持クリエイターズカード（クラウド）",cards:cloud.owned,me:cloud.player,history,token,local:false,empty:"まだ所持カードはありません。"}];
+   if(cards.length||syncErrors.length)groups.push({title:"登録待ちの制作カード",cards,me:cloud.player,history:[],token,local:true,empty:"登録待ちの作品はありません。",note:syncErrors.length?"登録できなかった作品があります："+syncErrors[0]+"。更新すると再試行します。":"現行規格のカードは自動登録されます。旧規格は利用できません。"});
+   catalogue488(root,groups);
+  }else{
+   node("p","creatorNotice",token?"通信できないため、オンラインの所有権は確認できません。":"オンライン未接続。購入・売却済みカードの所有権は接続時に確認します。",root);
+   catalogue488(root,[{title:"端末の制作記録（所持未確認）",cards,me:null,history:[],token:"",local:true,empty:"まだ制作カードはありません。"}]);
+  }
   if(localFailed)node("p","creatorNotice","一部の端末作品を読み込めませんでした。元のセーブは維持されています。",root);
-  if(root.id!=="creatorCollection"){const a=node("a","option","クリエイターズカードの管理",root);a.href="./card-collection.html?v=15";}
+  if(root.id!=="creatorCollection"){const a=node("a","option","クリエイターズカードの管理",root);a.href="./card-collection.html?v=488#creator";}
   const b=node("button","option","所持カードを更新",root);b.type="button";b.onclick=()=>mount(root,career);
  }
  window.CreatorCardSession={get,set,clear,request,unregistered,ensure,register,syncCollection,eligible};
