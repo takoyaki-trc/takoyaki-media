@@ -1868,6 +1868,8 @@ const takoLoto432=(()=>{
  }
  return run;
 })();
+// Extra surprise visits on otherwise open weeks; never replace mandatory or personal events.
+function extraRoomVisit487(){return state.day>=17&&state.day%4===1&&!state.done&&!state.eventDone&&!fixed[state.day]&&!CARD_EVENT_WEEKS.includes(state.day)&&!PACK_EVENT_WEEKS.includes(state.day);}
 function triggerWeeklyEvent(){
  if(state.evicted||state.careerEnded)return;
  sponsorInit();if(state.sponsorOfferStart&&state.sponsorOfferStart<=72){sponsorOffer();return;}
@@ -1878,7 +1880,7 @@ function triggerWeeklyEvent(){
  if(fatigueActive()||RENT_WEEKS.includes(state.day))return;
  if(CARD_EVENT_WEEKS.includes(state.day))cardEvent();
  else if(PACK_EVENT_WEEKS.includes(state.day))packPurchaseEvent();
- else if(fixed[state.day])eventPopup();
+ else if(fixed[state.day]||extraRoomVisit487())eventPopup();
  else if(state.awakeToday&&!state.awakeSeen)showAwakening();
  else if(state.day>2&&state.day%4===3&&!state.eventDone)personalEvent();
 }
@@ -2160,6 +2162,7 @@ function resumeWeeklyEvents(){
  if(fatigueActive())return;
  if(CARD_EVENT_WEEKS.includes(state.day)&&!state.eventDone){cardEvent();return;}
  if(PACK_EVENT_WEEKS.includes(state.day)&&!state.eventDone){packPurchaseEvent();return;}
+ if(extraRoomVisit487()){eventPopup();return;}
  if(state.awakeToday&&!state.awakeSeen&&!state.eventPending){showAwakening();return;}
  if(!state.eventDone&&!RENT_WEEKS.includes(state.day)&&(state.eventPending||fixed[state.day]||roomVisitTicket455()))eventPopup();
 }
@@ -2649,7 +2652,7 @@ function chronicleStartOpening(){
 }
 function chroniclePlayOpening(){
  if(chronicleStarting)return;const old=chronicleContinueData(),dialog=$('chronicleNewDialog');
- if(!old){chronicleStartOpening();return;}
+ if(!old||(old===state&&latestFailedJET())){chronicleStartOpening();return;}
  if(dialog.open)return;
  $('chronicleNewCurrent').textContent=(old.characterName||'育成準備中')+' / WEEK '+String(old.day).padStart(2,'0');
  if(typeof dialog.showModal==='function'){dialog.showModal();$('chronicleNewCancel').focus();}

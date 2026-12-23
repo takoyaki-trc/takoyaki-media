@@ -117,7 +117,7 @@ function saveMenu(){
 $('saveGame').onclick=saveMenu;
 async function chroniclePlayOpening(){
  if(chronicleStarting)return;const old=chronicleContinueData(),dialog=$('chronicleNewDialog');
- if(!old){chronicleStartOpening();return;}
+ if(!old||(old===state&&latestFailedJET())){chronicleStartOpening();return;}
  if(dialog.open)return;
  $('chronicleNewCurrent').textContent=(old.characterName||'育成準備中')+' / WEEK '+String(old.day).padStart(2,'0');
  if(typeof dialog.showModal==='function'){dialog.showModal();$('chronicleNewCancel').focus();}

@@ -2,9 +2,21 @@
 (()=>{'use strict';
  const API='https://takomin-chronicle-api.japan47pixel.workers.dev/pilot/statue',KEY='takomin_statue_pending_v1',keys=['speed','power','tech','stamina','guts'],labels=['速度','パワー','技術','持久力','根性'],fmt=n=>Number(n||0).toLocaleString('ja-JP');
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
- let data=null,loading=null,busy=false,problem='',lastFetch=0;
+ let data=null,loading=null,busy=false,confirming=false,problem='',lastFetch=0;
  const catalog=()=>window.SOCIAL_AVATAR.catalog();
  function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
+ function confirmOffering(n,trainer){return new Promise(resolve=>{
+ const box=el('dialog','statue-confirm');box.setAttribute('aria-labelledby','statueConfirmTitle');
+ const h=el('h2','','奉納の最終確認');h.id='statueConfirmTitle';
+ const body=el('div','statue-confirm-body'),choice=el('div','statue-confirm-trainer');
+ const pic=el('span','statue-preview-figure');pic.append(art({trainer:trainer.id,rank:1}));
+ choice.append(pic,el('strong','',catalog().find(c=>c.id===trainer.id)?.name||'タコ民'));
+ body.append(choice,el('small','','奉納する金額'),el('strong','statue-confirm-amount',fmt(n)+' OCTO'),el('p','','奉納したOCTOは全額消滅し、返金されません。'));
+ const buttons=el('div','statue-confirm-buttons'),no=el('button','','戻る'),yes=el('button','','奉納する ▶');no.type=yes.type='button';buttons.append(no,yes);body.append(buttons);box.append(h,body);document.body.append(box);
+ let done=false;const finish=ok=>{if(done)return;done=true;if(box.open)box.close();box.remove();resolve(ok)};
+ no.onclick=()=>finish(false);yes.onclick=()=>finish(true);box.addEventListener('cancel',e=>{e.preventDefault();finish(false)});box.addEventListener('close',()=>finish(false));
+ try{box.showModal();no.focus()}catch(e){finish(false)}
+ })}
  function trainers(){const best=new Map(),add=(r,ok)=>{if(!ok||!r||!catalog().some(c=>c.id===r.characterId)||!keys.every(k=>Number.isInteger(r.stats?.[k])&&r.stats[k]>=0&&r.stats[k]<=999))return;const total=keys.reduce((n,k)=>n+r.stats[k],0),old=best.get(r.characterId);if(!old||total>old.total)best.set(r.characterId,{id:r.characterId,stats:Object.fromEntries(keys.map(k=>[k,r.stats[k]])),total})};
  for(const k of ['test18_jet_encyclopedia_v1','test18_jet_personal_rank_v1'])for(const r of Object.values(read(k)||{}))add(r,r?.ended===true);
  for(const k of ['test18_takoyaki_life_v44_shared_octo','test18_takoyaki_life_manual_save_v1','test18_chronicle_previous_career_v1']){const r=read(k);add(r,r?.careerEnded===true||r?.evicted===true)}
@@ -68,7 +80,7 @@
  if(busy)donate.textContent='奉納を確認中…';offer.append(selectLabel,select,preview,amountLabel,amount,note,donate);if(problem)offer.append(el('p','statue-status',problem));body.append(offer);
  if(data.ranking.length>3){const board=el('details','statue-archive');board.append(el('summary','','4位以下の建立者'));const list=el('ol','statue-list');list.start=4;for(const r of data.ranking.slice(3)){const item=el('li','');item.append(el('span','',r.name),el('strong','',fmt(r.amount)+' OCTO'));list.append(item)}board.append(list);body.append(board)}
  if(data.history?.length){const history=el('details','statue-archive');history.append(el('summary','','歴代黄金像建立者'));for(const r of data.history){const row=el('div','statue-history-row');row.append(el('small','',r.month),el('strong','',r.name),el('span','',fmt(r.amount)+' OCTO'));history.append(row)}body.append(history)}
- donate.onclick=async()=>{if(busy)return;try{if(!token)throw Error('オンライン登録を確認してください');let stash=read(KEY);if(stash&&stash.identity!==token)throw Error('別アカウントの未確認奉納があります');if(!stash){const n=Number(amount.value),r=records.find(x=>x.id===select.value);if(!r||!Number.isSafeInteger(n)||n<1000||n>1000000000)throw Error('1,000〜10億 OCTOを入力してください');if(!confirm(fmt(n)+' OCTOを奉納して消滅させますか？ 返金できません。'))return;stash={identity:token,payload:{op:crypto.randomUUID(),month:data.season,amount:n,trainer:r.id,stats:r.stats}};localStorage.setItem(KEY,JSON.stringify(stash))}
+ donate.onclick=async()=>{if(busy||confirming)return;try{if(!token)throw Error('オンライン登録を確認してください');let stash=read(KEY);if(stash&&stash.identity!==token)throw Error('別アカウントの未確認奉納があります');if(!stash){const n=Number(amount.value),r=records.find(x=>x.id===select.value);if(!r||!Number.isSafeInteger(n)||n<1000||n>1000000000)throw Error('1,000〜10億 OCTOを入力してください');const month=data.season;confirming=true;let accepted=false;try{accepted=await confirmOffering(n,r)}finally{confirming=false}if(!accepted)return;if(!d.open||data.season!==month||window.CreatorCardSession?.get()!==token)throw Error('奉納情報が変わりました。もう一度ご確認ください。');stash={identity:token,payload:{op:crypto.randomUUID(),month,amount:n,trainer:r.id,stats:r.stats}};localStorage.setItem(KEY,JSON.stringify(stash))}
  busy=true;problem='';render();const x=await window.CommonOcto.tower(token,()=>request(token,stash.payload),true);if(!x.receipt?.committed||x.receipt.op!==stash.payload.op)throw Error('奉納の確定を確認できません');localStorage.removeItem(KEY);data=x;lastFetch=Date.now();repaint();if(x.walletSyncPending)problem='奉納済みです。端末残高の同期は再接続で確認できます。';else problem=fmt(x.receipt.amount)+' OCTOの奉納が完了しました。';
  }catch(e){if(e.terminal)localStorage.removeItem(KEY);problem=e.message}finally{busy=false;render()}};
  }

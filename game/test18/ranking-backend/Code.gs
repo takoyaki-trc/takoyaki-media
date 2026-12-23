@@ -79,12 +79,20 @@ function jrCard(c){
 function jrRowMonth(v){return v instanceof Date?Utilities.formatDate(v,'Asia/Tokyo','yyyy-MM'):String(v);}
 function jrProfiles(sh){return new Map(jrRows(sh.profiles,3).map(r=>{try{return [String(r[0]),JSON.parse(r[2])];}catch(_){return ['',{}];}}));}
 function jrCompare(a,b){return Number(b.r[4])-Number(a.r[4])||Number(a.r[5])-Number(b.r[5])||String(a.r[0]).localeCompare(String(b.r[0]));}
+// One highest-scoring published entry per owner AND displayed author name.
+function jrUniqueCardAuthors487(sorted,profiles){
+ const ids=new Set(),names=new Set();return sorted.filter(({r})=>{
+  const id=String(r[3]),name=String(profiles.get(id)?.name||'').normalize('NFKC').trim().toLowerCase();
+  if(ids.has(id)||names.has(name))return false;ids.add(id);names.add(name);return true;
+ });
+}
 // Finalize every closed month once, before applying any new-month profile change.
 function jrArchive(sh,current){
  const rows=jrRows(sh.records,7),profiles=jrProfiles(sh),done=new Set(jrRows(sh.archive,4).map(r=>String(r[0])));
  const months=[...new Set(rows.map(r=>jrRowMonth(r[1])).filter(m=>jrValidMonth(m)&&m<current))];
  const adds=[];for(const month of months){for(const cat of [...JET_CATS,'card']){const key=month+':'+cat;if(done.has(key))continue;
- const top=rows.map((r,i)=>({r,i})).filter(({r})=>jrRowMonth(r[1])===month&&r[2]===cat&&profiles.get(String(r[3]))?.visible===true).sort(jrCompare).slice(0,3).map(({r})=>({key:String(r[0]),userName:profiles.get(String(r[3])).name}));
+ const sorted=rows.map((r,i)=>({r,i})).filter(({r})=>jrRowMonth(r[1])===month&&r[2]===cat&&profiles.get(String(r[3]))?.visible===true).sort(jrCompare);
+ const top=(cat==='card'?jrUniqueCardAuthors487(sorted,profiles):sorted).slice(0,3).map(({r})=>({key:String(r[0]),userName:profiles.get(String(r[3])).name}));
  adds.push([key,month,cat,JSON.stringify(top)]);}}
  if(adds.length)sh.archive.getRange(sh.archive.getLastRow()+1,1,adds.length,4).setValues(adds);
 }
@@ -100,9 +108,9 @@ function doGet(e){
   const months=[...new Set(rows.map(r=>(r[1] instanceof Date?Utilities.formatDate(r[1],'Asia/Tokyo','yyyy-MM'):String(r[1]))).filter(m=>jrValidMonth(m)&&m<current))].sort().reverse();
   if(cat==='months')return jetJSON({ok:true,version:2,month:current,months});
   let selected=rows.map((r,i)=>({r,i})).filter(({r})=>(r[1] instanceof Date?Utilities.formatDate(r[1],'Asia/Tokyo','yyyy-MM'):String(r[1]))===month&&r[2]===cat&&profiles.get(String(r[3]))?.visible===true);
-  selected.sort(jrCompare);if(month<current){const hit=jrFind(sh.archive,month+':'+cat),top=hit?JSON.parse(sh.archive.getRange(hit.getRow(),4).getValue()):[];const byKey=new Map(selected.map(x=>[String(x.r[0]),x]));selected=top.flatMap((t,i)=>byKey.has(t.key)?[{...byKey.get(t.key),rank:i+1,archiveName:t.userName}]:[]);}
-  const limit=month<current?3:cat==='card'?50:100;
-  const ranking=selected.slice(0,limit).flatMap(({r,i,rank,archiveName})=>{try{const rec=JSON.parse(r[6]);const result={...rec,...(rank?{rank}:{}),userName:month===current?profiles.get(String(r[3])).name:archiveName,date:new Date(Number(r[5])).toISOString()};if(cat==='card')result.image=String(sh.records.getRange(i+2,8).getValue());return [result];}catch(_){return [];}});
+  selected.sort(jrCompare);if(cat==='card'&&month===current)selected=jrUniqueCardAuthors487(selected,profiles);if(month<current){const hit=jrFind(sh.archive,month+':'+cat),top=hit?JSON.parse(sh.archive.getRange(hit.getRow(),4).getValue()):[];const byKey=new Map(selected.map(x=>[String(x.r[0]),x]));selected=top.flatMap((t,i)=>byKey.has(t.key)?[{...byKey.get(t.key),rank:i+1,archiveName:t.userName}]:[]);}
+  const limit=month<current?3:cat==='card'?10:100;
+  const ranking=selected.slice(0,limit).flatMap(({r,i,rank,archiveName},position)=>{try{const rec=JSON.parse(r[6]);const result={...rec,...(rank?{rank}:{}),userName:month===current?profiles.get(String(r[3])).name:archiveName,date:new Date(Number(r[5])).toISOString()};if(cat==='card'&&position<5)result.image=String(sh.records.getRange(i+2,8).getValue());return [result];}catch(_){return [];}});
   return jetJSON({ok:true,version:2,month:current,selectedMonth:month,months,ranking});
  }catch(err){console.error(err);return jetJSON({ok:false,error:'SERVER_ERROR'});}
 }

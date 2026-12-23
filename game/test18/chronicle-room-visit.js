@@ -20,7 +20,7 @@
  function begin({npc,title,line,reply,owner,action,ready,knock}){
   if(visit)return true;
   const room=$('room');if(!room||!room.parentElement||!npc?.url)return false;
-  const sprite=node('div','rv455Visitor');const img=node('img','rv455Guest');img.src=npc.url;img.alt=npc.name;img.draggable=false;
+  const sprite=node('div','rv455Visitor'+(String(npc.id||'').startsWith('SCR-')?' rv487Secret':'') );const img=node('img','rv455Guest');img.src=npc.url;img.alt=npc.name;img.draggable=false;
   const tag=node('span','rv455Name',npc.name);sprite.append(img,tag);
   const mark=node('div','rv455Knock','コンコン！');mark.setAttribute('aria-hidden','true');
   const panel=node('section','rv455Panel');panel.setAttribute('aria-label','訪問イベント');
