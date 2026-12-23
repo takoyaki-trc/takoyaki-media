@@ -1,4 +1,4 @@
-import {samples,STAT_BUDGET,STAT_KEYS,TRAINERS,TIERS,attr,maxHP,result,finish,buildCPUDeck,shuffle} from "./tower-rules.js";
+import {samples,STAT_BUDGET,STAT_KEYS,TRAINERS,TIERS,attr,maxHP,result,finish,battleOutcome,buildCPUDeck,shuffle} from "./tower-rules.js";
 const reply=(v,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store"}});
 const jp=f=>f>=77&&f<=977&&f%100===77;
 const base=f=>[500,1500,1000,3000,5000,10000][f===999?5:(f-1)%6];
@@ -84,7 +84,7 @@ async function act(env,s,p,me,d,w,debt,m){
   const c=b.deck.find(x=>x.id===d.card),op=b.cpu[b.round-1];if(!c||!op)throw Error("カードが不正です");
   const r=result(c,op,b.trainer.stats,b.opponent.stats,b.myHP,b.cpuHP);b.myHP=Math.max(0,b.myHP-r.q.total);b.cpuHP=Math.max(0,b.cpuHP-r.p.total);b.used.push(c.id);b.log.push({round:b.round,mine:c.name,theirs:op.name,dealt:r.p.total,received:r.q.total});b.done=finish(b.myHP,b.cpuHP,b.round);const turn={r,cpu:op,myHP:b.myHP,cpuHP:b.cpuHP,done:b.done,last:null};let event=null;
   if(b.done){
-   const f=p.position,old=getF(s,f),outcome=b.myHP>b.cpuHP?"win":b.myHP<b.cpuHP?"loss":"draw",key=m+":"+id+":battle:"+d.id;
+   const f=p.position,old=getF(s,f),outcome=battleOutcome(b.myHP,b.cpuHP,b.myMax,b.cpuMax),key=m+":"+id+":battle:"+d.id;
    if(old.owner!==b.ownerAtStart)p.last={id:key,floor:f,outcome:"stale",delta:0,paid:0,multiplier:1+old.losses/10};
    else if(outcome==="win"){p.wins++;s.floors[f]={owner:id,name:p.name,trainer:b.trainer,deck:b.defense,losses:0};p.last={id:key,floor:f,outcome,amount:base(f),delta:base(f),multiplier:1};event=settlement(key,base(f))}
    else if(outcome==="loss"){p.losses++;const amount=fee(s,f);s.floors[f]={...old,losses:Math.min(10000,old.losses+1)};p.last={id:key,floor:f,outcome,paid:0,delta:0,multiplier:1+getF(s,f).losses/10};

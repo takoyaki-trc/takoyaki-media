@@ -17,6 +17,8 @@ function hiddenFighter(root,c=null){
 }
 function fighterRole(root,role,isCPU){root.className='fighter'+(isCPU?' cpu':'')+(role?' role-'+role:'')}
 function hp(id,n,max){$(id+'HP').textContent=n.toLocaleString('ja-JP')+' / '+max.toLocaleString('ja-JP');$(id+'HPFill').style.width=(n/max*100)+'%';$(id+'HPBar').setAttribute('aria-valuemax',String(max));$(id+'HPBar').setAttribute('aria-valuenow',String(n));$(id+'HPFill').classList.toggle('danger',n<=max*.3)}
+function resultOfBattle(g){return g.onlineLast?.outcome||battleOutcome(g.myHP,g.cpuHP,g.myMax,g.cpuMax)}
+function percentHP(hp,max){return (100*hp/max).toFixed(1)+'%'}
 function renderBattle(){
  const g=game,c=current(),l=g.last,locked=g.resolving||g.resolved,show=g.phase==='damage'||g.resolved,flipping=g.phase==='flip',revealed=!!l&&!flipping;
  hp('my',g.myHP,g.myMax);hp('cpu',g.cpuHP,g.cpuMax);updateBattleActors(g);$('round').textContent='TURN '+g.round;
@@ -34,7 +36,7 @@ function renderBattle(){
  $('next').hidden=!g.resolved||g.done;
  $('history').hidden=!g.log.length;$('history').replaceChildren(...g.log.map(x=>{let row=node('div','');row.append(node('span','','T'+x.round+' '+x.mine+' vs '+x.theirs),node('b','','与 '+x.dealt+' / 被 '+x.received));return row}));
  $('final').hidden=!g.done;$('controls').hidden=false;
- if(g.done){if(g.tower){$('editDeck').hidden=true;$('rematch').textContent='タワーへ戻る'}else{$('editDeck').hidden=false;$('rematch').textContent='もう一度対戦'}$('progressResult').textContent=g.progressMessage||'';let win=g.myHP>g.cpuHP,tie=g.myHP===g.cpuHP;$('finalTitle').textContent=tie?'DRAW':win?'VICTORY!':'DEFEAT';$('finalTitle').className='final-title'+(!win&&!tie?' loss':'');$('finalMessage').textContent='残りHP　あなた '+g.myHP.toLocaleString('ja-JP')+' ／ CPU '+g.cpuHP.toLocaleString('ja-JP')+'　'+(tie?'互角の戦いでした。':win?'おめでとう！闘技場で勝利！':'デッキと作戦を変えて再挑戦！')}
+ if(g.done){if(g.tower){$('editDeck').hidden=true;$('rematch').textContent='タワーへ戻る'}else{$('editDeck').hidden=false;$('rematch').textContent='もう一度対戦'}$('progressResult').textContent=g.progressMessage||'';const outcome=resultOfBattle(g),win=outcome==='win',tie=outcome==='draw',stale=outcome==='stale';$('finalTitle').textContent=stale?'NO CONTEST':tie?'DRAW':win?'WIN!!':'LOSE…';$('finalTitle').className='final-title'+(outcome==='loss'?' loss':'');$('finalMessage').textContent='残りHP率　あなた '+percentHP(g.myHP,g.myMax)+' ／ 相手 '+percentHP(g.cpuHP,g.cpuMax)+'　'+(stale?'対戦中に階主が交代しました。':tie?'互角の戦いでした。':win?'おめでとう！勝利！':'デッキと作戦を変えて再挑戦！')}
 }
 async function play(){
  const g=game;if(!g||!g.started||g.resolved||g.resolving)return;
@@ -46,15 +48,20 @@ async function play(){
  g.phase='charge';updateBattleActors(g);await pause(380);if(game!==g)return;
  g.phase='damage';renderBattle();await pause(420);if(game!==g)return;
  await Promise.all([flyDamage('my',r.q.total,g),flyDamage('cpu',r.p.total,g)]);if(game!==g)return;
- const mh=Math.max(0,g.myHP-r.q.total),ch=Math.max(0,g.cpuHP-r.p.total);
+ const mh=serverTurn?serverTurn.myHP:Math.max(0,g.myHP-r.q.total),ch=serverTurn?serverTurn.cpuHP:Math.max(0,g.cpuHP-r.p.total);
  await Promise.all([animateHP('my',g.myHP,mh,g.myMax,g),animateHP('cpu',g.cpuHP,ch,g.cpuMax,g)]);if(game!==g)return;
  g.myHP=mh;g.cpuHP=ch;g.resolving=false;g.resolved=true;g.phase='settled';
- g.log.push({round:g.round,mine:c.name,theirs:cpu.name,dealt:r.p.total,received:r.q.total});g.done=serverTurn?serverTurn.done:finish(g.myHP,g.cpuHP,g.round);if(serverTurn)g.onlineLast=serverTurn.last;if(g.done)awardProgress(g);renderBattle();if(g.done&&g.onlineLast?.delta)window.TowerWalletUI?.settled(g.onlineLast);
- if(g.done)$('final').scrollIntoView({block:'nearest',behavior:reduceMotion()?'instant':'smooth'});
+ g.log.push({round:g.round,mine:c.name,theirs:cpu.name,dealt:r.p.total,received:r.q.total});g.done=serverTurn?serverTurn.done:finish(g.myHP,g.cpuHP,g.round);if(serverTurn)g.onlineLast=serverTurn.last;if(g.done){
+  awardProgress(g);renderBattle();$('final').hidden=true;
+  const outcome=resultOfBattle(g),label=outcome==='win'?'WIN!!':outcome==='loss'?'LOSE…':outcome==='stale'?'NO CONTEST':'DRAW';
+  await window.TowerScene.cutin(label,outcome);if(game!==g)return;
+  if(g.tower?.online){returnTower();return}
+  $('final').hidden=false;$('final').scrollIntoView({block:'nearest',behavior:reduceMotion()?'instant':'smooth'});
+ }else renderBattle();
 }
 function awardProgress(g){
- if(!g.done||g.awarded)return;g.awarded=true;if(g.tower){const outcome=g.myHP>g.cpuHP?'win':g.myHP<g.cpuHP?'loss':'draw';const r=g.onlineLast;g.progressMessage=r?(r.outcome==='stale'?'他のユーザーが先に制覇しました。この勝敗は集計されません。':outcome==='win'?r.floor+'F 制覇！ +'+(r.amount||0).toLocaleString('ja-JP')+' OCTO ／ フロアマスター交代':outcome==='loss'?r.debt?'残高不足：未払い '+r.debt.toLocaleString('ja-JP')+' OCTO。タワーで精算してください。':'支払 '+r.paid.toLocaleString('ja-JP')+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍'+(r.retreat?' ／ '+(r.retreat.angel?'天使！下降なし':r.retreat.die+'×'+r.retreat.multiplier+' → '+r.retreat.to+'F'):''):'引き分け：倍率・マスター変更なし'):'タワー結果は既に確定済みです';return}const before=arenaLevel();
- if(g.myHP>g.cpuHP){progress.wins=bounded(progress.wins+1,1000000)}else if(g.myHP<g.cpuHP){progress.losses=bounded(progress.losses+1,1000000)}else progress.draws=bounded(progress.draws+1,1000000);
- saveProgress();const after=arenaLevel();g.progressMessage=(g.myHP>g.cpuHP?'勝利数 +1　':'')+(after>before?'LEVEL UP! LV '+before+' → '+after+' ／ '+levelTier().title:'闘技場 LV '+after+(after<50?' ／ 次のLVまで '+(3-progress.wins%3)+'勝':''))+(progressSaved?'':'（保存できません）')
+ if(!g.done||g.awarded)return;g.awarded=true;if(g.tower){const outcome=resultOfBattle(g);const r=g.onlineLast;g.progressMessage=r?(r.outcome==='stale'?'他のユーザーが先に制覇しました。この勝敗は集計されません。':outcome==='win'?r.floor+'F 制覇！ +'+(r.amount||0).toLocaleString('ja-JP')+' OCTO ／ フロアマスター交代':outcome==='loss'?r.debt?'残高不足：未払い '+r.debt.toLocaleString('ja-JP')+' OCTO。タワーで精算してください。':'支払 '+r.paid.toLocaleString('ja-JP')+' OCTO ／ 次回 '+r.multiplier.toFixed(1)+'倍'+(r.retreat?' ／ '+(r.retreat.angel?'天使！下降なし':r.retreat.die+'×'+r.retreat.multiplier+' → '+r.retreat.to+'F'):''):'引き分け：倍率・マスター変更なし'):'タワー結果は既に確定済みです';return}const before=arenaLevel();
+ if(resultOfBattle(g)==='win'){progress.wins=bounded(progress.wins+1,1000000)}else if(resultOfBattle(g)==='loss'){progress.losses=bounded(progress.losses+1,1000000)}else progress.draws=bounded(progress.draws+1,1000000);
+ saveProgress();const after=arenaLevel();g.progressMessage=(resultOfBattle(g)==='win'?'勝利数 +1　':'')+(after>before?'LEVEL UP! LV '+before+' → '+after+' ／ '+levelTier().title:'闘技場 LV '+after+(after<50?' ／ 次のLVまで '+(3-progress.wins%3)+'勝':''))+(progressSaved?'':'（保存できません）')
 }
 function next(){if(!game?.resolved||game.done)return;game.round++;prepare()}

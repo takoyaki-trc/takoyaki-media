@@ -55,6 +55,8 @@ function result(my,op,ms=ZERO,cs=ZERO,mhp=maxHP(ms),chp=maxHP(cs),rollMy=Math.ra
  return {p,q,roles,outcome:p.total>q.total?'win':p.total<q.total?'lose':'tie'}
 }
 function finish(p,q,r){return p<=0||q<=0||r>=5}
+// Compare remaining HP fractions exactly; KO and equal fractions are draws/wins naturally.
+function battleOutcome(myHP,cpuHP,myMax,cpuMax){const a=myHP*cpuMax,b=cpuHP*myMax;return a>b?'win':a<b?'loss':'draw'}
 function buildCPUDeck(deck,tier){
  return shuffle(tier.rarities).map((rarity,i)=>{const pool=samples.filter(c=>c.rarity===rarity&&!c.full),c=pool[Math.floor(Math.random()*pool.length)];return {...c,id:'cpu-'+i+'-'+c.id}})
 }

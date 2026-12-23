@@ -44,3 +44,6 @@ v0.3.21: accepts social room IDs 0–35 with the existing room_version:1 protoco
 
 
 v0.3.22: authenticated `/pilot/tower-trial` POST. The trial uses a separate monthly JST D1 table, optimistic revision writes, server-side dice and battle turns. No common OCTO or card ownership mutations. Trainer and local card snapshots are bounded but not account-verified; trial only. No daily quest integration or loss descent yet. Old monthly rows are retained. The current monthly trial is capped at 1.5 MB; monitor capacity before public economy integration.
+
+
+v0.3.25: five-turn tower results use exact remaining HP fraction (cross-multiplied integers); simultaneous KO/equal fractions draw. Both live and trial settlement use the same rule; no D1 schema, fees, rewards, receipts or saved history changes.
