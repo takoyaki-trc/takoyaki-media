@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preload" href="./creator-battle-cardback.webp" as="image">
+<title>タコ民クロニクル｜クリエイターズカード闘技場 TEST 3.9</title>
+<link rel="stylesheet" href="./creator-battle-base.css?v=485">
+<link rel="stylesheet" href="./creator-battle-match.css?v=20">
+<link rel="stylesheet" href="./creator-battle-combat.css?v=493">
+<link rel="stylesheet" href="./tower-wallet-ui.css?v=480"><link rel="stylesheet" href="./tower-scene.css?v=481">
+</head>
+<body>
+<main>
+<header class="top"><a id="battleTitleBack" href="./">← タイトルへ</a><span id="battleHeaderLabel">試遊版 TEST 3.9</span><button class="small-btn" id="rules">遊び方</button></header><div class="tower-wallet" hidden data-wallet-tower-only><img src="./support-v390/coin-0.webp" alt=""><div><small>所持 OCTO</small><strong data-tower-balance>確認中</strong></div></div>
+<section class="hero" id="hero"><div class="sub">CREATORS CARD BATTLE</div><h1>クリエイターズカード<br>闘技場</h1><p>デッキを組んで、HPバトルに挑戦</p></section>
+<section id="lobby">
+ <a id="towerLobbyLink" class="primary" style="display:block;margin-top:14px;text-align:center;text-decoration:none" href="./takoyaki-tower-test.html?v=493">🐙 たこ焼きすごろくタワーへ</a>
+ <div id="towerBattleNotice" class="panel" hidden></div>
+ <div class="panel">
+  <div class="row"><h2 class="section-title">出場タコ民</h2><span class="pill" id="trainerCount">0 / 21</span></div>
+  <div class="trainer-summary" id="trainerSummary"></div><div class="trainer-stats" id="lobbyTrainerStats"></div>
+  <button class="secondary wide-button" id="openTrainer">🐙 出場タコ民を選ぶ</button>
+ </div>
+ <div class="panel">
+  <div class="row"><h2 class="section-title">セット中のデッキ</h2><span class="pill" id="lobbyCount">未設定</span></div>
+  <div class="deck-preset-tabs" role="group" aria-label="使用するデッキ"><button id="attackDeck" data-preset="attack" type="button" aria-pressed="true">⚔️ 攻撃用<small id="attackDeckCount">未設定</small></button><button id="defenseDeck" data-preset="defense" type="button" aria-pressed="false">🛡️ 防御用<small id="defenseDeckCount">未設定</small></button></div>
+  <div class="slots" id="lobbySlots"></div>
+  <p class="saveStatus" id="lobbyStatus" role="status"></p>
+  <div class="lobby-buttons"><button class="secondary" id="openDeck">📚 デッキ編成</button><button class="primary" id="lobbyStart" disabled>⚔️ 対戦相手へ</button></div>
+  <button class="small-btn" id="quickDeck" style="margin-top:12px;width:100%">おまかせデッキをセット</button>
+ </div>
+ <div class="panel" id="arenaRankPanel">
+  <div class="row"><h2 class="section-title">闘技場ランク</h2><span class="pill" id="arenaRecord">0勝 0敗 0分</span></div>
+  <div class="level-row"><strong id="arenaLevel">LV 1</strong><span id="arenaTitle">駆け出しカード使い</span></div>
+  <div class="level-progress" role="progressbar" id="arenaXPBar" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax="3"><div id="arenaXPFill"></div></div><p class="caption" id="arenaXP">次のレベルまで あと3勝</p>
+  <label class="difficulty-label" for="difficulty">CPU対戦相手</label><select class="difficulty" id="difficulty"></select>
+  <p class="caption" id="difficultyInfo"></p><p class="caption" id="progressStatus" role="status"></p>
+ </div>
+ <div class="panel"><div class="row"><h2 class="section-title">対戦ルール</h2><span class="pill">基本HP 5,000</span></div><p class="caption">攻撃用・防御用のどちらか5枚を選択。最大5ターン。属性相性で攻撃側を決定。ATK−DEFが基本ダメージ。</p><div class="tactics-rule"><span>🔥 炎 ＞ 🌿 自然</span><span>🌿 自然 ＞ 💧 水</span><span>💧 水 ＞ 🔥 炎</span><span>◆ 無：双方攻撃</span></div></div>
+ <p id="towerCardManage" hidden><a class="small-btn" href="./card-collection.html?v=488#creator" target="_blank" rel="noopener">所持カード管理</a></p><p class="note" id="battleTrialNote">試遊版：育成データ、OCTO、カード所有、ランキングには反映されません。</p>
+</section>
+<section id="trainer" hidden>
+ <div class="deck-top"><h1>出場タコ民選択</h1><button class="small-btn" id="trainerBack">← バトル準備へ</button></div>
+ <div class="panel trainer-selection"><div class="row"><h2 class="section-title">選択中のタコ民</h2><span class="pill" id="trainerFound">0 / 21</span></div>
+ <div class="trainer-summary" id="selectedTrainerSummary"></div><div class="trainer-stats" id="selectedTrainerStats"></div><p class="trainer-note">育成終了時の最高記録を使用します。</p>
+ <button class="primary wide-button" id="trainerDone" disabled>このタコ民で決定</button></div>
+ <div class="panel trainer-roster"><div class="row"><h2 class="section-title">出場可能なタコ民</h2><span class="pill" id="trainerUnlockedCount">0人</span></div>
+ <p class="caption" id="trainerStatus">育成終了済みのタコ民を選択してください。</p><div class="trainer-grid" id="trainerGrid"></div>
+ <details id="trainerLocked"><summary>未解放のタコ民 <span id="trainerLockedCount">21人</span></summary><div class="trainer-grid" id="trainerLockedGrid"></div></details></div>
+</section>
+<section id="setup" hidden>
+ <div class="deck-top"><h1 id="deckHeading">デッキ編成</h1><button class="small-btn" id="backLobby">← バトル準備へ</button></div>
+ <div class="panel">
+  <div class="row"><h2 class="section-title">デッキにセット</h2><span class="pill" id="deckCount">0 / 5枚</span></div>
+  <p class="caption">攻撃用・防御用はそれぞれ5枚ずつ保存できます。対戦前に使う編成を選びます。</p>
+  <div class="slots" id="slots"></div>
+  <div class="deck-buttons"><button class="secondary" id="auto">おまかせ編成</button><button class="secondary" id="clearDraft">選択解除</button></div>
+  <p class="saveStatus" id="deckStatus" role="status"></p>
+ </div>
+ <div class="panel">
+  <div class="row"><h2 class="section-title">カード一覧</h2><span class="pill" id="cardCount">9枚</span></div>
+  <p class="caption">カードをタップしてデッキに入れる／外す</p>
+  <div class="collection-tools"><button class="small-btn" id="import">この端末の作品を読み込む</button></div>
+  <p id="towerDeckManage" hidden><a class="small-btn" href="./card-collection.html?v=488#creator" target="_blank" rel="noopener">所持カード管理・作品登録</a></p><div class="status" id="importStatus" role="status">試遊カードと端末作品を選択できます。</div>
+  <div class="collection" id="collection"></div>
+  <div class="deck-savebar"><button class="primary" id="saveDeck" disabled>この5枚を保存する</button></div>
+ </div>
+ <p class="note">デッキはこのブラウザの試遊用データとして保存されます。</p>
+</section>
+
+<section id="matchup" hidden>
+ <div class="match-top"><h1>対戦相手決定！</h1><span class="pill" id="matchTier"></span></div>
+ <div class="match-stage">
+  <div class="match-lineup"><div class="match-contender" id="matchMy"></div><div class="match-vs"><canvas class="vs-electric" aria-hidden="true"></canvas><span class="match-vs-label">VS</span></div><div class="match-contender cpu" id="matchCPU"></div></div>
+  <div class="match-charts"><div class="match-chart" id="matchMyRadar"></div><div class="match-chart cpu" id="matchCPURadar"></div></div>
+ </div>
+ <details class="panel match-bonus-details"><summary class="section-title">育成ボーナスの詳細</summary><table class="bonus-table"><thead><tr><th>能力・効果</th><th>あなた</th><th>CPU</th></tr></thead><tbody id="matchBonus"></tbody></table>
+  <p class="caption">相手のデッキは対戦開始まで非公開です。</p>
+ </details>
+ <div class="match-actions"><button class="secondary" id="matchBack">戻る</button><button class="primary" id="matchStart">⚔️ バトル開始！</button></div>
+</section>
+<section id="battle" hidden>
+ <div class="battle-hud" id="battleHud"><div class="battle-head"><div class="scoreSide">あなた<strong id="myHP">5000</strong><div class="hp-track" role="progressbar" id="myHPBar" aria-label="あなたのHP" aria-valuemin="0" aria-valuemax="6000"><div class="hp-fill" id="myHPFill"></div></div></div><div class="round-title"><b id="round">TURN 1</b><span class="hp-caption">最大5ターン</span><button type="button" class="battle-auto-toggle" id="battleAuto" aria-pressed="false" aria-label="AUTO 自動戦闘切り替え">AUTO OFF</button></div><div class="scoreSide cpu">CPU<strong id="cpuHP">5000</strong><div class="hp-track" role="progressbar" id="cpuHPBar" aria-label="相手のHP" aria-valuemin="0" aria-valuemax="6000"><div class="hp-fill" id="cpuHPFill"></div></div></div></div>
+ <div class="actor-stage">
+   <div class="actor-lineup"><div class="actor" id="myActor"><div class="actor-sprite" id="myActorSprite"></div><div class="actor-name" id="myActorName"></div><div class="actor-mark" id="myActorMark" hidden></div></div><div class="actor-versus" aria-hidden="true">VS</div><div class="actor cpu" id="cpuActor"><div class="actor-sprite" id="cpuActorSprite"></div><div class="actor-name" id="cpuActorName"></div><div class="actor-mark" id="cpuActorMark" hidden></div></div></div>
+ </div></div>
+ <div class="arena" id="arena">
+  <div class="duel"><div class="fighter" id="myFighter"></div><div class="vs">VS</div><div class="fighter cpu" id="cpuFighter"></div></div>
+  <div class="arena-message" id="message" role="status" aria-live="polite"></div>
+ </div>
+ <div class="panel" id="controls">
+  <div class="row"><h2 class="section-title" id="handTitle">出すカードを選ぶ</h2><span class="pill" id="cardRemaining">残り5枚</span></div>
+  <div class="hand" id="hand"></div>
+  <div class="action-row" id="actions">
+   <button class="primary" id="submitCard">⚔️ カードを出す！</button>
+  </div>
+  <div class="caption" id="skillHint"></div>
+  <div class="tactics-rule"><span>有利属性は攻撃</span><span>不利属性は防御</span><span>互角は双方攻撃</span></div>
+  <div class="detail-box" id="detail" hidden></div>
+  <button class="primary next" id="next" hidden>次のターンへ</button>
+  <div class="history" id="history" hidden></div>
+ </div>
+ <div class="panel victory" id="final" hidden><div class="final-title" id="finalTitle"></div><p id="finalMessage"></p><p id="progressResult" class="progress-result"></p><div class="row"><button class="secondary" id="editDeck">デッキを変更</button><button class="primary" id="rematch">もう一度対戦</button></div></div>
+ <div class="row"><button class="rules" id="quit">闘技場に戻る</button><button class="rules" id="rules2">ルールを確認</button></div>
+</section>
+<dialog id="rulesDialog">
+ <h2>闘技場の遊び方</h2><ul>
+ <li>基本HPは5,000。育成したタコ民の持久力1につき最大HP＋10（最大14,990）。未育成でも試遊できます。</li>
+ <li>カードを1枚出すと相手も公開。片方だけ有利なら、有利属性のみ攻撃し不利属性は防御。同じ属性または無属性との対戦では、両者が同時に攻撃します。</li>
+ <li>カードのATK・DEFをそのまま使用。基本ダメージ＝攻撃側ATK−防御側DEF（マイナスは0）。倍率換算・ダメージ上限はありません。</li>
+ <li>育成ボーナスは基本ダメージの計算後に適用。パワー最大40%増、片方だけ有利な場合の技術最大30%増（加算）、速度は最大25%の確率で被ダメージ半減、根性はHP30%以下で最大30%軽減。基本ダメージ0なら0のままです。</li>
+ <li>攻撃用と防御用の編成を個別に保存でき、対戦前に使用する方を選びます。実際の攻守はカードの属性で決まります。</li>
+ <li>5枚を1ターンに1枚使い、相手のHPを0にすると勝利。同時に0なら引分。5ターン終了時は残りHPの割合（残りHP÷最大HP）で判定。同じ割合なら引分です。</li>
+ <li id="arenaRankRule">3勝ごとに闘技場LVが1上がり、称号と強いCPUが解放されます（最大LV50）。カードは消費されず、育成成績・OCTO・ランキング・カード所有は変更しません。</li>
+ </ul><div class="rules-table"><div>🔥 炎 ＞ 🌿 自然</div><div>💧 水 ＞ 🔥 炎</div><div>🌿 自然 ＞ 💧 水</div><div>◆ 無（すべて双方攻撃）</div></div>
+ <p class="caption">カード固有の必殺技・副作用・オンライン対戦は未対応。旧カードは雷→炎、風・土・地→自然、光・闇→無に読み替えます。カード画像・能力値は変わりません。</p>
+ <button class="primary" id="closeRules">閉じる</button>
+</dialog>
+</main>
+<div class="attack-cutin" id="attackCutin" hidden aria-hidden="true"></div>
+<script defer src="./chronicle-secret-art.js"></script>
+<script defer src="./creator-battle-data.js?v=493"></script>
+<script defer src="./creator-battle-storage.js?v=485"></script>
+<script defer src="./tower-unlock.js?v=1"></script><script defer src="./takoyaki-tower-state.js?v=8"></script>
+<script defer src="./chronicle-card-archive.js?v=3"></script><script defer src="./creator-card-book.js?v=488"></script><script defer src="./common-octo.js?v=477"></script><script defer src="./takoyaki-tower-online.js?v=493"></script>
+<script defer src="./creator-battle-lobby.js?v=493"></script>
+<script defer src="./creator-battle-match.js?v=493"></script>
+<script defer src="./creator-battle-effects.js?v=20"></script>
+<script defer src="./tower-sfx.js?v=481"></script><script defer src="./tower-scene.js?v=481"></script><script defer src="./chronicle-bgm.js?v=481"></script><script defer src="./creator-battle-auto.js?v=493"></script><script defer src="./creator-battle-game.js?v=493"></script>
+<script defer src="./creator-battle-init.js?v=493"></script>
+<script defer src="./creator-battle-vs.js?v=20"></script>
+<script defer src="./tower-wallet-ui.js?v=480"></script>
+</body>
+</html>

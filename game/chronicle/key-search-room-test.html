@@ -1,0 +1,11 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>なくした鍵 TEST 1.2</title><script src="./key-search.js?v=254"></script><style>
+*{box-sizing:border-box}body{margin:0;background:#282943;color:#4b3826;font:15px system-ui,sans-serif;padding:10px}main{max-width:850px;margin:auto}header{display:flex;justify-content:space-between;color:#fff1cd;font-size:11px;margin:5px 3px 9px;font-weight:bold}.panel{padding:10px;background:#fff8e7;border:3px solid #b69b72;border-radius:12px;box-shadow:0 4px #17192a}h1{margin:3px 0 5px;text-align:center;font-size:23px}.footer{text-align:center;color:#dfd4bd;font-size:11px;margin:12px 0}details{font-size:12px;margin-top:12px}table{width:100%;border-collapse:collapse;text-align:center;margin:7px 0}th,td{padding:5px 2px;border:1px solid #cdbb98}th{background:#f0dfbd}@media(orientation:landscape) and (max-height:500px){main{max-width:660px}.panel{padding:7px}}
+</style></head><body><main><header><span>TAKOMIN SEARCH CHALLENGE</span><span>TEST 1.2</span></header><div class="panel"><h1>なくした鍵</h1><div id="game"></div><details><summary>報酬一覧</summary><table><thead><tr><th>発見回数</th><th>OCTO</th><th>全能力</th><th>体力</th></tr></thead><tbody id="rewardRows"></tbody></table></details></div><p class="footer">テスト専用：本編の育成データには影響しません。</p></main><script>
+const game=window.TakoyakiKeySearch,$=id=>document.getElementById(id);let round=null;
+function start(){if(!game){$('game').textContent='読み込みに失敗しました。再読み込みしてください。';return;}
+ const r=game.create(0,'test');round=r;
+ const host=document.createElement('div');$('game').replaceChildren(host);
+ game.mount(host,{round:r,onSave:()=>{},onDone:()=>{},isValid:()=>round===r,onRestart:start});
+}
+if(game){$('rewardRows').innerHTML=[1,2,3,4,5,0].map(n=>{const r=game.reward(n||5,!!n);return '<tr><td>'+(n?n+'回':'失敗')+'</td><td>'+r.octo.toLocaleString()+'</td><td>+'+r.stat+'</td><td>'+(r.fullHp?'全回復':'+'+r.hp)+'</td></tr>'}).join('');}start();
+</script></body></html>

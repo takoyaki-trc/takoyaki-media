@@ -1,0 +1,103 @@
+/* Attribute-first battle sequence */
+
+
+
+
+
+/* Card flip, then role-specific glow; the card's printed design is unchanged. */
+.fighter .face.cardback{padding:0;border:0;background:transparent;box-shadow:none}
+.cardback>img{display:block;width:100%;height:100%;object-fit:contain;transform:scale(1.09)}
+.fighter .card-flip{position:relative;max-width:174px;margin:auto;aspect-ratio:5/7;perspective:650px}
+.card-flip .flip-inner{position:absolute;inset:0;transform-style:preserve-3d;animation:flip-card .60s cubic-bezier(.45,0,.45,1) both}
+.card-flip .face{position:absolute;inset:0;max-width:none;width:100%;height:100%;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.card-flip .face.flip-front{transform:rotateY(180deg)}
+@keyframes flip-card{0%{transform:rotateY(0)}100%{transform:rotateY(180deg)}}
+.fighter.role-dual{--role-glow:#4fff8c;--role-core:#c4ffd5}
+.fighter.role-attack{--role-glow:#ff3838;--role-core:#ffb2a2}
+.fighter.role-defense{--role-glow:#38aaff;--role-core:#b2e4ff}
+.fighter.role-dual>.face,.fighter.role-attack>.face,.fighter.role-defense>.face{outline:2px solid var(--role-core);outline-offset:1px;box-shadow:0 0 5px 3px var(--role-glow),0 0 17px 5px color-mix(in srgb,var(--role-glow) 65%,transparent),0 5px 10px #08070c99;animation:role-glow 1.25s ease-in-out infinite alternate}
+@keyframes role-glow{from{box-shadow:0 0 4px 2px var(--role-glow),0 0 9px 3px color-mix(in srgb,var(--role-glow) 52%,transparent)}to{box-shadow:0 0 7px 3px var(--role-glow),0 0 16px 5px color-mix(in srgb,var(--role-glow) 65%,transparent)}}
+@media(max-width:420px){.fighter .card-flip{max-width:126px}.fighter .card-flip .face{max-width:none}}
+@media(prefers-reduced-motion:reduce){.card-flip .flip-inner{animation:none!important;transform:rotateY(180deg)}}
+.fighter.hit .face{animation:card-hit .36s ease-out both}
+@keyframes card-hit{0%,100%{filter:none;transform:translateX(0)}25%{filter:brightness(1.65);transform:translateX(-5px)}65%{filter:brightness(1.15);transform:translateX(5px)}}
+.result-damage{font-size:clamp(22px,6vw,37px)!important;font-weight:1000;color:#ff8771;text-shadow:0 2px 0 #6c211e,0 0 14px #ee5a4180;line-height:1.12;min-height:1.12em;white-space:nowrap}
+.arena.damage-stage .result-damage{animation:hitnum .5s ease-out}.result-damage.zero{color:#b9e9da;text-shadow:none;font-size:clamp(16px,4vw,25px)!important}
+.damage-flight{position:fixed;z-index:100;pointer-events:none;transform:translate(-50%,-50%);color:#ffb394;font-size:clamp(26px,7vw,46px);font-weight:1000;line-height:1;white-space:nowrap;text-shadow:0 3px 0 #551727,0 0 4px #17101b,0 0 16px #ff834c}
+.hp-track.hp-impact{animation:hp-impact .5s ease-out}
+@keyframes hp-impact{0%,30%{box-shadow:0 0 16px 5px #ffbc73}100%{box-shadow:none}}
+#actions{display:block}#actions button{width:100%;font-size:18px;min-height:55px}
+#actions[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.arena.reveal .fighter,.arena.reveal .fighter .face,.arena.damage-stage .result-damage,.fighter.hit .face,.hp-track.hp-impact{animation:none!important}.hp-fill{transition:none!important}}
+/* TEST 1.9 — persistent combatants and cinematic attribute cut-ins */
+.battle-hud{position:sticky;top:0;z-index:7;padding:5px 0 4px;background:linear-gradient(#1b192b 94%,#1b192b00);margin-top:6px}
+.battle-hud .battle-head{margin-top:0;border-color:#c9a36b;border-radius:8px 8px 4px 4px;box-shadow:0 3px 0 #0c0b15}
+.actor-stage{position:relative;isolation:isolate;overflow:hidden;margin-top:5px;border:2px solid #b99459;border-radius:5px 5px 10px 10px;background:linear-gradient(112deg,#103b65b8 0%,#152239aa 43%,#42223fac 57%,#642137ba 100%),url('./social-plaza-bg.webp') center 55%/cover;box-shadow:inset 0 0 0 1px #ffd88966,0 3px 0 #090713}
+.actor-stage::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#14101de6 0%,transparent 48%),repeating-linear-gradient(115deg,transparent 0 40px,#f4dbb413 40px 41px,transparent 41px 75px);pointer-events:none}
+.actor-lineup{display:grid;grid-template-columns:minmax(0,1fr) 39px minmax(0,1fr);gap:3px;padding:7px 5px 4px;align-items:center}
+.actor{position:relative;isolation:isolate;min-width:0;text-align:center;--dir:1;--aqua:#6ce6ff}
+.actor.cpu{--dir:-1;--aqua:#ff9681}
+.actor-sprite{position:relative;height:clamp(92px,27vw,170px);display:flex;justify-content:center;align-items:flex-end;transform-origin:center bottom}
+.actor-sprite::before{content:"";position:absolute;z-index:-1;width:63%;height:15%;bottom:0;left:18.5%;border-radius:50%;background:#080a169d;box-shadow:0 0 13px var(--aqua),inset 0 0 6px var(--aqua);border:1px solid var(--aqua)}
+.b-character-art{position:relative;width:100%;height:100%;display:grid;place-items:center;filter:drop-shadow(0 3px 2px #080b1caa);border:0;background:none;overflow:visible}
+.b-character-art img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center bottom}
+.actor .b-character-art{animation:actor-idle 2.8s ease-in-out infinite;transform-origin:bottom center}
+.actor.cpu .b-character-art{animation-delay:-1.25s}
+@keyframes actor-idle{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-1px) scaleY(1.018)}}
+.actor-name{position:relative;max-width:100%;padding:3px 4px;border:1px solid #b08b54;border-radius:4px;background:#101423db;font-size:clamp(10px,3vw,14px);line-height:1.15;color:#e9faff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px #070912}
+.actor.cpu .actor-name{color:#ffe3d7}.actor-meta{display:block;color:#e2cda4;font-size:9px;font-weight:700;margin-top:2px;line-height:1.1}
+.actor-versus{text-align:center;font-size:clamp(16px,5vw,26px);font-style:italic;font-weight:1000;color:#ffdb71;text-shadow:2px 2px 0 #963d34,0 0 12px #ffd17c;align-self:center}
+
+
+.actor-mark{pointer-events:none;position:absolute;z-index:4;top:35%;left:50%;transform:translate(-50%,-50%);font-size:clamp(23px,6vw,37px);font-weight:1000;line-height:1;white-space:nowrap;color:#ffb499;text-shadow:0 2px #621f34,0 0 3px #150d20,0 0 10px #fc653d;animation:actor-mark-in .45s ease-out both}
+.actor-mark.guard-mark{color:#b9f4ff;text-shadow:0 2px #214c66,0 0 8px #44cbff;font-size:clamp(17px,4.6vw,27px)}
+.actor-mark.ko-mark{color:#ffc677;text-shadow:0 2px #6a2313}
+@keyframes actor-mark-in{0%{opacity:0;transform:translate(-50%,-28%) scale(1.55)}38%{opacity:1;transform:translate(-50%,-54%) scale(.96)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.actor.charge .actor-sprite{animation:actor-charge .38s cubic-bezier(.2,.85,.4,1) both}
+@keyframes actor-charge{0%{transform:translateX(0)}24%{transform:translateX(calc(var(--dir)*-9px)) scale(.95)}62%{transform:translateX(calc(var(--dir)*min(7vw,36px))) scale(1.19)}100%{transform:translateX(calc(var(--dir)*4px)) scale(1.06)}}
+.actor.charge .b-character-art{filter:drop-shadow(0 0 8px #ffd272)}
+.actor.defend .actor-sprite{animation:actor-defend .38s ease-out both}
+@keyframes actor-defend{30%,80%{transform:translateX(calc(var(--dir)*-7px)) scale(.95)}100%{transform:translateX(0) scale(1)}}
+.actor.damaged .actor-sprite{animation:actor-hit .48s linear both}
+@keyframes actor-hit{0%,100%{transform:translateX(0)}13%{transform:translateX(calc(var(--dir)*-13px)) rotate(calc(var(--dir)*-5deg))}28%{transform:translateX(7px)}43%{transform:translateX(-8px)}58%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.actor.damaged .b-character-art{animation:actor-hit-tint .48s ease-out both}
+@keyframes actor-hit-tint{0%{filter:brightness(1.5) drop-shadow(0 0 9px #ff6e46)}100%{filter:drop-shadow(0 3px 2px #080b1caa)}}
+.actor.blocked .actor-sprite::after{content:"";position:absolute;inset:8% 19% 2%;border:3px solid #a0f2ff;border-radius:48% 48% 38% 38%;box-shadow:0 0 14px #58dbff,inset 0 0 20px #50f1ff66;background:#5ed4ef21;animation:block-shield .55s ease-out both;pointer-events:none}
+@keyframes block-shield{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.05)}100%{opacity:0;transform:scale(1.1)}}
+.actor.knocked .actor-sprite{transform:rotate(calc(var(--dir)*-12deg)) translateY(9px);opacity:.45;transition:transform .45s,opacity .45s}
+.actor.knocked .b-character-art{animation:none}.actor.winner .actor-sprite{filter:drop-shadow(0 0 8px #ffdc68)}
+/* TEST 1.9 — viewport-wide diagonal attack/defense cut-in. */
+.attack-cutin{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;isolation:isolate;pointer-events:none;background:rgba(10,7,18,.56);animation:cutin-screen 2.68s both}
+.attack-cutin[hidden]{display:none!important}
+.cutin-panel{--c1:#67131d;--c2:#d52f20;--c3:#ff7732;--edge:#fff0b8;--shadow:#5f100c;position:relative;width:min(100vw,900px);height:min(clamp(222px,82vw,438px),80vh);overflow:visible;isolation:isolate}
+.cutin-band{position:absolute;inset:0;z-index:0;overflow:hidden;isolation:isolate;clip-path:polygon(0 23%,100% 0,100% 77%,0 100%);background:var(--edge);animation:cutin-sweep 2.68s cubic-bezier(.19,.75,.24,1) both}
+.attack-cutin.defense .cutin-panel{--c1:#102b75;--c2:#176abe;--c3:#47d6ff;--edge:#ccf8ff;--shadow:#071b50}
+.cutin-band::before{content:"";position:absolute;inset:4px 0;z-index:-2;clip-path:polygon(0 23%,100% 0,100% 77%,0 100%);background:radial-gradient(ellipse at 55% 48%,var(--c3),transparent 70%),linear-gradient(105deg,var(--c1),var(--c2) 45%,var(--c1))}
+.cutin-band::after{content:"";position:absolute;inset:-20%;z-index:-1;pointer-events:none;background:repeating-linear-gradient(-10deg,transparent 0 18px,#fff5 18px 20px,transparent 20px 34px,#fff2 34px 39px,transparent 39px 62px);animation:cutin-lines .65s linear infinite;mix-blend-mode:screen}
+@keyframes cutin-lines{from{transform:translateX(-50px)}to{transform:translateX(50px)}}
+@keyframes cutin-screen{0%{opacity:0}4.4%,92%{opacity:1}100%{opacity:0}}
+@keyframes cutin-sweep{0%{transform:translateX(-110%) scale(.98)}9%,92%{transform:translateX(0) scale(1)}100%{transform:translateX(110%) scale(.98)}}
+.cutin-art{position:absolute;width:52%;height:155%;top:-20%;left:-5%;z-index:1;filter:drop-shadow(2px 0 0 var(--edge)) drop-shadow(-2px 0 0 var(--edge)) drop-shadow(4px 5px 5px var(--shadow));animation:cutin-art-in .52s cubic-bezier(.16,.78,.24,1) both}
+.cutin-art img{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center top;transform:scale(1.30);transform-origin:50% 0}
+@keyframes cutin-art-in{from{transform:translateX(-110vw)}to{transform:translateX(0)}}
+.cutin-art .placeholder{font-size:clamp(64px,22vw,150px);align-self:start;margin-top:15%}
+.cutin-copy{position:absolute;z-index:2;left:37%;right:2%;top:43%;transform:translateY(-50%) rotate(-10deg);text-align:center;line-height:.91;color:#fff6dc;font-family:Impact,"Arial Black",sans-serif;font-weight:1000;font-style:italic;letter-spacing:-.04em;white-space:nowrap;text-shadow:2px 3px 0 var(--shadow),4px 5px 0 var(--shadow),0 0 12px var(--c3);animation:cutin-copy-sweep 2.68s cubic-bezier(.19,.75,.24,1) both}
+@keyframes cutin-copy-sweep{0%{translate:-110vw 0}9%,92%{translate:0 0}100%{translate:110vw 0}}
+.cutin-copy strong{display:block;font-size:clamp(36px,12vw,95px);font-weight:1000;-webkit-text-stroke:1px var(--shadow);paint-order:stroke fill}
+.cutin-copy strong+strong{font-size:clamp(32px,10.4vw,82px)}
+.attack-cutin.double .cutin-art{width:44%;height:150%;left:-6%;top:-11%}
+.attack-cutin.double .cutin-art.cutin-cpu{left:auto;right:-6%;top:-26%;animation-name:cutin-art-in-right}
+@keyframes cutin-art-in-right{from{transform:translateX(110vw)}to{transform:translateX(0)}}
+.attack-cutin.double .cutin-copy{left:28%;right:28%;top:50%}
+.attack-cutin.double .cutin-copy strong{font-size:clamp(29px,9.2vw,76px)}
+.attack-cutin.double .cutin-copy strong+strong{font-size:clamp(27px,8.4vw,70px)}
+.attack-cutin.defense .cutin-copy strong{font-size:clamp(30px,9.2vw,77px);color:#e4faff}
+@media(max-width:350px){.cutin-copy strong{-webkit-text-stroke:.65px var(--shadow)}.attack-cutin.double .cutin-copy strong{font-size:8.8vw}.attack-cutin.double .cutin-copy strong+strong{font-size:8.1vw}}
+.battle-hud + .arena{margin-top:6px}
+@media(max-width:420px){.actor-lineup{padding:6px 3px 3px;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr)}.arena{padding:9px 6px}.duel{grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:4px}.duel .vs{font-size:19px}.fighter .battle-stats{font-size:10px;gap:4px}.fighter .battle-name{min-height:1.3em}.fighter .face{max-width:126px}}
+@media(prefers-reduced-motion:reduce){.actor .b-character-art,.actor .actor-sprite,.actor-mark,.actor.blocked .actor-sprite::after,.cutin-panel,.cutin-band::before{animation:none!important}.actor.knocked .actor-sprite{transition:none}}
+
+/* AUTO stays accessible in the sticky battle HUD even during the turn animation. */
+.battle-auto-toggle{display:block;margin:4px auto 0;min-height:30px;min-width:68px;padding:4px 6px;border:1px solid #b9a16e;border-radius:5px;background:#353043;color:#eddfbf;font:bold 10px/1 system-ui;letter-spacing:.025em;white-space:nowrap;box-shadow:0 2px #100f1b;touch-action:manipulation}
+.battle-auto-toggle[aria-pressed=true]{border-color:#d5e9a1;background:linear-gradient(#496d4b,#294637);color:#f5ffcc;box-shadow:0 0 8px #91b96a60,0 2px #162719}
+.battle-auto-toggle:disabled{opacity:.55;box-shadow:none}

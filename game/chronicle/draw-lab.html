@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>お絵かき工房｜タコ民クロニクル</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#201729;color:#482b21;font:bold 14px system-ui;overscroll-behavior:none}main{margin:auto;max-width:640px;background:#fff6dc;min-height:100dvh;padding:0 10px calc(22px + env(safe-area-inset-bottom))}header{margin:0 -10px 10px;padding:12px 14px;background:#422639;color:#ffe6ac;border-bottom:3px solid #d39a51;display:flex;align-items:center;justify-content:space-between}h1{font-size:19px;margin:0}small{font-size:11px}button,input{font:inherit;color:inherit;min-width:0}button{cursor:pointer;touch-action:manipulation;border-radius:10px;border:1.6px solid #a77c4b;background:#fff9e8;box-shadow:0 2px #b49264;min-height:38px;padding:4px}button:disabled{opacity:.45}button:active{transform:translateY(2px)}button.on,.on{background:#883836;color:white;border-color:#572326;box-shadow:0 2px #572326}section,nav,.row{display:flex;gap:6px;align-items:center;margin:10px 0}section button,nav button,.grow{flex:1}section button{font-size:15px}nav button{font-size:11px;padding:4px 0}svg{display:block;margin:0 auto 2px;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+#view{position:relative;aspect-ratio:100/71;overflow:hidden;touch-action:none;outline:3px solid #68452c;background:#fff;cursor:crosshair;margin:13px 3px 8px;user-select:none;-webkit-touch-callout:none}#paper{position:absolute;width:100%;height:100%;transform-origin:0 0}canvas,#grid{position:absolute;width:100%;height:100%;inset:0}#grid{background-image:linear-gradient(#5b41442e 1px,transparent 1px),linear-gradient(90deg,#5b41442e 1px,transparent 1px);background-size:2.5% calc(100% / 28)}
+.row button{min-width:36px;font-size:16px}#reset{font-size:12px}#palette{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:9px 2px}#palette button{aspect-ratio:1;border-radius:50%;min-height:0;border:1px solid #4529264a;box-shadow:0 1px #785837}#palette .picked{outline:2px solid #442431;outline-offset:2px}input[type=color]{height:38px;width:45px;background:white;border-radius:8px}input[type=range]{accent-color:#ac4734;width:25%}p{margin:6px 0;font-size:12px;text-align:center;color:#805932}#title{background:white;padding:9px;border:2px solid #c39865;border-radius:8px;font-size:16px;width:40%}.gold{background:linear-gradient(#ffe58b,#ffae44);box-shadow:0 3px #974f26;font-size:15px!important;padding:8px 12px}dialog{background:#fff6dc;border:3px solid #bc874c;border-radius:16px;text-align:center;width:min(96%,440px);color:inherit}dialog::backdrop{background:#150e20d9}#card{display:block;margin:8px auto;max-width:100%;max-height:68dvh;border-radius:9px}#status{color:#ffdc91}
+#ask{width:min(90vw,365px);padding:6px;background:#412534;border:3px solid #ffda81;box-shadow:0 0 0 4px #371d24,0 8px 0 #1d0d19}
+#ask article{background:#fff4d5;border:2px solid #ba853f;border-radius:10px;padding:0 12px 15px}
+#ask h2{background:#863937;color:#ffe7a0;font-size:16px;letter-spacing:.12em;margin:0 -12px 17px;padding:10px;border-radius:8px 8px 0 0;border-bottom:3px solid #e6b359}
+#chip{display:inline-block;width:32px;height:32px;border:2px solid #54372c;box-shadow:0 2px #ab834b;border-radius:7px;vertical-align:middle;margin-right:8px}
+#question{font-size:clamp(15px,4.6vw,19px);vertical-align:middle}
+#ask p{font-size:13px;margin:12px 0 16px}
+#ask section{margin:0;gap:10px}#ask button{min-height:46px;padding:4px;font-size:14px!important}
+#show{width:100%;font-size:19px!important;min-height:50px;border:2px solid #985323;margin-bottom:6px}
+#modal a:not([hidden]){display:block;color:#733921;margin:12px}
+</style>
+<main>
+<header><h1>🐙 お絵かき工房</h1><small id="status">試作版 ◆ v4.03</small></header>
+<div class="row" style="background:#ffe8ad;border-radius:10px;padding:5px 7px"><div class="grow"><small style="color:#933c21">🎯 今回のお題</small><div id="topic" style="font-size:16px"></div></div></div>
+<section><button id="free" class="on">✎ 自由に描く</button><button id="pixel">▦ ドット絵</button></section>
+<div class="row"><button id="undo" aria-label="元に戻す">↶</button><button id="redo" aria-label="やり直す">↷</button><small class="grow" style="text-align:center">２本指で移動・拡大</small><button id="minus">−</button><button id="reset">100%</button><button id="plus">＋</button></div>
+<div id="view"><div id="paper"><canvas id="c" width="1000" height="710"></canvas><div id="grid" hidden></div></div></div>
+<nav id="tools"></nav>
+<div class="row"><input id="color" type="color" value="#302432" aria-label="好きな色"><label for="size">太さ</label><input class="grow" id="size" type="range" min="1" max="100" value="18"><output id="width">18px</output><button id="clear" style="font-size:12px">白紙に</button></div>
+<div id="palette"></div><button id="solid" style="width:100%">選んだ色で全面を塗る</button>
+<div class="row"><label for="title">カード名</label><input class="grow" id="title" placeholder="カード名" maxlength="16"></div><button class="gold" id="show">🔥 カードを作成する ▶</button>
+<p>下書きはこの端末のブラウザに自動保存します。<br>試作専用 ◆ 公開・OCTO消費・本番への登録はありません。</p>
+</main>
+<dialog id="ask" aria-labelledby="question"><article><h2>◆ お絵かき工房 ◆</h2><span id="chip"></span><b id="question"></b><p>今の絵は「元に戻す」で戻せるたこ！</p><section><button id="stay" autofocus>やめる</button><button class="gold" id="apply"></button></section></article></dialog>
+<dialog id="modal"><b>✦ テストカード完成！ ✦</b><img id="card" alt="カード見本"><p>能力と文章は見本です</p><a id="download" download="takomin-sample.jpg">カード画像を保存</a><button id="back" class="gold">絵に戻る</button></dialog>
+<script src="./creator-render-v382.js?v=402"></script>
+<script>
+const el=id=>document.getElementById(id),c=el('c'),ctx=c.getContext('2d',{willReadFrequently:true}),view=el('view'),W=c.width,H=c.height,key='takomin-drawing-lab-v401';
+const colors='302432 775041 c88c61 ffc79f fff0c8 ffffff c1c8d7 737b98 393e65 181224 b62742 ff4945 ff89a4 ff9025 ffdb33 93d744 258b60 45cdea 3073df 994fc1'.split(' ');
+let tool=0,dot=false,ink='#302432',zoom=1,tx=0,ty=0,undo=[],redo=[],before,start,last,pinch,blocked=false,saving,ready=true;
+const fingers=new Map(),snap=()=>ctx.getImageData(0,0,W,H),put=a=>ctx.putImageData(a,0,0),clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+function white(){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H)}
+function save(){if(!ready)return;clearTimeout(saving);try{localStorage.setItem(key,JSON.stringify([c.toDataURL(),el('title').value,used]));el('status').textContent='試作版 ◆ 保存済み'}catch{el('status').textContent='下書き保存不可'}}
+function update(){el('undo').disabled=!undo.length;el('redo').disabled=!redo.length;clearTimeout(saving);saving=setTimeout(save,450)}
+function commit(a){undo.push(a);if(undo.length>14)undo.shift();redo=[];update()}
+const topics=["夕焼けの商店街","真っ赤な富士山","燃えるような紅葉","夕暮れの遊園地","オレンジ色の砂漠","朝焼けの駅","夕日の見える港","秋の田んぼ","夕焼けと風車","赤い月の夜","青い海と船","海底の竜宮城","水族館の大水槽","雨上がりの街","氷の洞窟","波に乗るたこ焼き","深海の潜水艦","滝のある渓谷","青い湖と白鳥","水たまりの世界","緑の森","ジャングルの秘密基地","巨大なサボテン","竹林の忍者","森の中の小屋","お化けキノコ","草原を走る馬","四つ葉のクローバー","木の上のレストラン","畑の巨大キャベツ","夜空と星","宇宙を泳ぐタコ","月面のたこ焼き屋","流れ星の大群","ブラックホール","夜の観覧車","星座になった猫","宇宙人の晩ごはん","銀河鉄道","満月とお城","赤いりんご","真っ赤なドラゴン","いちごの王様","トマトの戦士","赤いロボット","ハート型の島","赤鬼の休日","巨大な金魚","赤いスニーカー","火山から生まれた卵","雪だるま","雪国の温泉","氷の王冠","吹雪の中のペンギン","かまくらで昼寝","雪をかぶった神社","白熊のアイス屋","氷の滑り台","冬の駅弁","雪山の遭難たこ焼き","炎のたこ焼き","空飛ぶラーメン","最強の焼きそば","巨大なプリン","踊るおにぎり","からあげの怪獣","寿司の宇宙船","カレーの大洪水","目玉焼きの太陽","食パンの王様","虹のかかる空","七色のタコ","カラフルな街","虹色の電車","お菓子の遊園地","虹の橋を渡る犬","魔法使いの実験","宝石の洞窟","花火大会","空飛ぶ風船","忍者の隠れ家","侍とたこ焼き","お殿様の昼寝","古代の恐竜","伝説の勇者","ドラゴンの赤ちゃん","魔王のコンビニ","王様の巨大な椅子","未来のロボット","お化け屋敷","猫の運動会","犬の宇宙旅行","ペンギンの配達員","カニの理髪店","タコの結婚式","カッパの釣り大会","カラスの宝物","キツネの喫茶店","ウサギの月見","ハムスターの城"];
+let used=[];
+function nextTopic(){
+ let pool=topics.filter(t=>!used.includes(t));
+ if(!pool.length){used=[];pool=topics.slice()}
+ const name=pool[Math.floor(Math.random()*pool.length)];
+ used.push(name);el('topic').textContent=name;
+}
+const ask=el('ask');
+function requestPaint(blank){
+ if(!ready||ask.open)return;
+ cancel();
+ const shade=blank?'#ffffff':ink;
+ el('chip').style.background=shade;
+ el('question').textContent=blank?'白紙に戻す？':'この色で全面を塗る？';
+ el('apply').textContent=blank?'白紙にする':'全面を塗る';
+ el('apply').onclick=()=>{
+  const a=snap();ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);commit(a);ask.close()
+ };
+ ask.showModal()
+}
+el('stay').onclick=()=>ask.close();
+el('solid').onclick=()=>requestPaint(false);
+el('clear').onclick=()=>requestPaint(true);
+white();update();
+try{const data=JSON.parse(localStorage.getItem(key));if(data){if(Array.isArray(data[2]))used=data[2].filter(t=>topics.includes(t));ready=false;const img=new Image();el('title').value=data[1];img.onload=()=>{ctx.drawImage(img,0,0);ready=true};img.onerror=()=>{ready=true};img.src=data[0]}}catch{}
+if(used.length)el('topic').textContent=used[used.length-1];else nextTopic();
+el('title').oninput=update;window.addEventListener('pagehide',save);
+function cancel(){if(before)put(before);before=null;blocked=!!fingers.size}
+for(const [id,src,dst] of [['undo',()=>undo,()=>redo],['redo',()=>redo,()=>undo]])el(id).onclick=()=>{cancel();if(src().length){dst().push(snap());put(src().pop());update()}};
+function fit(z,x,y){zoom=clamp(z,1,8);tx=clamp(x,view.clientWidth*(1-zoom),0);ty=clamp(y,view.clientHeight*(1-zoom),0);el('paper').style.transform='translate('+tx+'px,'+ty+'px) scale('+zoom+')';el('reset').textContent=Math.round(zoom*100)+'%'}
+function scale(k){k=clamp(zoom*k,1,8)/zoom;fit(zoom*k,tx*k+view.clientWidth*(1-k)/2,ty*k+view.clientHeight*(1-k)/2)}
+el('minus').onclick=()=>scale(1/1.5);el('plus').onclick=()=>scale(1.5);el('reset').onclick=()=>fit(1,0,0);window.onresize=()=>fit(zoom,tx,ty);
+function mode(d){dot=d;el('grid').hidden=!d;c.style.imageRendering=d?'pixelated':'auto';el('pixel').classList.toggle('on',d);el('free').classList.toggle('on',!d);el('size').disabled=d;el('width').textContent=d?'1マス':el('size').value+'px'}
+el('free').onclick=()=>mode(false);el('pixel').onclick=()=>mode(true);el('size').oninput=()=>mode(false);
+function select(i){tool=i;[...el('tools').children].forEach((b,j)=>b.classList.toggle('on',i===j))}
+const paths=['M4 16L16 4L20 8L8 20L3 21Z M13 7L17 11','M3 14L14 3L21 10L11 20H9Z M8 9L15 16 M10 20H21','M4 3L13 12 M3 13L13 3L21 11L11 21Z M19 17L20 20','M4 20L20 4','M3 5H21V19H3Z','M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12','M4 17L16 5L19 8L7 20L3 21Z M12 5L19 12 M16 6L19 3L21 5L18 8'];
+'ペン 消しゴム 塗る 直線 四角 丸 色取り'.split(' ').forEach((name,i)=>{const b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+name;b.onclick=()=>select(i);el('tools').append(b)});select(0);
+function color(v){ink=el('color').value=v;[...el('palette').children].forEach((b,i)=>b.classList.toggle('picked','#'+colors[i]===v));if(tool===1||tool===6)select(0)}
+colors.forEach(v=>{const b=document.createElement('button');b.style.background='#'+v;b.ariaLabel='#'+v;b.onclick=()=>color('#'+v);el('palette').append(b)});el('color').oninput=e=>color(e.target.value);color(ink);
+function fill(x,y){
+ const im=snap(),a=new Uint32Array(im.data.buffer),q=new Int32Array(W*H),s=y*W+x,old=a[s],n=parseInt(ink.slice(1),16),v=(0xff000000|(n&255)<<16|n&65280|n>>16)>>>0;
+ if(old===v)return;
+ const seen=new Uint8Array(a.length);
+ let end=0;function add(i){
+  if(i<0||i>=a.length||seen[i])return;
+  seen[i]=1;
+  const b=a[i];
+  if(b===old||Math.max(Math.abs((b&255)-(old&255)),Math.abs((b>>8&255)-(old>>8&255)),Math.abs((b>>16&255)-(old>>16&255)))<=14){a[i]=v;q[end++]=i}
+ }
+ add(s);for(let j=0;j<end;j++){const i=q[j];if(i%W)add(i-1);if(i%W<W-1)add(i+1);add(i-W);add(i+W)}put(im)
+}
+function draw([x,y],[u,v]){
+ ctx.strokeStyle=ctx.fillStyle=tool===1?'#ffffff':ink;
+ if(dot){
+ const cell=(i,j)=>ctx.fillRect(i*25,Math.round(j*H/28),25,Math.round((j+1)*H/28)-Math.round(j*H/28));
+ const line=(a,b,d,e)=>{const steps=Math.max(1,Math.abs(d-a),Math.abs(e-b));for(let k=0;k<=steps;k++)cell(Math.round(a+(d-a)*k/steps),Math.round(b+(e-b)*k/steps))};
+ x=Math.floor(x/25);u=Math.floor(u/25);y=Math.floor(y*28/H);v=Math.floor(v*28/H);
+ if(tool===4){line(x,y,u,y);line(u,y,u,v);line(u,v,x,v);line(x,v,x,y)}
+ else if(tool===5){for(let i=0;i<360;i++){const t=i*Math.PI/180;cell(Math.round((x+u+(u-x)*Math.cos(t))/2),Math.round((y+v+(v-y)*Math.sin(t))/2))}}
+ else line(x,y,u,v);return
+ }
+ ctx.lineWidth=+el('size').value;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();
+ if(tool===4)ctx.rect(x,y,u-x,v-y);
+ else if(tool===5)ctx.ellipse((x+u)/2,(y+v)/2,Math.abs(u-x)/2,Math.abs(v-y)/2,0,0,Math.PI*2);
+ else{ctx.moveTo(x,y);ctx.lineTo(u,v)}ctx.stroke()
+}
+function pos(e){const r=view.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function point([x,y]){const r=view.getBoundingClientRect();return [clamp(Math.floor((x-tx)*W/r.width/zoom),0,W-1),clamp(Math.floor((y-ty)*H/r.height/zoom),0,H-1)]}
+function pair(){const [[a,b],[d,e]]=fingers.values();return {x:(a+d)/2,y:(b+e)/2,r:Math.max(1,Math.hypot(a-d,b-e))}}
+view.onpointerdown=e=>{
+ if(!ready||e.button!==0)return;
+ view.setPointerCapture(e.pointerId);fingers.set(e.pointerId,pos(e));
+ if(fingers.size>1){cancel();pinch={...pair(),tx,ty,zoom};return}
+ start=last=point(pos(e));before=snap();if(tool!==6&&tool!==2)draw(start,start)
+};
+view.onpointermove=e=>{
+ if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,pos(e));
+ if(fingers.size>=2){const p=pair(),z=clamp(pinch.zoom*p.r/pinch.r,1,8);fit(z,p.x-(pinch.x-pinch.tx)*z/pinch.zoom,p.y-(pinch.y-pinch.ty)*z/pinch.zoom);return}
+ if(blocked||!before||tool===6||tool===2)return;
+ const pt=point(pos(e));if(tool>=3){put(before);draw(start,pt)}else draw(last,pt);last=pt
+};
+view.onpointerup=view.onpointercancel=e=>{
+ if(!fingers.has(e.pointerId))return;
+ if(e.type==='pointercancel')cancel();
+ if(before&&!blocked){
+ if(tool===6)color('#'+Array.from(ctx.getImageData(...start,1,1).data.slice(0,3),n=>n.toString(16).padStart(2,'0')).join(''));
+ else{if(tool===2)fill(...start);else view.onpointermove(e);commit(before)}before=null
+ }
+ fingers.delete(e.pointerId);if(!fingers.size)blocked=false;
+};
+el('show').onclick=async()=>{
+ save();const art=c.toDataURL();el('show').disabled=true;
+ try{el('card').src=await renderCustomCard(art,el('title').value.trim()||el('topic').textContent,{rarity:'SR',attribute:'火',attack:1800,defense:1200,skill:'下書き大逆転',skillEffect:'消した線を味方にする。',sideEffect:'昨日の落書きまで戻ってくる。',flavor:'「あと一筆だけ」と言ってから三時間。たこぴは隣で額縁を六つも作った。',ownerQuote:'サインする場所、残ってる？',number:'SAMPLE-001',creatorName:'試作中',extendEdges:true})}catch{el('card').src=art}finally{el('show').disabled=false}
+ el('download').href=el('card').src;el('download').hidden=el('card').src===art;el('modal').showModal()
+};el('back').onclick=()=>el('modal').close();
+</script></html>

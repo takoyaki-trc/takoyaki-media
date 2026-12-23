@@ -1,0 +1,149 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>青空フリマ｜5店舗サンプル</title><meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&family=Noto+Sans+JP:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="./market-preview.css?v=45"><link rel="stylesheet" href="./social-avatar.css?v=1"><link rel="stylesheet" href="./market-online.css?v=2"><link rel="stylesheet" href="./shop-v410.css"><style>
+.trade411{--ink:#704624;display:flex;align-items:center;gap:12px;background:#fffcf1;border:1px solid #cba877;border-left:5px solid var(--ink);margin:8px 0;padding:10px;border-radius:10px;box-shadow:0 2px #dfc69f}
+.trade411.bought{--ink:#215597}.trade411.sold{--ink:#146144}
+.trade411 span{background:var(--ink);color:white;font:bold 15px system-ui;letter-spacing:1px;border-radius:7px;padding:8px 10px;flex:none;box-shadow:inset 0 -3px #0002}
+.tradeInfo{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.tradeInfo b{font-size:15px}.tradeInfo strong{color:var(--ink);font-size:18px}.tradeInfo small{font-size:11px;color:#755c43}
+</style><link rel="stylesheet" href="./octo-v413.css"><link rel="stylesheet" href="./fair-v414.css?v=419"><style>.fairTools button[aria-pressed=true]{background:#ffcb49!important;color:#492413!important;box-shadow:inset 0 0 0 3px #fff1ac}#samples{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sampleCard{width:100%}#details{max-width:min(94vw,430px);max-height:85dvh;border:4px solid #6b4126;background:#fff1cd;border-radius:14px;text-align:center}#details::backdrop{background:#24131bbb}#details form{margin-top:12px}#fairView #fairGround.fiveEqual{height:clamp(410px,78dvh,670px)}
+#fairGround.fiveEqual .fairBooth{width:35.7%;height:28.4%}
+.fiveEqual .lowerLeft .vendorSpeech{left:40%;max-width:75%}
+.fiveEqual .lowerRight .vendorSpeech{left:59%;max-width:78%}
+</style></head><body><main><header><span>見本</span><div><h1>青空フリマ</h1></div><span>千鳥配置</span></header><div class="wallet">お店をタップしてカードを見てみよう！</div><section id="fairView"><p class="fairGuide">気になるお店をタップして遊びに行こう！</p><div class="zoneNav"><button id="zonePrev" type="button" aria-label="前の区画">‹</button><strong id="zoneLabel" aria-live="polite">第1区画</strong><button id="zoneNext" type="button" aria-label="次の区画">›</button></div><div class="fairGround" id="fairGround" aria-label="フリマ広場"></div><div class="fairTools"><button data-count="3" aria-pressed="false">3店舗</button><button data-count="4" aria-pressed="false">4店舗</button><button data-count="5" aria-pressed="true">5店舗</button></div></section></main><dialog id="details"><h2 id="caption"></h2><div id="samples"></div><form method="dialog"><button>フリマに戻る</button></form></dialog><script src="./market-cards.js?v=10"></script><script src="./market-skins.js?v=23"></script><script>(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x},btn=(txt,cls,fn)=>{const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b},tell=s=>$('status').textContent=s;
+function cardImage(c,cls){const img=el('img',cls);if(c.onlineId)online.fetchImage(img,c.onlineId);else img.src=c.img;img.alt=c.name;img.loading='lazy';img.decoding='async';return img}
+const NORMAL=[{"id":"TN-052","name":"未開封保護タコ民","url":"https://ul.h3z.jp/Sh6MHLfd.png"},{"id":"TN-053","name":"即バリタコ民","url":"https://ul.h3z.jp/S5hYJUgD.png"},{"id":"TN-054","name":"タコにゃん","url":"https://ul.h3z.jp/bnmEBuVy.png"},{"id":"TN-055","name":"踏破タコ民","url":"https://ul.h3z.jp/S7HLjlUL.png"},{"id":"TN-056","name":"ナビタコ民","url":"https://ul.h3z.jp/ATPXGlod.png"},{"id":"TN-057","name":"人生寄り道タコ民","url":"https://ul.h3z.jp/6Oah7Clt.png"},{"id":"TN-058","name":"札束タコ民","url":"https://takoyaki-card.com/game/test18/tn058-standing-v409.png"},{"id":"TN-059","name":"さきがけタコ民","url":"https://ul.h3z.jp/xmLzCBc5.png"},{"id":"TN-060","name":"せばだばタコ民","url":"https://ul.h3z.jp/Tc3YjFfX.png"},{"id":"TN-061","name":"舌判定タコ民","url":"https://ul.h3z.jp/ogjx0iYH.png"},{"id":"TN-062","name":"3カウントタコ民","url":"https://ul.h3z.jp/tot992hh.png"},{"id":"TN-063","name":"防水タコ民","url":"https://ul.h3z.jp/rgQAaYlN.png"},{"id":"TN-064","name":"ドリフトタコ民","url":"https://ul.h3z.jp/rlYuiRAs.png"},{"id":"TN-065","name":"法廷タコ民","url":"https://ul.h3z.jp/0Ulb8wkg.png"},{"id":"TN-066","name":"返し職人タコ民","url":"https://ul.h3z.jp/VD8XA3M5.png"},{"id":"TN-067","name":"潮見カキ民","url":"https://ul.h3z.jp/8BhDiea2.png"},{"id":"TN-068","name":"覚悟タコ民・護","url":"https://ul.h3z.jp/A9aPv60h.png"},{"id":"TN-069","name":"覚悟タコ民・盛","url":"https://ul.h3z.jp/OjTFeHgl.png"}];
+let zone=0,tab='fair',walkToken=0,walkTimer=0,count=5;
+const shops=[['クロ',61,'wood',4,'いらっしゃいませ！'],['タコ民',58,'wood',1,'いらっしゃいませ！'],['なな',66,'ice',3,'見ていってね！'],['みなと',59,'gold',3,'新入荷！'],['たこぴ🐙',54,'rainbow',7,'みんな買うたこ🐙']].map(([name,n,skin,num,speech],i)=>{
+ const avatar=NORMAL.find(c=>c.id==='TN-0'+n);
+ return {id:i===4?'me':String(i),name,skin,speech,color:i===4?'gold':'rust',characterId:avatar.id,url:avatar.url,items:Array.from({length:num},(_,j)=>({card:window.MARKET_CARDS[(i*17+j*5)%83]}))};
+});
+window.SOCIAL_AVATAR={catalog:()=>NORMAL,current:()=>NORMAL[2]};
+window.MARKET_VENDOR_SPEECH={read:()=>shops[4].speech};
+const find=id=>shops.find(x=>x.id===id),online={state:{enabled:true},offers:id=>find(id).items},skinFor=id=>window.MARKET_SKINS.find(x=>x.id===find(id).skin),ownerName=id=>find(id).name,remote=()=>true,PER_ZONE=4,zoneCount=()=>1,activeBooths=()=>[...shops.slice(0,count-1),shops[4]];
+const marketAvatarScales=Object.freeze({'TN-063':1.15,'TN-060':1.15,'TN-055':1.10,'SCR-072':.6375,'SCR-071':.68,'SCR-070':.7225});
+const marketRaisedVendors=new Set(['SCR-070','SCR-071','SCR-072']);
+function marketAvatarScale(id){return marketAvatarScales[id]??1}
+const marketCharacterByUrl=new Map(window.SOCIAL_AVATAR.catalog().map(c=>[c.url,c.id]));
+function scaleMarketSprite(sprite,id){const scale=marketAvatarScale(id);if(scale!==1)sprite.style.setProperty('--market-avatar-scale',String(scale))}
+const sampleVendorSpeech=Object.freeze({a:'掘り出し物あるよ！',b:'レアカード入荷！',c:'お気軽にどうぞ♪',d:'交換気分でのぞいてね',e:'ゆっくり見てって！',f:'推しカードを探そう！'});
+function placeVendorSpeech(shop,person,bubble,ground){
+ // The sprite is object-fit:contain, anchored at the bottom; calculate the drawn image top.
+ const r=person.getBoundingClientRect(),s=shop.getBoundingClientRect(),g=ground.getBoundingClientRect();
+ if(!r.width||!r.height||!bubble.offsetHeight)return;
+ const height=person.naturalWidth?Math.min(r.height,r.width*person.naturalHeight/person.naturalWidth):r.height;
+ const head=r.bottom-height;
+ const top=Math.max(g.top+6,head-bubble.offsetHeight-7)-s.top;
+ bubble.style.top=top+'px';bubble.style.bottom='auto';
+}
+function drawFair(){
+ const avatar=window.SOCIAL_AVATAR.current(),allBooths=activeBooths(),meBooth=allBooths.find(s=>s.id==='me');meBooth.url=avatar.url;meBooth.characterId=avatar.id;meBooth.compact=['TN-055','TN-056'].includes(avatar.id);
+ const ground=$('fairGround');ground.replaceChildren();const speechPositions=[];zone=Math.max(0,Math.min(zone,zoneCount()-1));$('zoneLabel').textContent='第'+(zone+1)+'区画 / 全'+zoneCount()+'区画';$('zonePrev').disabled=zone===0;$('zoneNext').disabled=zone>=zoneCount()-1;
+ const player=el('div','fairPlayer'),walkingArt=cardImage({img:meBooth.url,name:'自分のタコ民'},'fairPlayerArt');
+ scaleMarketSprite(walkingArt,avatar.id);player.append(walkingArt,el('span','','あなた'));player.style.left='50%';player.style.top='91%';
+ const step=(x,y)=>{player.style.left=x+'%';player.style.top=y+'%'};
+ const visible=allBooths.filter(s=>s.id!=='me').slice(zone*PER_ZONE,(zone+1)*PER_ZONE);visible.push(meBooth);if(visible.length===1){const empty=el('p','fairEmptyNotice','ほかの出店者はまだいません。');ground.append(empty);}
+ // Keep the four corner positions; reserve slot 3 for the local shop.
+ document.querySelector('.zoneNav').hidden=zoneCount()<=1;
+ const full=visible.length===5;
+ ground.classList.toggle('fiveEqual',full);
+ const positions=full?[{x:26,y:20},{x:78,y:26},{x:22,y:76},{x:75,y:82},{x:47,y:48.5}]:[{x:23,y:25},{x:77,y:30},{x:25,y:73},{x:75,y:77},{x:50,y:48}];
+ const visitorSlots=[0,1,2,4];
+ if(visible.length<5){
+  const park=el('div','park414');park.setAttribute('aria-hidden','true');if(visible.length===4)Object.assign(park.style,{left:'38%',bottom:'42%',width:'24%'});
+  ground.append(park);
+ }
+ for(const [i,stall] of visible.entries()){const slot=stall.id==='me'?3:visitorSlots[i],{x,y}=positions[slot];
+  const offers=online.state.enabled?online.offers(stall.id):[],shop=btn('','fairBooth booth-'+stall.color,()=>{
+   clearTimeout(walkTimer);const token=++walkToken;
+   if(slot===4)step(47,79);
+   else step(x<50?43:57,Math.min(94,y+15));
+   const finish=()=>{if(token===walkToken&&tab==='fair')enterBooth(stall.id)};
+   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else walkTimer=setTimeout(finish,560);
+  });
+  if(slot===4)shop.style.zIndex='5';
+  if(full&&slot===2)shop.classList.add('lowerLeft');
+  if(full&&slot===3)shop.classList.add('lowerRight');
+  shop.style.left=x+'%';shop.style.top=y+'%';shop.setAttribute('aria-label',stall.id==='me'?'自分のカード棚':stall.name+'のカード棚');
+  const skin=skinFor(stall.id);
+  const sign=el('div','boothSign',stall.id==='me'?'自分の棚':stall.name+'の棚');
+  const person=cardImage({img:stall.url,name:stall.name},stall.compact?'boothPerson compactVendor':'boothPerson'),table=el('div','boothTable'),display=el('div','boothDisplay');
+  const vendorId=stall.characterId||marketCharacterByUrl.get(stall.url);
+  scaleMarketSprite(person,vendorId);
+  if(slot===3&&stall.id==='me'&&vendorId==='SCR-072')person.style.translate='0 -13px';
+  if(slot===3&&stall.id==='me'&&vendorId==='TN-054')person.style.translate='0 -23px';
+  if(marketRaisedVendors.has(vendorId))person.classList.add('raisedVendor');
+  for(const l of offers.slice(0,3))display.append(cardImage(l.card,'boothCard'));
+  if(!offers.length)display.append(el('span','boothEmpty',stall.id==='me'?'＋ カードを並べる':'売り切れ'));
+  const stock=el('div','boothStock',offers.length?offers.length+'枚':stall.id==='me'?'出店準備中':'また来てね');
+  if(skin.counter){
+   shop.classList.add('counterBooth');
+   const wrap=el('div','counterWrap'),art=cardImage({img:skin.art,name:''},'counterArt');
+   art.alt='';art.setAttribute('aria-hidden','true');
+   const shopOwnerName=ownerName(stall.id),suffix='のショップ',shopName=shopOwnerName+suffix,label=el('div','counterName');
+   const chars=Array.from(shopOwnerName),suffixWidth=Array.from(suffix).length*.68;
+   const twoLines=chars.length+suffixWidth>10;
+   const split=twoLines?Math.min(chars.length,Math.ceil((chars.length+suffixWidth)/2)):chars.length;
+   const lines=twoLines?[{name:chars.slice(0,split).join(''),suffix:''},{name:chars.slice(split).join(''),suffix}]:[{name:shopOwnerName,suffix}];
+   const longest=Math.max(...lines.map(line=>Array.from(line.name).length+Array.from(line.suffix).length*.68));
+   const layout=skin.layout;
+   if(layout){
+    wrap.style.aspectRatio='80 / '+layout.h;
+    wrap.style.setProperty('--counter-card-bottom',(100-layout.cardY)+'%');
+    wrap.style.setProperty('--counter-name-top',layout.nameY+'%');
+    wrap.style.setProperty('--counter-name-side',((100-layout.nameWidth)/2)+'%');
+   }
+   const fitWidth=layout?layout.nameWidth-5:54;
+   const size=Math.min(twoLines?6.8:11,fitWidth/Math.max(1,longest));
+   label.style.fontSize='min('+(twoLines?12:16)+'px,'+size.toFixed(2)+'cqw)';
+   label.className='counterName'+(twoLines?' counterNameTwo':'');
+   label.title=shopName;label.setAttribute('aria-label',shopName);
+   for(const line of lines){
+    const row=el('span','counterNameLine');
+    if(line.name)row.append(el('span','counterOwnerName',line.name));
+    if(line.suffix)row.append(el('span','counterNameSuffix',line.suffix));
+    label.append(row);
+   }
+   display.className='counterCards';wrap.append(art,display,label);shop.append(person,wrap,stock);
+  }else{table.append(display);shop.append(sign,setBoothSkin(shop,skin),person,table,stock)}
+  const message=stall.away?'留守番営業中':stall.id==='me'?window.MARKET_VENDOR_SPEECH.read():remote(stall.id)?stall.speech||'':sampleVendorSpeech[stall.id];
+  if(message){
+   const bubble=el('span','vendorSpeech',message);
+   shop.append(bubble);shop.setAttribute('aria-label',(stall.id==='me'?'自分のカード棚':stall.name+'のカード棚')+'。'+message);
+   const place=()=>{
+    placeVendorSpeech(shop,person,bubble,ground);
+    if(!full)return;
+    bubble.style.translate='none';
+    const r=bubble.getBoundingClientRect(),bounds=ground.getBoundingClientRect();
+    const obstacles=Array.from(ground.querySelectorAll('.counterWrap,.counterCards,.boothStock,.boothPerson,.vendorSpeech'))
+     .filter(n=>!shop.contains(n)&&n.style.visibility!=='hidden').map(n=>n.getBoundingClientRect());
+    const dx=[0,-5,5,-10,10,-15,15,-20,20].find(d=>
+     r.left+d>=bounds.left+3&&r.right+d<=bounds.right-3&&
+     !obstacles.some(b=>r.left+d<b.right+3&&r.right+d>b.left-3&&r.top<b.bottom+3&&r.bottom+5>b.top));
+    bubble.style.visibility=dx===undefined?'hidden':'visible';
+    if(dx!==undefined)bubble.style.translate=dx+'px 0';
+   };speechPositions.push(place);
+   person.addEventListener('load',()=>ground.positionVendorSpeech?.(),{once:true});
+  }
+  ground.append(shop);
+ }
+ ground.append(player);
+ const positionSpeech=()=>{if(full)ground.querySelectorAll('.vendorSpeech').forEach(b=>b.style.visibility='hidden');speechPositions.forEach(place=>place())};
+ ground.positionVendorSpeech=positionSpeech;requestAnimationFrame(positionSpeech);
+ ground.onclick=e=>{if(e.target.closest?.('button'))return;clearTimeout(walkTimer);walkToken++;const r=ground.getBoundingClientRect();const y=Math.max(15,Math.min(94,(e.clientY-r.top)/r.height*100));
+  step(Math.max(43,Math.min(57,(e.clientX-r.left)/r.width*100)),visible.length===5&&y>=34&&y<81?81:y)};
+}
+function enterBooth(id){
+ $('caption').textContent=ownerName(id)+'のショップ ・ '+find(id).items.length+'枚';
+ $('samples').replaceChildren(...find(id).items.map(x=>cardImage(x.card,'sampleCard')));
+ $('details').showModal();
+}
+for(const b of document.querySelectorAll('[data-count]'))b.onclick=()=>{
+ clearTimeout(walkTimer);count=Number(b.dataset.count);
+ for(const t of document.querySelectorAll('[data-count]'))t.setAttribute('aria-pressed',String(t===b));
+ drawFair();
+};
+document.fonts?.ready.then(()=>$('fairGround').positionVendorSpeech?.());
+window.addEventListener('resize',()=>$('fairGround').positionVendorSpeech?.());
+drawFair();
+})();</script></body></html>

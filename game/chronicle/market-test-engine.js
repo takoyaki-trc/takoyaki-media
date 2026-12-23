@@ -1,0 +1,17 @@
+/* Isolated test ledger. No production storage or network writes. */
+function createMarketTest(cards,skins=[]){
+const catalog=new Map(cards.map(c=>[c.id,c])),MAX=999999999999,accounts=new Map([['me',{name:'あなた',wallet:500000,stock:{}}],['a',{name:'まるさん',wallet:1000000,stock:{}}],['b',{name:'こむぎさん',wallet:1000000,stock:{}}],['c',{name:'ななさん',wallet:1000000,stock:{}}],['d',{name:"ぽんさん",wallet:1000000,stock:{}}],['e',{name:"おもちさん",wallet:1000000,stock:{}}],['f',{name:"そらさん",wallet:1000000,stock:{}}],['buyer',{name:'テスト購入者',wallet:1000000000,stock:{}}]]),listings=new Map(),history=[];let seq=0;
+const skinCatalog=new Map(skins.map(s=>[s.id,s])),ownedSkins=new Set(['wood']);let equippedSkin='wood';
+function skinState(){return {equipped:equippedSkin,owned:[...ownedSkins]}}
+function buySkin(id){const s=skinCatalog.get(id);if(!s||!Number.isSafeInteger(s.price)||s.price<0||s.price>MAX)throw Error('外観が見つかりません');if(ownedSkins.has(id))throw Error('購入済みです');const a=acc('me');if(a.wallet<s.price)throw Error('OCTOが足りません');a.wallet-=s.price;ownedSkins.add(id);equippedSkin=id;return skinState()}
+function equipSkin(id){if(!skinCatalog.has(id)||!ownedSkins.has(id))throw Error('先に外観を購入してください');equippedSkin=id;return skinState()}
+function acc(id){const a=accounts.get(id);if(!a)throw Error('ユーザーが見つかりません');return a}
+const count=(a,id)=>a.stock[id]||0,valid=n=>Number.isSafeInteger(n)&&n>0&&n<=MAX;
+function add(seller,id,price,qty=1){if(!catalog.has(id)||!valid(price)||!Number.isSafeInteger(qty)||qty<1||qty>99||!valid(price*qty))throw Error('価格または枚数が不正です');const a=acc(seller);if(count(a,id)<qty)throw Error('所持枚数が足りません');a.stock[id]=count(a,id)-qty;const l={key:'L'+(++seq),seller,id,price,qty,status:'open'};listings.set(l.key,l);return {...l}}
+function buy(buyer,key,qty=1){const l=listings.get(key);if(!l||l.status!=='open'||!Number.isSafeInteger(qty)||qty<1||qty>l.qty)throw Error('売り切れ、または出品終了です');if(buyer===l.seller)throw Error('自分の出品は購入できません');const a=acc(buyer),b=acc(l.seller),cost=l.price*qty;if(!valid(cost)||a.wallet<cost||b.wallet+cost>MAX)throw Error('残高が不足しています');a.wallet-=cost;b.wallet+=cost;a.stock[l.id]=count(a,l.id)+qty;l.qty-=qty;if(!l.qty)l.status='sold';history.unshift({buyer,seller:l.seller,id:l.id,qty,cost});return {cost,id:l.id,qty}}
+function cancel(seller,key){const l=listings.get(key);if(!l||l.seller!==seller||l.status!=='open')throw Error('取り消せる出品がありません');const a=acc(seller);a.stock[l.id]=count(a,l.id)+l.qty;l.qty=0;l.status='cancelled'}
+for(const rank of ['N','R','SR','UR','LR','SA'])cards.filter(c=>c.rarity===rank).slice(0,3).forEach((c,i)=>{acc('me').stock[c.id]=i===0?3:2;const seller=['a','b','c'][i];acc(seller).stock[c.id]=3;add(seller,c.id,({N:1000,R:5000,SR:18000,UR:75000,LR:160000,SA:220000})[rank]*(i+1),2)});
+// Extra sample vendors use the same official card catalog and isolated ledger.
+for(const [i,seller] of ['d','e','f'].entries()){const pool=cards.filter(c=>['N','R','SR','UR','LR','SA'].includes(c.rarity));for(const c of pool.slice(6+i*4,10+i*4)){acc(seller).stock[c.id]=2;add(seller,c.id,({N:1200,R:5500,SR:19000,UR:80000,LR:165000,SA:225000})[c.rarity],2)}}
+return {catalog:cards,account:id=>({...acc(id),stock:{...acc(id).stock}}),list:()=>Array.from(listings.values(),l=>({...l})).filter(l=>l.status==='open'),history:()=>history.map(h=>({...h})),add,buy,cancel,skinState,buySkin,equipSkin};
+}
