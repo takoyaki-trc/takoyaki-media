@@ -7,7 +7,7 @@
 - 公開本番URL: https://takoyaki-card.com/game/chronicle/ （旧URL https://takoyaki-card.com/game/test18/ は互換維持）
 - 開発元の `game/test18/` と公開 `game/chronicle/` は同じGit treeを指す。今後のゲーム更新ごとに両者を同一treeへ更新すること。Cloudflare Workerの既存ビルド元は変更しない。
 - ゲームの街: https://takoyaki-card.com/town/
-- 今回確認した main のゲームタイトル表記: **v4.95**
+- 今回確認した main のゲームタイトル表記: **v4.96**
 - OP単独ページも v3.60、親参照 v=360。
 - 上記はソース確認。公開サイトへの配信完了、iPhone/Android 実機動作は未確認。
 - OP・タコ民ガチャ共通の透過扉素材：`opening-summon-gate-v349.webp`（161×220、WebP、blob `9bde4ed0210d0bd4db5bcaec8e4909ae247a5e14`）。
@@ -34,6 +34,9 @@
 - たこ焼きJETの既存キャラごとの必殺技・サポート仕様、部屋での自動動作とセリフを維持。
 
 ## 4. 直近の修正状況（main のソースで確認済み）
+### v4.96
+- ゲームの街と同じGoogle Analytics 4測定IDを用い、タイトル、育成、制作、図鑑、ランキング、JET、広場、訪問、クエスト、奉納、フリマ、所持カード、タワー、バトルの主要画面を固定の仮想ページ名/パスで計測。7つの本番HTMLから共通 chronicle-analytics.js?v=496 を読み込む。同一オリジンの埋め込み画面は親へ送信を委譲し、連続同画面を重複計上しない。プレイヤー名、カード名、入力値、ゲーム内残高、URLクエリは手動送信項目に含めない。独立OPと本編内OPの二重計測を回避。模擬DOM画面遷移14件・独立ページ3件・重複/情報漏えいチェックとJS構文を確認。Google側の拡張計測「ブラウザ履歴に基づくページ変更」が有効なら追加の自動ページビューが発生しうるため、管理者が確認すること。GA受信・実機未確認。Worker/GAS・セーブ・ゲームルールは変更なし。
+
 ### v4.95
 - クリエイターズカード完成画面のX投稿・投稿文コピーで共用するURLを https://takoyaki-card.com/game/chronicle/ に変更。投稿文・報酬・カード保存処理は維持。coreキャッシュ495、表示版v4.95。関数の出力比較とcore構文を確認。Worker/GAS変更なし。公開配信・スマホ実機は別途確認。
 
