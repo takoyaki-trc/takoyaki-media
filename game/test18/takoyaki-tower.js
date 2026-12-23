@@ -2,7 +2,7 @@
 (async()=>{
  const fromPlaza=new URLSearchParams(location.search).get('from')==='plaza';
  if(!globalThis.TowerUnlock?.isUnlocked()) {document.getElementById('towerMain').hidden=true;document.getElementById('towerLockedPage').hidden=false;return}
- if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=485'}
+ if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=486'}
  const MAX_FLOOR=TOWER_MAX,PAGE_SIZE=24,demo=TowerOnline;
  const fmt=n=>n.toLocaleString('ja-JP'),mult=f=>(1+demo.floor(f).losses/10).toFixed(1)+'倍';
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
@@ -49,15 +49,16 @@
   if(!Number.isInteger(f)||f<1||f>MAX_FLOOR)return;
   userScrolling=false;clearTimeout(scrollTimer);
   const previous=current;current=f;const [lo,hi]=bounds(f),nodes=[];renderLo=lo;renderHi=hi;for(let i=hi;i>=lo;i--)nodes.push(rowFor(i));
+  if(lo===1){const base=el('div','tower-foundation'),stone=el('div','tower-start-plinth');base.setAttribute('aria-label','タワーのスタート地点');stone.append(el('span','tower-start-cap'),el('strong','tower-start-plate','START'),el('span','tower-start-step'));base.append(stone);nodes.push(base)}
   $tower('tower').replaceChildren(...nodes);$tower('range').textContent=lo+'～'+hi+'F';$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);
   const zone=towerSky(f);$tower('towerViewport').dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];
   $tower('up').disabled=f===MAX_FLOOR;$tower('down').disabled=f===1;hud();
   const view=$tower('towerViewport'),tower=$tower('tower');
   const row=tower.querySelector('[data-floor="'+f+'"]');
   if(row){
-   // Empty space at the physical tower ends makes 1F and 999F centerable too.
+   // Centerable ends: 999F has sky above, 1F has a solid foundation and ground below.
    const edge=Math.max(10,(view.clientHeight-row.offsetHeight)/2);
-   tower.style.paddingTop=(hi===MAX_FLOOR?edge:0)+'px';tower.style.paddingBottom=(lo===1?edge:0)+'px';
+   tower.style.paddingTop=(hi===MAX_FLOOR?edge:0)+'px';tower.style.paddingBottom='0px';const base=tower.querySelector('.tower-foundation');if(base)base.style.height=edge+'px';
    const yFor=r=>Math.max(0,r.getBoundingClientRect().top-view.getBoundingClientRect().top-view.clientTop+view.scrollTop-view.clientHeight/2+r.offsetHeight/2);
    if(scroll){const prev=tower.querySelector('[data-floor="'+previous+'"]');if(pending&&prev&&previous!==f){view.scrollTop=yFor(prev);view.scrollTo({top:yFor(row),behavior:reduced?'instant':'smooth'})}else view.scrollTop=yFor(row);}
   }
@@ -75,7 +76,7 @@
   $tower('floorTitle').textContent=f+'F ／ '+c.name+'フロア';const {name,rank}=masterLabels(f,r,t);$tower('detailName').textContent=name;$tower('detailRank').textContent=rank;
   $tower('detailAmount').textContent=fmt(demo.fee(f,c.fee))+' OCTO';$tower('detailMultiplier').textContent=mult(f);$tower('challengeFloor').hidden=!!demo.debt||f!==demo.position||r.owner==='mine'||!!demo.last&&demo.last.floor===f&&!demo.pending&&f!==999;$tower('detailHint').textContent='勝利報酬 '+fmt(c.fee)+' OCTO。 '+(f!==demo.position?'閲覧中のフロアです。サイコロで止まった階に挑戦できます。':r.owner==='mine'?'自分のフロアです。':demo.last?.floor===f&&!demo.pending&&f!==999?'この階の対戦は終了しました。次のサイコロへ。':r.owner==='other'?'フロアマスターとのカードバトルに挑戦できます。':'マスター不在のため、この階の強さに応じたCPU守護者と対戦します。勝利するとマスターになれます。')
  }
- function showDetail(f){detailFloor=f;current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);for(const row of $tower('tower').children)row.setAttribute('aria-current',String(Number(row.dataset.floor)===f));const zone=towerSky(f);$tower('towerViewport').dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('detailResult').textContent='';updateDetail();$tower('floorDialog').showModal()}
+ function showDetail(f){detailFloor=f;current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);for(const row of $tower('tower').querySelectorAll('.floor-row'))row.setAttribute('aria-current',String(Number(row.dataset.floor)===f));const zone=towerSky(f);$tower('towerViewport').dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('detailResult').textContent='';updateDetail();$tower('floorDialog').showModal()}
  
  $tower('jumpForm').onsubmit=e=>{e.preventDefault();const raw=$tower('jumpFloor').valueAsNumber;if(!pending&&Number.isInteger(raw)&&raw>=1&&raw<=MAX_FLOOR){$tower('searchDialog').close();setCurrent(raw)}};
  $tower('up').onclick=()=>{if(!pending)setCurrent(Math.min(MAX_FLOOR,current+6))};
@@ -84,9 +85,9 @@
  $tower('centerFloor').onclick=()=>{if(!pending)setCurrent(demo.position)};
  window.addEventListener('resize',()=>{if(!pending)setCurrent(current)});
  const viewport=$tower('towerViewport');
- function nearestFloor(){const midpoint=viewport.getBoundingClientRect().top+viewport.clientHeight/2;let best=current,dist=Infinity;for(const row of $tower('tower').children){const b=row.getBoundingClientRect(),d=Math.abs(b.top+b.height/2-midpoint);if(d<dist){dist=d;best=Number(row.dataset.floor)}}return best}
+ function nearestFloor(){const midpoint=viewport.getBoundingClientRect().top+viewport.clientHeight/2;let best=current,dist=Infinity;for(const row of $tower('tower').querySelectorAll('.floor-row')){const b=row.getBoundingClientRect(),d=Math.abs(b.top+b.height/2-midpoint);if(d<dist){dist=d;best=Number(row.dataset.floor)}}return best}
  function userStart(){if(!pending){userScrolling=true;clearTimeout(scrollTimer);scrollTimer=setTimeout(finishScroll,900)}}
- function finishScroll(){if(!userScrolling||pending)return;userScrolling=false;const f=nearestFloor();const lo=renderLo,hi=renderHi;if((hi<MAX_FLOOR&&f>=hi-3)||(lo>1&&f<=lo+3)){setCurrent(f);return}current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);const zone=towerSky(f);viewport.dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('up').disabled=f===MAX_FLOOR;$tower('down').disabled=f===1;for(const row of $tower('tower').children)row.setAttribute('aria-current',String(Number(row.dataset.floor)===f))}
+ function finishScroll(){if(!userScrolling||pending)return;userScrolling=false;const f=nearestFloor();const lo=renderLo,hi=renderHi;if((hi<MAX_FLOOR&&f>=hi-3)||(lo>1&&f<=lo+3)){setCurrent(f);return}current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);const zone=towerSky(f);viewport.dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('up').disabled=f===MAX_FLOOR;$tower('down').disabled=f===1;for(const row of $tower('tower').querySelectorAll('.floor-row'))row.setAttribute('aria-current',String(Number(row.dataset.floor)===f))}
  for(const ev of ['pointerdown','touchstart','wheel','keydown'])viewport.addEventListener(ev,userStart,{passive:true});
  viewport.addEventListener('scroll',()=>{if(userScrolling){clearTimeout(scrollTimer);scrollTimer=setTimeout(finishScroll,140)}},{passive:true});
  for(const [button,dialog,close] of [['settingsButton','settingsDialog','closeSettings'],['searchButton','searchDialog','closeSearch'],['rankingButton','rankingDialog','closeRanking']]){$tower(button).onclick=()=>{if(!pending)$tower(dialog).showModal()};$tower(close).onclick=()=>$tower(dialog).close()}
@@ -97,7 +98,7 @@
   try{const c=demo.pending||await demo.startChallenge();if(!c||!demo.save())throw Error('対戦データを保存できません。');
    if($tower('floorDialog').open)$tower('floorDialog').close();
    setCurrent(demo.position);await window.TowerScene.cutin('BATTLE','battle');
-   location.href='./creator-battle-test.html?v=485&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
+   location.href='./creator-battle-test.html?v=486&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
   }catch(e){pending=null;hud();showError(e);$tower('detailResult').textContent=e.message;}
  }
  $tower('challengeFloor').onclick=enterBattle;$tower('towerChallenge').onclick=enterBattle;
