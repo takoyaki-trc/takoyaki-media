@@ -2,12 +2,12 @@
 (async()=>{
  const fromPlaza=new URLSearchParams(location.search).get('from')==='plaza';
  if(!globalThis.TowerUnlock?.isUnlocked()) {document.getElementById('towerMain').hidden=true;document.getElementById('towerLockedPage').hidden=false;return}
- if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=477'}
- const MAX_FLOOR=TOWER_MAX,PAGE_SIZE=12,demo=TowerOnline;
+ if(fromPlaza){const back=document.getElementById('towerBack');back.textContent='← 広場へ';back.href='./social-preview.html?v=483'}
+ const MAX_FLOOR=TOWER_MAX,PAGE_SIZE=24,demo=TowerOnline;
  const fmt=n=>n.toLocaleString('ja-JP'),mult=f=>(1+demo.floor(f).losses/10).toFixed(1)+'倍';
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
  const $tower=id=>document.getElementById(id);
- let current=demo.position,detailFloor=demo.position,pending=null,travelFloor=null,refreshing=false,landingFloor=null;
+ let current=demo.position,detailFloor=demo.position,pending=null,travelFloor=null,refreshing=false,landingFloor=null,userScrolling=false,scrollTimer=0,renderLo=1,renderHi=24;
  const colorFor=towerColor, floorRank=towerRank;
  function masterFor(f){if(towerJackpot(f))return null;const r=demo.floor(f);return ['mine','other'].includes(r.owner)?TRAINERS.find(t=>t.id===r.trainer)||null:null}
  function masterLabels(f,r,t){const playerOwned=r.owner==='mine'||r.owner==='other';return playerOwned?{name:r.username||t?.name||'タコ民',rank:r.owner==='mine'?'👑 自分':'👑 '+(t?.name||'タコ民')}:{name:'マスター不在',rank:'CPU戦 '+floorRank(f)}}
@@ -43,20 +43,21 @@
   if(jp)art.classList.add('jackpot-asset');else if(t)art.append(avatar(t));if(owned||demo.floor(f).owner==='other')art.append(el('span','master-crown','👑'));
   row.append(info,art,master);row.onclick=()=>{if(!pending)showDetail(f)};return row
  }
- const bounds=f=>{const lo=Math.max(1,Math.min(MAX_FLOOR-PAGE_SIZE+1,f-5));return [lo,Math.min(MAX_FLOOR,lo+PAGE_SIZE-1)]};
+ const bounds=f=>{const lo=Math.max(1,Math.min(MAX_FLOOR-PAGE_SIZE+1,f-11));return [lo,Math.min(MAX_FLOOR,lo+PAGE_SIZE-1)]};
  function hud(){ $tower('playerFloor').textContent=(travelFloor??demo.position)+'F';$tower('diceCount').textContent=String(demo.remaining);$tower('rollDice').disabled=!demo.ready||refreshing||!!pending||demo.remaining===0||demo.position===MAX_FLOOR||!!demo.pending||!!demo.debt;$tower('towerDebt').hidden=!demo.debt;$tower('towerDebtPay').disabled=!!pending||refreshing;$tower('towerDebtAmount').textContent=demo.debt?fmt(demo.debt.amount)+' OCTO':'';$tower('towerChallenge').hidden=!demo.pending||!!demo.debt;$tower('towerChallenge').textContent=demo.pending?demo.pending.floor+'F 対戦へ':'' }
  function setCurrent(f,{scroll=true}={}){
   if(!Number.isInteger(f)||f<1||f>MAX_FLOOR)return;
-  const previous=current;current=f;const [lo,hi]=bounds(f),nodes=[];for(let i=hi;i>=lo;i--)nodes.push(rowFor(i));
+  userScrolling=false;clearTimeout(scrollTimer);
+  const previous=current;current=f;const [lo,hi]=bounds(f),nodes=[];renderLo=lo;renderHi=hi;for(let i=hi;i>=lo;i--)nodes.push(rowFor(i));
   $tower('tower').replaceChildren(...nodes);$tower('range').textContent=lo+'～'+hi+'F';$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);
   const zone=towerSky(f);$tower('towerViewport').dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];
-  $tower('up').disabled=hi===MAX_FLOOR;$tower('down').disabled=lo===1;hud();
+  $tower('up').disabled=f===MAX_FLOOR;$tower('down').disabled=f===1;hud();
   const view=$tower('towerViewport'),tower=$tower('tower');
   const row=tower.querySelector('[data-floor="'+f+'"]');
   if(row){
    // Empty space at the physical tower ends makes 1F and 999F centerable too.
    const edge=Math.max(10,(view.clientHeight-row.offsetHeight)/2);
-   tower.style.paddingTop=edge+'px';tower.style.paddingBottom=edge+'px';
+   tower.style.paddingTop=(hi===MAX_FLOOR?edge:0)+'px';tower.style.paddingBottom=(lo===1?edge:0)+'px';
    const yFor=r=>Math.max(0,r.getBoundingClientRect().top-view.getBoundingClientRect().top-view.clientTop+view.scrollTop-view.clientHeight/2+r.offsetHeight/2);
    if(scroll){const prev=tower.querySelector('[data-floor="'+previous+'"]');if(pending&&prev&&previous!==f){view.scrollTop=yFor(prev);view.scrollTo({top:yFor(row),behavior:reduced?'instant':'smooth'})}else view.scrollTop=yFor(row);}
   }
@@ -76,27 +77,35 @@
  }
  function showDetail(f){detailFloor=f;current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);for(const row of $tower('tower').children)row.setAttribute('aria-current',String(Number(row.dataset.floor)===f));const zone=towerSky(f);$tower('towerViewport').dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('detailResult').textContent='';updateDetail();$tower('floorDialog').showModal()}
  
- $tower('jumpForm').onsubmit=e=>{e.preventDefault();const raw=$tower('jumpFloor').valueAsNumber;if(!pending&&Number.isInteger(raw)&&raw>=1&&raw<=MAX_FLOOR)setCurrent(raw)};
- $tower('up').onclick=()=>{if(!pending)setCurrent(Math.min(MAX_FLOOR,bounds(current)[1]+1))};
- $tower('down').onclick=()=>{if(!pending)setCurrent(Math.max(1,bounds(current)[0]-1))};
+ $tower('jumpForm').onsubmit=e=>{e.preventDefault();const raw=$tower('jumpFloor').valueAsNumber;if(!pending&&Number.isInteger(raw)&&raw>=1&&raw<=MAX_FLOOR){$tower('searchDialog').close();setCurrent(raw)}};
+ $tower('up').onclick=()=>{if(!pending)setCurrent(Math.min(MAX_FLOOR,current+6))};
+ $tower('down').onclick=()=>{if(!pending)setCurrent(Math.max(1,current-6))};
  $tower('closeFloor').onclick=()=>$tower('floorDialog').close();
  $tower('centerFloor').onclick=()=>{if(!pending)setCurrent(demo.position)};
- window.addEventListener('resize',()=>{if(!pending&&current===demo.position)setCurrent(current)});
+ window.addEventListener('resize',()=>{if(!pending)setCurrent(current)});
+ const viewport=$tower('towerViewport');
+ function nearestFloor(){const midpoint=viewport.getBoundingClientRect().top+viewport.clientHeight/2;let best=current,dist=Infinity;for(const row of $tower('tower').children){const b=row.getBoundingClientRect(),d=Math.abs(b.top+b.height/2-midpoint);if(d<dist){dist=d;best=Number(row.dataset.floor)}}return best}
+ function userStart(){if(!pending){userScrolling=true;clearTimeout(scrollTimer);scrollTimer=setTimeout(finishScroll,900)}}
+ function finishScroll(){if(!userScrolling||pending)return;userScrolling=false;const f=nearestFloor();const lo=renderLo,hi=renderHi;if((hi<MAX_FLOOR&&f>=hi-3)||(lo>1&&f<=lo+3)){setCurrent(f);return}current=f;$tower('viewFloor').textContent=f+'F';$tower('jumpFloor').value=String(f);const zone=towerSky(f);viewport.dataset.sky=String(zone);$tower('zoneName').textContent=TOWER_SKIES[zone][1];$tower('up').disabled=f===MAX_FLOOR;$tower('down').disabled=f===1;for(const row of $tower('tower').children)row.setAttribute('aria-current',String(Number(row.dataset.floor)===f))}
+ for(const ev of ['pointerdown','touchstart','wheel','keydown'])viewport.addEventListener(ev,userStart,{passive:true});
+ viewport.addEventListener('scroll',()=>{if(userScrolling){clearTimeout(scrollTimer);scrollTimer=setTimeout(finishScroll,140)}},{passive:true});
+ for(const [button,dialog,close] of [['settingsButton','settingsDialog','closeSettings'],['searchButton','searchDialog','closeSearch'],['rankingButton','rankingDialog','closeRanking']]){$tower(button).onclick=()=>{if(!pending)$tower(dialog).showModal()};$tower(close).onclick=()=>$tower(dialog).close()}
+ const audioBtn=document.querySelector('.top .chronicleBgmButton');if(audioBtn)$tower('towerSoundSlot').append(audioBtn);
+ try{if(parent!==window&&parent.document.getElementById('plaza407')){$tower('exitTowerHost').hidden=false;$tower('exitTowerHost').onclick=()=>parent.document.getElementById('plaza407').close()}}catch{}
+
  async function enterBattle(){if(pending||refreshing||!demo.ready||demo.debt||towerJackpot(demo.position))return;pending={};hud();
   try{const c=demo.pending||await demo.startChallenge();if(!c||!demo.save())throw Error('対戦データを保存できません。');
    if($tower('floorDialog').open)$tower('floorDialog').close();
    setCurrent(demo.position);await window.TowerScene.cutin('BATTLE','battle');
-   location.href='./creator-battle-test.html?v=482&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
+   location.href='./creator-battle-test.html?v=483&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
   }catch(e){pending=null;hud();showError(e);$tower('detailResult').textContent=e.message;}
  }
  $tower('challengeFloor').onclick=enterBattle;$tower('towerChallenge').onclick=enterBattle;
- $tower('help').onclick=()=>$tower('helpDialog').showModal();
+ $tower('help').onclick=()=>{$tower('settingsDialog').close();$tower('helpDialog').showModal()};
  $tower('closeHelp').onclick=$tower('helpDone').onclick=()=>$tower('helpDialog').close();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const pips={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
- function paintFace(root,n){root.replaceChildren(...Array.from({length:9},(_,i)=>el('span',pips[n].includes(i+1)?'pip on':'pip')))}
- for(const face of $tower('dieCube').children)paintFace(face,Number(face.dataset.face));
- paintFace($tower('diceIcon'),5);
+ window.TowerDiceFX.paint($tower('dieCube'),'normal');
+ window.TowerDiceFX.face($tower('diceIcon'),'normal',5);
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,reduced?Math.min(ms,70):ms));
  async function animateRetreat(r){
   if(!r?.retreat||!r.id||pending)return;
@@ -117,10 +126,9 @@
  async function rollAndClimb(){
   if(pending||refreshing||demo.pending||demo.debt||!demo.ready)return;pending={};hud();try{pending=await demo.roll()}catch(e){pending=null;hud();showError(e);await refresh();return}if(!pending)return;hud();$tower('towerNotice').hidden=true;
   const dialog=$tower('diceDialog'),cube=$tower('dieCube'),stage=$tower('diceStage');
-  const [rx,ry]=({1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]})[pending.die];
-  cube.style.setProperty('--die-end-x',(1080+rx)+'deg');cube.style.setProperty('--die-end-y',(720+ry)+'deg');stage.classList.remove('rolling','landed');$tower('rollResult').textContent='ROLL!';dialog.showModal();
-  if(!reduced){void stage.offsetWidth;stage.classList.add('rolling');await wait(2050)}
-  stage.classList.remove('rolling');stage.classList.add('landed');$tower('rollResult').textContent=pending.die+'！';await wait(900);dialog.close();stage.classList.remove('landed');
+  window.TowerDiceFX.orient(cube,pending.die);stage.classList.remove('rolling','landed');$tower('rollResult').textContent='ROLL!';dialog.showModal();
+  if(!reduced){void stage.offsetWidth;stage.classList.add('rolling');window.TowerDiceFX.bounces(stage,'nori');await wait(2050)}
+  stage.classList.remove('rolling');stage.classList.add('landed');window.TowerDiceFX.burst(stage,'sauce');$tower('rollResult').textContent=pending.die+'！';await wait(900);dialog.close();stage.classList.remove('landed');
   const total=pending.to-pending.from;const counter=$tower('moveCounter');counter.hidden=false;
   travelFloor=pending.from;counter.textContent='0 / '+total;setCurrent(travelFloor);
   for(let i=1;i<=total;i++){await wait(440);travelFloor=pending.from+i;counter.textContent=i+' / '+total+'　'+travelFloor+'F';setCurrent(travelFloor)}
@@ -131,8 +139,8 @@
  }
  $tower('rollDice').onclick=rollAndClimb;
  $tower('diceDialog').oncancel=e=>e.preventDefault();
- async function refresh(){if(pending||refreshing||document.hidden)return;refreshing=true;try{await demo.refresh();$tower('onlineStatus').textContent='オンライン '+demo.season;setCurrent(current,{scroll:current===demo.position});if($tower('floorDialog').open)updateDetail();renderRanking()}catch(e){showError(e)}finally{refreshing=false;hud()}}
- function showError(e){$tower('onlineStatus').textContent=e.message;$tower('rollDice').disabled=true}
+ async function refresh(){if(pending||refreshing||userScrolling||document.hidden)return;refreshing=true;try{await demo.refresh();$tower('onlineStatus').textContent='オンライン '+demo.season;if(!userScrolling)setCurrent(current);if($tower('floorDialog').open)updateDetail();renderRanking()}catch(e){showError(e)}finally{refreshing=false;hud()}}
+ function showError(e){$tower('onlineStatus').textContent=e.message;$tower('towerNotice').textContent=e.message;$tower('towerNotice').hidden=false;$tower('rollDice').disabled=true}
  function renderRanking(){const root=$tower('towerRanking');root.replaceChildren(...demo.ranking.map((x,i)=>{const all=x.wins+x.losses+x.draws;return el('li','', x.name+'　'+x.highest+'F　勝率 '+(all?Math.round(100*x.wins/all):0)+'%')}))}
  hud();try{await demo.refresh();current=demo.position;setCurrent(current);await announceResult();renderRanking();$tower('onlineStatus').textContent='オンライン '+demo.season;if(demo.pending)showDetail(demo.position)}catch(e){showError(e)}
  $tower('onlineRefresh').onclick=refresh;setInterval(refresh,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});

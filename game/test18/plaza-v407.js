@@ -59,7 +59,7 @@
   headerObserver=null;
   panel.classList.remove('atPlaza426');
   avatarButton.onclick=null;
-  panel.classList.remove('market427');
+  panel.classList.remove('market427','tower483');
   area.querySelector('strong').textContent='タコ民交流広場';
   avatarButton.textContent='アバター変更';
   avatarButton.removeAttribute('aria-label');
@@ -126,9 +126,9 @@
   child.onload=()=>{
    if(frame!==child)return;
    resetHeader();
-   try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else bindMarket(child.contentDocument)}catch{}
+   try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else if(child.contentDocument?.getElementById('towerMain')){panel.classList.add('tower483')}else bindMarket(child.contentDocument)}catch{}
   };
-  child.src='./social-preview.html?v=477';
+  child.src='./social-preview.html?v=483';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
