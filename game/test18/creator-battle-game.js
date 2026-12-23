@@ -45,8 +45,8 @@ async function play(){
  await pause(600);if(game!==g)return;g.phase='reveal';renderBattle();
  await pause(480);if(game!==g)return;
  showAttackCutin(g);await pause(2680);if(game!==g)return;hideAttackCutin();
- g.phase='charge';updateBattleActors(g);await pause(380);if(game!==g)return;
- g.phase='damage';renderBattle();await pause(420);if(game!==g)return;
+ g.phase='charge';updateBattleActors(g);window.TowerSfx?.play('attack');await pause(380);if(game!==g)return;
+ g.phase='damage';renderBattle();window.TowerSfx?.play(r.q.total>0?'hurt':r.p.total>0?'hit':'block');await pause(420);if(game!==g)return;
  await Promise.all([flyDamage('my',r.q.total,g),flyDamage('cpu',r.p.total,g)]);if(game!==g)return;
  const mh=serverTurn?serverTurn.myHP:Math.max(0,g.myHP-r.q.total),ch=serverTurn?serverTurn.cpuHP:Math.max(0,g.cpuHP-r.p.total);
  await Promise.all([animateHP('my',g.myHP,mh,g.myMax,g),animateHP('cpu',g.cpuHP,ch,g.cpuMax,g)]);if(game!==g)return;

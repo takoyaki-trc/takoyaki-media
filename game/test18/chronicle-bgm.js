@@ -149,9 +149,9 @@ function sync(){
  }).catch(e=>{if(token===request)activeTrack="";console.warn("Chronicle BGM:",e);});
 }
 // Core calls this synchronously after title/room changes; polling remains for overlays/iframe states.
-window.__chronicleBgmController=Object.freeze({sceneChanged:sync});
+window.__chronicleBgmController=Object.freeze({sceneChanged:sync,audioOutput:()=>enabled&&ownsMusic()&&!pageInactive&&!document.hidden&&ctx?.state==='running'?{ctx,master}:null});
 function unlock(){if(!enabled||!claimMusic())return;unlocked=true;ensureContext();sync()}
-const btns=[];function paint(){for(const b of btns){b.textContent=enabled?"♪ ON":"♪ OFF";b.setAttribute("aria-pressed",String(enabled));b.setAttribute("aria-label",enabled?"BGMをオフにする":"BGMをオンにする");}}
+const btns=[];function paint(){for(const b of btns){b.textContent=enabled?"♪ ON":"♪ OFF";b.setAttribute("aria-pressed",String(enabled));b.setAttribute("aria-label",enabled?(get("towerMain")||get("battleHud")?"音楽・効果音をオフにする":"BGMをオフにする"):(get("towerMain")||get("battleHud")?"音楽・効果音をオンにする":"BGMをオンにする"));}}
 function mount(parent,extra=""){if(!parent)return;const b=document.createElement("button");b.type="button";b.className="chronicleBgmButton "+extra;b.addEventListener("click",()=>{enabled=!enabled;try{localStorage.setItem(key,enabled?"1":"0")}catch(e){}paint();if(enabled)unlock();else stop(true);});parent.append(b);btns.push(b);}
 const css=document.createElement("style");css.textContent=".chronicleBgmButton{flex:0 0 auto;min-height:32px!important;padding:4px 7px!important;border:1px solid #b99a60!important;border-radius:5px!important;background:#252432!important;color:#ffeac0!important;font:bold 11px system-ui,sans-serif!important;white-space:nowrap!important;cursor:pointer;touch-action:manipulation}.chronicleBgmTitle{position:absolute;top:28px;right:10px;z-index:4}.chronicleBgmButton[aria-pressed=false]{opacity:.75}#dxGameHost .dxTop{gap:4px;padding-left:6px;padding-right:6px}#dxGameHost .dxTop span{min-width:0;overflow:hidden;text-overflow:ellipsis}.chronicleMovieTools{gap:4px!important}.chronicleMovieTools button{padding-left:6px!important;padding-right:6px!important}";
 document.head.append(css);
