@@ -11,10 +11,19 @@
  const roster=read('test18_takoyaki_life_roster_v1');if(Array.isArray(roster))for(const r of roster)add(r,true);
  return [...best.values()].sort((a,b)=>b.total-a.total)}
  function art(r){const c=catalog().find(c=>c.id===r?.trainer);const n=el('span','statue-figure '+(r?'metal-'+Math.min(r.rank,3):'vacant'));if(c?.url){const im=el('img');im.src=c.url;im.alt=c.name;im.onerror=()=>{im.remove();n.append(el('span','statue-empty','🏆'))};n.append(im)}else n.append(el('span','statue-empty',r?'🏆':'＋'));return n}
- function paint(b){const r=data?.ranking?.[0];b.replaceChildren(art(r),el('span','statue-plinth',r?'黄金像 '+r.name:'黄金像建立'),el('span','statue-price',r?fmt(r.amount)+' OCTO':'月間奉納ランキング'));b.setAttribute('aria-label','黄金像・奉納ランキング')}
+ function paint(b){
+ const r=data?.ranking?.[0],plinth=el('span','statue-plinth'),face=el('span','statue-plinth-face');
+ const name=r?String(r.name||'名称未設定'):data?'奉納受付中':problem?'確認できません':'建立者を確認中';
+ const label=el('span','statue-plinth-label',r?'建立者':'黄金像の台座');
+ const owner=el('strong','statue-plinth-owner',name);owner.title=name;
+ face.append(label,owner);if(r)face.append(el('small','statue-price',fmt(r.amount)+' OCTO'));
+ plinth.append(el('span','statue-plinth-top'),face,el('span','statue-plinth-base'));
+ b.replaceChildren();if(r)b.append(art(r));b.append(plinth);
+ b.setAttribute('aria-label','黄金像・奉納ランキング、'+name+(r?'、奉納 '+fmt(r.amount)+' OCTO':''));
+ }
  function repaint(){document.querySelectorAll('.plazaStatue').forEach(paint)}
  async function request(token,payload){const res=await fetch(API,{method:payload?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,...(payload?{'Content-Type':'application/json'}:{})},...(payload?{body:JSON.stringify(payload)}:{})});let x;try{x=await res.json()}catch{throw Error('黄金像サーバーの更新をお待ちください')}if(!res.ok){const e=Error(x.error||'黄金像を読み込めません');e.terminal=x.committed===false;throw e}if(!x.season||!Array.isArray(x.ranking))throw Error('黄金像サーバーの更新をお待ちください');return x}
- async function refresh(force=false){if(loading)return loading;const token=window.CreatorCardSession?.get();if(!token)return;if(!force&&Date.now()-lastFetch<30000)return;loading=request(token).then(x=>{data=x;problem='';lastFetch=Date.now();repaint()}).catch(e=>{problem=e.message}).finally(()=>loading=null);return loading}
+ async function refresh(force=false){if(loading)return loading;const token=window.CreatorCardSession?.get();if(!token)return;if(!force&&Date.now()-lastFetch<30000)return;loading=request(token).then(x=>{data=x;problem='';lastFetch=Date.now();repaint()}).catch(e=>{problem=e.message;repaint()}).finally(()=>loading=null);return loading}
  async function open(){if(document.getElementById('statueDialog'))return;const d=el('dialog','statue-dialog');d.id='statueDialog';document.body.append(d);d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>d.remove());d.showModal();
  function render(){d.replaceChildren();const head=el('div','statue-head');head.append(el('h2','','タコ民黄金像'),el('span','',data?.season||'月間ランキング'));d.append(head);
  const close=el('button','statue-close','閉じる');close.disabled=busy;close.onclick=()=>d.close();
