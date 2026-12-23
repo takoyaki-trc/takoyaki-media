@@ -12,6 +12,7 @@ const validId=s=>typeof s==="string"&&s.length>0&&s.length<=160;
 const normalizeTrainer=t=>{if(!t||!TRAINERS.some(x=>x.id===t.id)||!STAT_KEYS.every(k=>integer(t.stats?.[k],0,999)))throw Error("育成済みタコ民を選択してください");return {id:t.id,stats:Object.fromEntries(STAT_KEYS.map(k=>[k,t.stats[k]]))}};
 import {schema as walletSchema} from "./common-octo.js";
 import {notRetired} from "./creator-retirement.js";
+import {questEarned,applyQuestDice} from "./tower-quests.js";
 const MAX=999999999999;
 const q=(env,s,...a)=>env.DB.prepare(s).bind(...a);
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -46,7 +47,7 @@ function normalizeDeck(ds,all){
 const getF=(s,f)=>s.floors[f]||{owner:null,losses:0};
 const fee=(s,f)=>Math.round(base(f)*(10+getF(s,f).losses)/10);
 function challenge(s,p,id){if(jp(p.position)||getF(s,p.position).owner===id)return;p.pending={id:crypto.randomUUID(),floor:p.position,battle:null}}
-function player(s,me){return s.players[me.player_id]||(s.players[me.player_id]={name:me.username,position:1,day:today(),remaining:10,highest:1,wins:0,losses:0,draws:0,pending:null,last:null,rolls:{}})}
+function player(s,me){return s.players[me.player_id]||(s.players[me.player_id]={name:me.username,position:1,day:today(),remaining:0,questVersion:1,questCredit:0,highest:1,wins:0,losses:0,draws:0,pending:null,last:null,rolls:{}})}
 function view(s,p,id,m,w,debt){const floors={};for(const [f,r] of Object.entries(s.floors))floors[f]={owner:r.owner===id?"mine":r.owner?"other":"cpu",trainer:r.trainer?.id||null,username:r.name||null,losses:r.losses,stats:r.trainer?.stats||null};return {economy:"live-v1",season:m,position:p.position,remaining:p.remaining,pending:p.pending&&{id:p.pending.id,floor:p.pending.floor,started:!!p.pending.battle},last:p.last,jackpot:s.jackpot,wallet:{balance:w.balance},debt:debt?{amount:debt.amount,floor:debt.floor}:null,floors,ranking:Object.values(s.players).sort((a,b)=>b.highest-a.highest||b.wins-a.wins).slice(0,30).map(x=>({name:x.name,highest:x.highest,wins:x.wins,losses:x.losses,draws:x.draws}))}}
 function snapshot(b){return {trainer:b.trainer,opponent:b.opponent,opponentName:b.opponentName,deck:b.deck,deckIds:b.deck.map(c=>c.id),round:b.round,myHP:b.myHP,cpuHP:b.cpuHP,myMax:b.myMax,cpuMax:b.cpuMax,used:b.used,log:b.log,done:b.done}}
 function descend(p){const n=die(),mult=[1,2,3,0][Math.floor(Math.random()*4)],from=p.position,to=Math.max(1,from-n*mult);p.position=to;return {die:n,multiplier:mult,from,to,angel:mult===0}}
@@ -84,6 +85,7 @@ async function act(env,s,p,me,d,w,debt,m){
   const c=b.deck.find(x=>x.id===d.card),op=b.cpu[b.round-1];if(!c||!op)throw Error("カードが不正です");
   const r=result(c,op,b.trainer.stats,b.opponent.stats,b.myHP,b.cpuHP);b.myHP=Math.max(0,b.myHP-r.q.total);b.cpuHP=Math.max(0,b.cpuHP-r.p.total);b.used.push(c.id);b.log.push({round:b.round,mine:c.name,theirs:op.name,dealt:r.p.total,received:r.q.total});b.done=finish(b.myHP,b.cpuHP,b.round);const turn={r,cpu:op,myHP:b.myHP,cpuHP:b.cpuHP,done:b.done,last:null};let event=null;
   if(b.done){
+   const battleDay=p.day;(p.questBattles||={})[battleDay]=(Number(p.questBattles[battleDay])||0)+1;
    const f=p.position,old=getF(s,f),outcome=battleOutcome(b.myHP,b.cpuHP,b.myMax,b.cpuMax),key=m+":"+id+":battle:"+d.id;
    if(old.owner!==b.ownerAtStart)p.last={id:key,floor:f,outcome:"stale",delta:0,paid:0,multiplier:1+old.losses/10};
    else if(outcome==="win"){p.wins++;s.floors[f]={owner:id,name:p.name,trainer:b.trainer,deck:b.defense,losses:0};p.last={id:key,floor:f,outcome,amount:base(f),delta:base(f),multiplier:1};event=settlement(key,base(f))}
@@ -120,9 +122,10 @@ export async function handleLiveTower(env,me,d){
  for(let attempt=0;attempt<8;attempt++){
   const row=await q(env,"SELECT rev,payload FROM tower_live_seasons WHERE month=?",m).first(),w=await wallet(env,id),debt=await outstanding(env,id);
   if(!w)return reply({error:"先に共通OCTOを同期してください"},409);
-  const s=JSON.parse(row.payload),existing=s.players[id],p=player(s,me),reset=p.day!==today();
-  if(reset){p.day=today();p.remaining=10;p.rolls={}}
-  if(d.action==="view"&&existing&&!reset)return reply(view(s,p,id,m,w,debt));
+  const s=JSON.parse(row.payload),existing=s.players[id],p=player(s,me),date=today();
+  if(date.slice(0,7)!==m)return reply({error:"月が変わりました。更新してください"},409);
+  const earned=await questEarned(env,id,m),changed=applyQuestDice(p,earned,date);
+  if(d.action==="view"&&existing&&!changed)return reply(view(s,p,id,m,w,debt));
   let extra={};try{if(d.action!=="view")extra=await act(env,s,p,me,d,w,debt,m)}catch(e){return reply({error:e.message},409)}
   const {event,...response}=extra,payload=JSON.stringify(s);
   if(new TextEncoder().encode(payload).length>1500000)return reply({error:"タワーサーバーの上限に達しました"},503);
