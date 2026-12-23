@@ -549,22 +549,22 @@ function themeDrawingScore(topic){
  return {score,colorMatch:Math.round(colorFit*100),coverage:Math.round(coverage*100),structure:Math.round(composition*100)};
 }
 
-// Sale-price lottery: 95% = 1–9,999; 4.9% = 10,000–99,998;
-// 0.1% = 99,999. Within each band, expensive outcomes become progressively rarer.
+// Score-based normal reward, plus 4.9% premium and 0.1% jackpot.
+// High scores guarantee a meaningful payout; rare prizes never lower it.
 function drawCardSalePrice(score){
- // High-value prizes retain 5% total probability (including 0.1% jackpot).
- // Ordinary payouts scale strongly with drawing quality; a masterpiece never earns single digits.
- const quality=Math.max(0,Math.min(1,score/100));
+ score=Math.max(0,Math.min(100,Number(score)||0));
+ const [min,max]=score>=100?[75000,95000]:
+  score>=98?[50000,75000]:score>=96?[35000,50000]:score>=92?[20000,35000]:
+  score>=88?[12000,20000]:score>=80?[8000,14000]:score>=72?[4500,8500]:
+  score>=48?[800,4500]:score>=23?[80,1200]:[1,350];
  const roll=Math.random();
  if(roll<.001)return 99999;
  if(roll<.05){
-  const u=Math.pow(Math.random(),2.7);
-  return Math.max(10000,Math.min(99998,10000+Math.floor(89998*u*(.2+.8*quality))));
+  const floor=Math.max(10000,max),u=Math.pow(Math.random(),2.7);
+  return Math.min(99998,floor+Math.floor((99998-floor)*u*(.2+.8*score/100)));
  }
- const min=score>=98?9000:score>=88?6500:score>=72?3500:score>=48?800:score>=23?80:1;
- const max=score>=98?9999:score>=88?9999:score>=72?8000:score>=48?4500:score>=23?1200:350;
  const u=Math.pow(Math.random(),score>=88?1.2:1.6);
- return Math.max(min,Math.min(9999,min+Math.floor((max-min)*u)));
+ return Math.min(max,min+Math.floor((max-min+1)*u));
 }
 function takopiDetailedReview(score,tier,price,evaluation,topic,title=''){
  const theme=(topic&&topic.name)||'今回のお題',name=title||'このカード';
@@ -600,7 +600,7 @@ const CREATOR_ATTRIBUTE_STYLES={
  '自然':{color:'#26733c',mark:['000001111','000111111','001111111','011111110','011101100','111011000','110110000','011000000','100000000']},
  '無':{color:'#555b6a',mark:['000010000','000111000','001111100','011111110','111111111','011111110','001111100','000111000','000010000']}
 };
-function drawCreatorAttributeStrip(x,meta){
+function drawCreatorAttributeStrip(x,meta,fontFamily='"Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif'){
  const name=CUSTOM_ATTRIBUTES.includes(meta.attribute)?meta.attribute:({'雷':'炎','風':'自然','土':'自然','地':'自然','光':'無','闇':'無'})[meta.attribute]||'無';
  const style=CREATOR_ATTRIBUTE_STYLES[name],gold='#eac27a';
  x.save();x.fillStyle='#21160e';x.fillRect(104,651,594,48);
@@ -609,10 +609,17 @@ function drawCreatorAttributeStrip(x,meta){
  for(const v of [285,491]){x.beginPath();x.moveTo(v,652);x.lineTo(v,698);x.stroke()}
  x.fillStyle='#fff1be';
  for(let row=0;row<style.mark.length;row++)for(let col=0;col<9;col++)if(style.mark[row][col]==='1')x.fillRect(115+col*4,657+row*4,4,4);
- x.textBaseline='middle';x.textAlign='center';x.font='bold 26px "Noto Sans JP", sans-serif';x.fillStyle='#fff';x.fillText(name+'属性',218,675,126);
+ function stripText(value,px,py,size,width,color,align){
+  x.textBaseline='middle';x.textAlign=align;x.font='700 '+size+'px '+fontFamily;x.fillStyle=color;
+  // Canvas glyph weights can fall back to a lighter face on Safari; keep strokes readable.
+  x.strokeStyle=color;x.lineWidth=Math.max(.45,size*.021);x.lineJoin='round';
+  if(typeof x.strokeText==='function')x.strokeText(String(value),px,py,width);
+  x.fillText(String(value),px,py,width);
+ }
+ stripText(name+'属性',218,675,26,126,'#fff','center');
  for(const [left,stat,value] of [[285,'ATK',meta.attack],[491,'DEF',meta.defense]]){
-  x.textAlign='left';x.font='bold 23px "Noto Sans JP", sans-serif';x.fillStyle=gold;x.fillText(stat,left+12,675,57);
-  x.textAlign='right';x.font='bold 33px "Noto Sans JP", sans-serif';x.fillStyle='#fff3d9';x.fillText(String(value),left+194,675,123);
+  stripText(stat,left+12,675,23,57,gold,'left');
+  stripText(value,left+194,675,33,123,'#fff3d9','right');
  }
  x.restore();
 }

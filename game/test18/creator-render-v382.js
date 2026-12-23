@@ -1,6 +1,23 @@
 // Loaded after chronicle-core.js. Keep the existing JPEG format and card metadata.
 const CUSTOM_CARD_FRAME='./creator-frame-v375.png';
-function renderCustomCard(art,title,meta){return new Promise(resolve=>{
+const CREATOR_NOTO_FONT='"Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+const CREATOR_FALLBACK_FONT='"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+// Explicitly request every used Japanese glyph at both weights; CSS display=swap alone
+// does not wait for font subsets before canvas permanently rasterizes the card.
+async function prepareCreatorFont(title,meta){
+ const author=meta.creator_name||meta.creatorName||window.TakominCollection?.profileName?.()||'タコ民';
+ const sample=[title,meta.rarity,meta.attribute,meta.skill,meta.skillEffect,meta.sideEffect,meta.flavor,meta.ownerQuote,meta.number,author,'無題のトレカ 炎水自然無属性 ATK DEF 0123456789 必殺技 副作用 カードストーリー 店主の一言 Illust. ほどほどにしてください。たまに自分がびっくりする。'].join(' ');
+ if(!document.fonts?.load)return CREATOR_FALLBACK_FONT;
+ let timer;
+ try{
+  const ready=Promise.all([500,700].map(weight=>document.fonts.load(weight+' 32px "Noto Sans JP"',sample))).then(faces=>faces.every(f=>f.length>0));
+  const ok=await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(()=>resolve(false),4200)})]);
+  return ok?CREATOR_NOTO_FONT:CREATOR_FALLBACK_FONT;
+ }catch{return CREATOR_FALLBACK_FONT}finally{clearTimeout(timer)}
+}
+async function renderCustomCard(art,title,meta){
+ const fontFamily=await prepareCreatorFont(title,meta);
+ return new Promise(resolve=>{
  const frame=new Image();frame.onload=()=>{
   const c=document.createElement('canvas');c.width=800;c.height=1096;const x=c.getContext('2d');
   x.fillStyle='#150e07';x.fillRect(0,0,800,1096);
@@ -30,12 +47,15 @@ function renderCustomCard(art,title,meta){return new Promise(resolve=>{
   function finish(){
    x.drawImage(frame,0,0,800,1096);
    const gold='#f4ce7c',cream='#fff3d9';
-   function font(size,bold=true){x.font=(bold?'bold ':'')+size+'px "Noto Sans JP", sans-serif'}
+   function font(size,bold=true){x.font=(bold?'700 ':'500 ')+size+'px '+fontFamily}
    function label(value,px,py,size,width,color=cream,align='left',bold=true){
     const s=String(value??'');
     font(size,bold);
     while(size>14&&x.measureText(s).width>width)font(--size,bold);
-    x.textBaseline='alphabetic';x.textAlign=align;x.fillStyle=color;x.fillText(s,px,py,width);
+    x.textBaseline='alphabetic';x.textAlign=align;x.fillStyle=color;
+    x.strokeStyle=color;x.lineJoin='round';x.lineWidth=Math.max(.38,size*(bold ? .032 : .020));
+    if(typeof x.strokeText==='function')x.strokeText(s,px,py,width);
+    x.fillText(s,px,py,width);
    }
    function gradient(y,h,colors){
     const g=x.createLinearGradient(0,y,0,y+h);
@@ -64,7 +84,7 @@ function renderCustomCard(art,title,meta){return new Promise(resolve=>{
    label(rarity,0,rarity.length>1?19:26,rarity.length>1?51:73,78,['N','R'].includes(rarity)?'#fffde5':'#28170e','center');
    x.restore();
    x.fillStyle='#190e08';x.fillRect(104,651,594,352);
-   drawCreatorAttributeStrip(x,meta);
+   drawCreatorAttributeStrip(x,meta,fontFamily);
    // Fit complete phrases to the measured width, preserving the final line.
    function block(value,left,top,width,height,maxSize,rowsMax,bold=false){
     const str=String(value||'').replace(/\s+/g,' ').trim();
