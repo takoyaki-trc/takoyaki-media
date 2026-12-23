@@ -128,15 +128,19 @@
    resetHeader();
    try{const main=child.contentDocument?.getElementById('socialMain');if(main){bindHeader(main);ready=true;redraw();refresh()}else if(child.contentDocument?.getElementById('towerMain')||child.contentDocument?.body?.classList.contains('tower-battle')||(child.contentDocument?.getElementById('towerBattleNotice')&&new URL(child.contentWindow.location.href).searchParams.has('tower'))){panel.classList.add('tower483')}else bindMarket(child.contentDocument)}catch{}
   };
-  child.src='./social-preview.html?v=490';
+  child.src='./social-preview.html?v=491';
   area.append(child);panel.showModal();back.focus();
  }
  title.onclick=()=>enter(true);foot.onclick=()=>enter(false);
+ let questTraining=false;
+ function resumeTraining(){const resume=document.getElementById('chronicleContinue');if(window.__chronicleTitleActive&&resume&&!resume.disabled)resume.click()}
+ window.PlazaQuestOpenTraining=()=>{if(!panel.open)return;questTraining=true;panel.close()};
+ if(location.hash==='#quest-training') {history.replaceState(null,'',location.pathname+location.search);window.addEventListener('load',resumeTraining,{once:true})}
  back.onclick=()=>panel.close();
  panel.onclose=()=>{
   resetHeader();ready=false;frame?.remove();frame=null;redraw();
   if(window.__chronicleTitleActive)chronicleWalletRefresh();else render();
-  refresh()
+  refresh();if(questTraining){questTraining=false;resumeTraining()}
  };
  window.addEventListener('pageshow',refresh);
  document.addEventListener('visibilitychange',refresh);

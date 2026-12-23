@@ -1,9 +1,10 @@
 import {DatabaseSync} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {handleLiveTower} from '../tower-live.js';
-import {handleQuests,questWeek,questBalance,applyQuestDice} from '../tower-quests.js';
+import {handleQuests,questWeek,questBalance,applyQuestDice,dailyPlan} from '../tower-quests.js';
 import {schema} from '../common-octo.js';
 import {TRAINERS} from '../tower-rules.js';
+const actualNow=Date.now;Date.now=()=>Date.parse('2026-12-24T03:00:00Z');
 const db=new DatabaseSync(':memory:');
 db.exec("CREATE TABLE players(player_id TEXT PRIMARY KEY); CREATE TABLE custom_cards(card_id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, rarity TEXT, card_data TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,image_key TEXT);");
 const wrap=(s,args=[])=>({bind:(...a)=>wrap(s,a),run:async()=>run(s,args),first:async()=>db.prepare(s).get(...args),all:async()=>({results:db.prepare(s).all(...args)})});
@@ -86,3 +87,10 @@ const weekDates=Array.from({length:3},(_,i)=>{const d=new Date(q.week+'T00:00:00
 if(weekDates.length===3){for(const date of weekDates)db.prepare("INSERT OR IGNORE INTO tower_quest_activities VALUES(?,?,?,?)").run('a','market',date,date);assert.equal((await quest('a','view')).weekly.find(x=>x.id==='shopper').progress,3);await claim('a','shopper',409,'weekly');}
 console.log('PASS daily/weekly quest progress, 15 daily rewards, weekly extra, replay protection and retained dice');
 console.log('PASS CPU win, ownership validation, server card values, PVP loss and split, duplicate, debt block+resume, real jackpot and roll replay');
+
+const themes=new Set();for(let i=0;i<7;i++){const date='2026-12-'+String(25+i).padStart(2,'0'),plan=dailyPlan(date);themes.add(plan.theme);assert.ok(plan.defs.length>=6);assert.equal(new Set(plan.defs.map(x=>x[0])).size,plan.defs.length);assert.ok(plan.defs.every(x=>x[4]===3));assert.ok(plan.defs.filter(x=>x[0]!=='battle').length>=5)}assert.equal(themes.size,7);
+assert.deepEqual(dailyPlan('2026-12-25').defs,dailyPlan('2027-01-01').defs);
+Date.now=()=>Date.parse('2026-12-25T03:00:00Z');q=await quest('a','view');assert.equal(q.theme,'街をめぐる日');assert.equal(q.daily.length,6);assert.equal(q.daily.find(x=>x.id==='visit').target,2);
+assert.equal(q.daily.filter(x=>x.claimed).length,0);assert.equal(q.weekly.filter(x=>x.claimed).length,3);await claim('a','visit',409);await claim('a','battle',400);
+db.prepare('INSERT INTO social_room_events VALUES(?,?,?)').run('a',q.date,'visit');await claim('a','visit',409);db.prepare('INSERT INTO social_room_events VALUES(?,?,?)').run('a',q.date,'visit');assert.equal((await claim('a','visit')).received,3);
+Date.now=actualNow;console.log('PASS seven weekday plans, date rollover, no old period loss, changing target and inactive quest rejection');

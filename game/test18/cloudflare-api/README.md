@@ -7,3 +7,6 @@ Authenticated POST `/pilot/tower-quests`: view/claim daily and weekly dice rewar
 
 ### v0.3.30
 Seven daily quests (choose five) and five weekly (choose three). Added authenticated activity records for local training completion and market visits, per-player unique activity keys and atomic reward cap. Training remains client-reported; no binding changes.
+
+### v0.3.31
+JST weekday daily quest rotation from 2026-12-25; prior date unchanged. Daily cap remains 15 across all daily quest IDs; weekly 30 unchanged. No new D1 schema or bindings.

@@ -12,6 +12,24 @@ const DAILY=[
  ["train","今日のトレーニング","育成ルームでトレーニングを1回行う",1,3,"train"],
  ["market","青空フリマへ","青空フリマを訪れる（購入不要）",1,3,"market"]
 ];
+// Keep today's already-visible quests intact during rollout; rotate at the next 00:00 JST.
+const ROTATION_START="2026-12-25";
+const ROTATION=[
+ ["自由行動の日",{check:1,train:1,market:1,visit:1,stamp:1,gift:1,battle:1}], // Sun
+ ["トレーニングの日",{check:1,train:2,market:1,visit:1,stamp:1,battle:1}],
+ ["ふれあいの日",{check:1,train:1,market:1,visit:2,stamp:2,gift:1}],
+ ["タワーチャレンジの日",{check:1,train:1,market:1,visit:1,stamp:1,battle:2}],
+ ["おすそ分けの日",{check:1,train:1,market:1,visit:1,gift:2,battle:1}],
+ ["街をめぐる日",{check:1,train:1,market:1,visit:2,gift:1,stamp:1}],
+ ["冒険の日",{check:1,train:2,market:1,stamp:1,gift:1,battle:2}]
+];
+const VARIANTS={train:["特訓に励もう","育成ルームでトレーニングを2回行う"],visit:["お宅めぐり","ほかのタコ民の家を2軒訪問する"],stamp:["あいさつの輪","ほかのタコ民2人にスタンプを送る"],gift:["おすそ分け名人","ほかのタコ民2人に手土産を贈る"],battle:["タワー連戦","すごろくタワーのカードバトルを最後まで2回戦う"]};
+export function dailyPlan(date){
+ const weekday=new Date(date+"T00:00:00Z").getUTCDay();
+ if(date<ROTATION_START)return {weekday,theme:"自由行動の日",defs:DAILY};
+ const [theme,targets]=ROTATION[weekday];
+ return {weekday,theme,defs:DAILY.filter(d=>targets[d[0]]).map(d=>targets[d[0]]===1?d:[d[0],...VARIANTS[d[0]],targets[d[0]],d[4],d[5]])};
+}
 const WEEKLY=[
  ["active","タコ民の日課","5日間、掲示板を確認する",5,10,"check"],
  ["friends","街の交流マスター","お宅訪問を7回行う（同じ相手は1日1回）",7,10,"visit"],
@@ -47,8 +65,8 @@ async function snapshot(env,id,date){
  for(const r of events){if(!["visit","stamp","gift"].includes(r.bucket))continue;weekly[r.bucket]+=Number(r.n)||0;if(r.day_jst===date)daily[r.bucket]+=Number(r.n)||0}
  for(const r of activities.results){if(!["train","market"].includes(r.kind))continue;weekly[r.kind]+=Number(r.n)||0;if(r.day_jst===date)daily[r.kind]+=Number(r.n)||0}
  for(const r of tower.results){const p=JSON.parse(r.payload).players[id];if(r.month===month)player=p;for(const [when,n] of Object.entries(p?.questBattles||{})){if(when>=week&&when<=date){weekly.battle+=Number(n)||0;if(when===date)daily.battle+=Number(n)||0}}}
- const claimed=new Set(claims.results.map(r=>r.period+":"+r.quest_id)),earned=claims.results.filter(r=>r.month===month).reduce((n,r)=>n+Number(r.dice),0);
- return {questVersion:1,caps:CAPS,date,week,month,remaining:questBalance(player,earned,date),daily:rows(DAILY,date,daily,claimed),weekly:rows(WEEKLY,week,weekly,claimed)};
+ const plan=dailyPlan(date),claimed=new Set(claims.results.map(r=>r.period+":"+r.quest_id)),earned=claims.results.filter(r=>r.month===month).reduce((n,r)=>n+Number(r.dice),0);
+ return {questVersion:1,caps:CAPS,date,week,month,remaining:questBalance(player,earned,date),weekday:plan.weekday,theme:plan.theme,daily:rows(plan.defs,date,daily,claimed),weekly:rows(WEEKLY,week,weekly,claimed)};
 }
 export async function handleQuests(env,id,d){
  if(!d||!["view","claim","activity"].includes(d.action))return json({error:"不明な操作"},400);
@@ -66,7 +84,7 @@ export async function handleQuests(env,id,d){
  const item=initial[d.group].find(x=>x.id===d.id);if(!item)return json({error:"クエストが不正です"},400);
  if(item.progress<item.target&&!item.claimed)return json({error:"クエストは未達成です"},409);
  if(day()!==date)return json({error:"期間が変わりました。更新してください"},409);
- const ids=initial[d.group].map(x=>x.id),slots=ids.map(()=>"?").join(",");
+ const ids=(d.group==="daily"?DAILY:WEEKLY).map(x=>x[0]),slots=ids.map(()=>"?").join(",");
  const result=await q(env,"INSERT OR IGNORE INTO tower_quest_claims(player_id,period,quest_id,month,dice) SELECT ?,?,?,?,? WHERE (SELECT COALESCE(SUM(dice),0) FROM tower_quest_claims WHERE player_id=? AND period=? AND quest_id IN ("+slots+"))+?<=?",id,period,item.id,initial.month,item.reward,id,period,...ids,item.reward,CAPS[d.group]).run();
  const latest=await snapshot(env,id,date);
  if(!result.meta.changes&&!latest[d.group].find(x=>x.id===item.id)?.claimed)return json({error:"この期間の報酬上限に達しました"},409);
