@@ -1,7 +1,7 @@
 import { handleVault } from "./vault.js";
 import { handlePilot } from "./pilot.js";
 import { jackpotGrantStatus } from "./tower-live.js";
-const VERSION = "0.3.37";
+const VERSION = "0.3.38";
 const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json = (data,status=200) => Response.json(data,{status,headers});
 export default {

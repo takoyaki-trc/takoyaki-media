@@ -56,7 +56,7 @@
   }
   for(const kind of stampKinds){const b=button("","stamp",()=>send(kind));buttons.set(kind,b);row.append(b);}
   const gift=button("","primary",()=>{if(busy||!ready||today.has("gift"))return;const d=modal("bentoGiftPicker","手土産を選ぶ");if(!d)return;d.append(make("p","socialRoomHint","7種類から1個。体力＋20・味ごとの能力アップ。贈るのも食べるのも無料。"));const grid=make("div","socialRoomGrid");for(const f of catalog){const tile=button("","socialRoomTile owned",()=>{d.close();void send("gift",f)});tile.append(foodImg(f),make("b","",f.name),make("small","","体力＋20"),make("small","",window.SocialBentoBonusText(f)));grid.append(tile);}d.append(grid);});buttons.set("gift",gift);bottom.append(gift);
-  const refresh=button("更新","secondary",load);bottom.append(refresh);box.append(row,bottom,status);root.append(box);
+  const refresh=button("更新","secondary",load);bottom.append(refresh);box.append(row,bottom,status);root.append(box);window.RoomNotebook?.mountVisit(root,p);
   async function load(){
    if(busy)return;busy=true;ready=false;draw();status.textContent="交流情報を確認中…";
    try{
@@ -134,7 +134,7 @@
  function home(root,scene,actor,toast){
   const box=make("section","socialHomePanel"),summary=make("p","socialRoomCount","交流情報を確認中…"),stats=make("p","socialRoomHint",""),row=make("div","row");
   async function refresh(){try{const data=await snapshot();if(!box.isConnected)return;summary.textContent="お留守番中のお知らせ：新着 "+fmt(data.stats.unread)+"件";stats.textContent="❤️ 累計いいね "+fmt(data.stats.likes)+" ／ 🎁 未受取 "+fmt(data.stats.pending_gifts)+"個 ／ 受取済み "+fmt(data.stats.received_gifts)+"個";}catch(e){summary.textContent=e.message;stats.textContent="更新で再試行できます。";}}
-  row.append(button("お知らせ","primary",()=>inbox(scene,actor,toast,refresh)),button("月間ランキング","secondary",ranking),button("更新","secondary",refresh));box.append(summary,stats,row);root.append(box);void refresh();
+  row.append(button("お知らせ","primary",()=>inbox(scene,actor,toast,refresh)),button("月間ランキング","secondary",ranking),button("更新","secondary",refresh));box.append(summary,stats,row);root.append(box);window.RoomNotebook?.mountHome(root);void refresh();
  }
  function history(root,scene,actor,toast){
   const box=make("section","socialHomePanel"),row=make("div","row"),list=make("div");row.append(button("届いたお知らせ","primary",()=>inbox(scene,actor,toast,load)),button("月間ランキング","secondary",ranking),button("更新","secondary",load));box.append(row,list);root.append(box);
