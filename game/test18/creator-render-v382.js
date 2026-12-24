@@ -10,7 +10,7 @@ async function prepareCreatorFont(title,meta){
  if(!document.fonts?.load)return CREATOR_FALLBACK_FONT;
  let timer;
  try{
-  const ready=Promise.all([500,700].map(weight=>document.fonts.load(weight+' 32px "Noto Sans JP"',sample))).then(faces=>faces.every(f=>f.length>0));
+  const ready=Promise.all([700].map(weight=>document.fonts.load(weight+' 32px "Noto Sans JP"',sample))).then(faces=>faces.every(f=>f.length>0));
   const ok=await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(()=>resolve(false),4200)})]);
   return ok?CREATOR_NOTO_FONT:CREATOR_FALLBACK_FONT;
  }catch{return CREATOR_FALLBACK_FONT}finally{clearTimeout(timer)}
@@ -47,13 +47,14 @@ async function renderCustomCard(art,title,meta){
   function finish(){
    x.drawImage(frame,0,0,800,1096);
    const gold='#f4ce7c',cream='#fff3d9';
-   function font(size,bold=true){x.font=(bold?'700 ':'500 ')+size+'px '+fontFamily}
+   function font(size,bold=true){x.font='700 '+size+'px '+fontFamily}
    function label(value,px,py,size,width,color=cream,align='left',bold=true){
     const s=String(value??'');
     font(size,bold);
     while(size>14&&x.measureText(s).width>width)font(--size,bold);
     x.textBaseline='alphabetic';x.textAlign=align;x.fillStyle=color;
-    x.strokeStyle=color;x.lineJoin='round';x.lineWidth=Math.max(.38,size*(bold ? .032 : .020));
+    // Safari may rasterize the regular face despite a 700 request. Give every glyph a visible same-color outline.
+    x.strokeStyle=color;x.lineJoin='round';x.lineWidth=Math.max(.8,size*(bold ? .065 : .052));
     if(typeof x.strokeText==='function')x.strokeText(s,px,py,width);
     x.fillText(s,px,py,width);
    }
@@ -67,7 +68,7 @@ async function renderCustomCard(art,title,meta){
     SR:['#ffffff','#d2dbe5','#8692a5'],UR:['#fff8ae','#ffcc36','#ba6904'],
     LR:['#ff7d92','#ffb357','#fff691','#64f2c3','#69caff','#b495ff']
    };
-   label(title||'無題のトレカ',388,164,61,425,gold,'center');
+   label(title||'無題のトレカ',383,164,61,410,gold,'center');
    x.save();x.translate(660,138);
    const edge=gradient(-65,130,['#fff7ad','#eda526','#fff6a2','#b3660d']);
    x.beginPath();

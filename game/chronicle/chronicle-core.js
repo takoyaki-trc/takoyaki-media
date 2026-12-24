@@ -613,7 +613,7 @@ function drawCreatorAttributeStrip(x,meta,fontFamily='"Noto Sans JP", "Hiragino 
  function stripText(value,px,py,size,width,color,align){
   x.textBaseline='middle';x.textAlign=align;x.font='700 '+size+'px '+fontFamily;x.fillStyle=color;
   // Canvas glyph weights can fall back to a lighter face on Safari; keep strokes readable.
-  x.strokeStyle=color;x.lineWidth=Math.max(.45,size*.021);x.lineJoin='round';
+  x.strokeStyle=color;x.lineWidth=Math.max(1,size*.062);x.lineJoin='round';
   if(typeof x.strokeText==='function')x.strokeText(String(value),px,py,width);
   x.fillText(String(value),px,py,width);
  }

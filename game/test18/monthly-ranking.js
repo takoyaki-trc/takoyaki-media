@@ -63,7 +63,7 @@ function jrMonthlyPage(initial,history){
  if(initial==='card'&&!history){const p=document.createElement('div');p.className='jrNote';const open=document.createElement('button');open.type='button';open.className='jrRefreshLink';open.textContent='今月の制作カードを公開・再送';p.append(open);list.before(p);open.onclick=()=>jrRetryCards(update);}
  const safeImage=v=>typeof v==='string'&&/^data:image\/jpeg;base64,\/[A-Za-z0-9+/=]+$/.test(v)&&v.length<=42000?v:'';
  function draw(rows){if(selected==='card')rows=jrUniqueCardRows487(rows,history?3:10);list.replaceChildren();if(!rows.length){list.textContent='まだ記録がありません。';return;}rows.forEach((r,i)=>{const row=document.createElement('div'),compact=selected==='card'&&i>=5;row.className='jrRow jrMonthlyRow'+(selected==='card'?(compact?' jrMonthlyCardCompact':' jrMonthlyCardRow'):'');const place=document.createElement('b');place.className='jrPlace';const rank=r.rank||i+1;place.textContent=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':String(rank);row.append(place);const ch=CHARACTERS.find(c=>c.id===r.characterId);const img=document.createElement('img');img.alt=selected==='card'?'完成カード':'タコ民';const image=selected==='card'?safeImage(r.image):ch?.url;if(compact){}else if(image){img.src=image;img.loading='lazy';row.append(img);}else{const placeholder=document.createElement('span');placeholder.className='jrRankImagePlaceholder';placeholder.textContent=selected==='card'?'🎴':'🐙';row.append(placeholder);}const info=document.createElement('div'),name=document.createElement('b'),sub=document.createElement('small');info.className='jrRankInfo';name.textContent=compact?(r.userName||''):selected==='card'?(r.title||'無題のトレカ'):(r.userName||'');sub.textContent=selected==='card'?'作者：'+r.userName:(ch?.name||'タコ民')+(selected==='training'?' ／ WEEK '+r.week:'');info.append(name);if(!compact)info.append(sub);row.append(info);const score=document.createElement('strong'),value=document.createElement('span'),unit=document.createElement('small');score.className='jrRankScore';value.className='jrRankValue';value.textContent=Number(r.value).toLocaleString();unit.textContent=selected==='card'?'点':selected==='training'?'/ 4,995':'PTS';score.append(value,unit);row.append(score);
- if(selected==='card'&&!compact){row.tabIndex=0;row.setAttribute('role','button');const show=()=>{const d=document.createElement('dialog');d.className='jrCardDialog';const close=document.createElement('button');close.textContent='閉じる ×';close.onclick=()=>d.close();const art=document.createElement('img');if(image)art.src=image;art.alt=r.title||'作品';const desc=document.createElement('p');desc.textContent=(r.title||'')+' ／ '+r.userName+' ／ '+r.value+'点';const review=document.createElement('p');review.textContent='🐙 たこぴの総評：'+(r.review||'');const meta=document.createElement('p');meta.textContent=[r.rarity,r.attribute,'攻撃 '+r.attack,'防御 '+r.defense,r.skill,r.date?new Date(r.date).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'}):''].filter(Boolean).join(' ／ ');d.append(close,art,desc,review,meta);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();};row.onclick=show;row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}};}
+ if(selected==='card'&&!compact){row.tabIndex=0;row.setAttribute('role','button');const show=()=>{const d=document.createElement('dialog');d.className='jrCardDialog';const close=document.createElement('button');close.textContent='閉じる ×';close.onclick=()=>d.close();const art=document.createElement('img');if(image)art.src=image;art.alt=r.title||'作品';const desc=document.createElement('p');desc.textContent=(r.title||'')+' ／ '+r.userName+' ／ '+r.value+'点';const review=document.createElement('p');review.textContent='🐙 たこぴの総評：'+(r.review||'');const meta=document.createElement('p');meta.textContent=[r.rarity,r.attribute,'攻撃 '+r.attack,'防御 '+r.defense,r.skill,r.date?new Date(r.date).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'}):''].filter(Boolean).join(' ／ ');const note=document.createElement('p');note.className='jrCardQualityNote';note.textContent='カード画像を確認中…';meta.className='jrCardReadable';d.append(close,art,note,desc,review,meta);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();void jrCardDetail508(r,image,art,note);};row.onclick=show;row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}};}
  list.append(row);if(selected==='training'&&r.stats){const stats=document.createElement('div');stats.className='jrStats';stats.textContent=ABILITY_KEYS.map(k=>STAT_NAMES[k]+' '+jetRankValue(r.stats[k],999)).join(' ／ ');list.append(stats);}});}
  async function update(){const ticket=++seq,cat=selected;if(races){races.innerHTML=JET_RANK_CATEGORIES.slice(0,6).map(k=>'<button type="button" data-race="'+k+'" aria-pressed="'+(k===cat)+'">'+label(k)+'</button>').join('');races.querySelectorAll('[data-race]').forEach(b=>b.onclick=()=>{selected=b.dataset.race;void update();});}
  list.textContent='読み込み中…';body.querySelector('#jrMonthNote').textContent=cat==='card'?'たこぴの採点100点満点。公開作品から作者ごとに最高得点の1枚を採用。':cat==='training'?'育成終了時の5能力合計。':'防衛戦ごとに最大3回挑戦した中での最高得点。';
@@ -73,10 +73,93 @@ function jrMonthlyPage(initial,history){
  }catch(e){if(ticket===seq&&layer.isConnected)list.textContent='ランキングを取得できません。GASの更新・通信状況を確認してください。端末の記録は保持されています。';}}
  if(sel)sel.onchange=()=>{month=sel.value;void update();};body.querySelector('#jrMonthlyRefresh').onclick=()=>void update();void update();
 }
+// The existing GAS stores only one JPEG (maximum 42,000 characters).
+// Keep that format for older clients; a JPEG COM segment carries the text already printed
+// on the public card, so modern detail views can redraw crisp text without a GAS migration.
+const JR_CARD_JPEG='data:image/jpeg;base64,',JR_CARD_TEXT_TAG='TAKOMIN-CARD-508:';
+const JR_CARD_TEXT_FIELDS={skillEffect:180,sideEffect:180,flavor:400,ownerQuote:180,number:80,creatorName:80};
+function jrCardText508(card){
+ const m=card.cardMeta||{},out={};
+ for(const [k,max] of Object.entries(JR_CARD_TEXT_FIELDS)){
+  const v=k==='creatorName'?(m.creator_name||m.creatorName||card.creator_name||card.creatorName):m[k];
+  if(typeof v==='string')out[k]=Array.from(v).slice(0,max).join('');
+ }
+ return out;
+}
+function jrCardPack508(image,meta){
+ const bytes=new TextEncoder().encode(JR_CARD_TEXT_TAG+JSON.stringify(meta));
+ if(bytes.length>6000)return image;
+ const raw=atob(image.slice(JR_CARD_JPEG.length));
+ if(raw.charCodeAt(0)!==255||raw.charCodeAt(1)!==216)return image;
+ const n=bytes.length+2;
+ return JR_CARD_JPEG+btoa(raw.slice(0,2)+String.fromCharCode(255,254,n>>8,n&255)+String.fromCharCode(...bytes)+raw.slice(2));
+}
+function jrCardUnpack508(image){
+ if(!image||!image.startsWith(JR_CARD_JPEG)||image.length>42000)return null;
+ try{
+  const raw=atob(image.slice(JR_CARD_JPEG.length));
+  if(raw.charCodeAt(0)!==255||raw.charCodeAt(1)!==216||raw.charCodeAt(2)!==255||raw.charCodeAt(3)!==254)return null;
+  const n=raw.charCodeAt(4)*256+raw.charCodeAt(5);
+  if(n<3||n>6002||n+4>raw.length)return null;
+  const json=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(raw.slice(6,n+4),c=>c.charCodeAt(0)));
+  if(!json.startsWith(JR_CARD_TEXT_TAG))return null;
+  const data=JSON.parse(json.slice(JR_CARD_TEXT_TAG.length));if(!data||typeof data!=='object')return null;
+  return jrCardText508({cardMeta:data});
+ }catch{return null;}
+}
+function jrCardLoad508(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});}
+async function jrCardDetail508(r,image,art,note){
+ // Original JPEG is only selected by the exact existing ranking ID, never by title alone.
+ const local=(typeof state!=='undefined'&&Array.isArray(state.madeCards)?state.madeCards:[]).find(c=>r.id&&c.rankingId===r.id&&c.title===r.title&&Number(c.score)===Number(r.value)&&typeof c.image==='string'&&c.image.startsWith(JR_CARD_JPEG));
+ let source=image,embedded=jrCardUnpack508(image),original=false;
+ if(local){
+  try{
+   const own=await jrCardLoad508(local.image);
+   if(art.isConnected){art.src=local.image;note.textContent='原本画像';}
+   const m=jrCardText508(local);
+   if(own.naturalWidth===800&&own.naturalHeight===1096&&typeof m.flavor==='string'&&typeof m.ownerQuote==='string'){source=local.image;embedded=m;original=true;}
+   else return;
+  }catch{}
+ }
+ if(!embedded){note.textContent='以前のランキング用縮小画像です。元画像がないため、下の文字情報もご覧ください。';return;}
+ try{
+  const img=await jrCardLoad508(source);
+  if(Math.abs(img.naturalWidth/img.naturalHeight-800/1096)>.025)throw Error('Unexpected card dimensions');
+  // Extract only the existing illustration slot; no invented/redrawn artwork.
+  const c=document.createElement('canvas');c.width=581;c.height=423;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  x.drawImage(img,194/1391*img.naturalWidth,382/1906*img.naturalHeight,1010/1391*img.naturalWidth,735/1906*img.naturalHeight,0,0,c.width,c.height);
+  const meta={...embedded,rarity:r.rarity,attribute:r.attribute,attack:r.attack,defense:r.defense,skill:r.skill,creatorName:embedded.creatorName||r.userName};
+  if(typeof renderCustomCard!=='function')throw Error('Renderer missing');
+  const rendered=await renderCustomCard(c.toDataURL('image/png'),r.title,meta);
+  if(!rendered.startsWith(JR_CARD_JPEG))throw Error('Renderer fallback');
+  if(art.isConnected){art.src=rendered;note.textContent=original?'原本を基に文字を鮮明に表示しています。':'文字を鮮明に表示しています（イラストは公開用画像）。';}
+ }catch{if(art.isConnected)note.textContent='公開画像を表示しています。下の文字情報もご覧ください。';}
+}
+async function jrCardThumbnail508(card){
+ const img=await jrCardLoad508(card.image),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const meta=jrCardText508(card);
+ // Only the known current card layout can be reconstructed accurately.
+ const compatible=img.naturalWidth===800&&img.naturalHeight===1096&&typeof meta.flavor==='string'&&typeof meta.ownerQuote==='string';
+ let image='';
+ // Favor readable detail; try higher quality first before making the image smaller.
+ for(const width of [420,390,360,330,300,270,240,210,180]){
+  canvas.width=width;canvas.height=Math.round(width*img.naturalHeight/img.naturalWidth);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  for(const quality of [.88,.82,.76,.70,.64,.58,.50,.42,.35]){
+   const jpeg=canvas.toDataURL('image/jpeg',quality);
+   image=compatible?jrCardPack508(jpeg,meta):jpeg;
+   if(image.length<=42000)return image;
+  }
+ }
+ throw Error('画像が大きすぎます');
+}
+
 async function jrPublishCard(card){
  if(!jetProfile()?.publicRanking)throw Error('公開設定が必要');
  if(!Number.isFinite(Date.parse(card.createdAt))||new Date(Date.parse(card.createdAt)+9*3600000).toISOString().slice(0,7)!==jrNowMonth())throw Error('制作月の受付は終了しました');
- if(!card.rankingId){card.rankingId=jetRandomId();save();}const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=card.image;});const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');let image='';for(const width of [420,360,300,240,180]){canvas.width=width;canvas.height=Math.round(width*img.height/img.width);ctx.drawImage(img,0,0,canvas.width,canvas.height);for(const quality of [.78,.65,.5,.35]){image=canvas.toDataURL('image/jpeg',quality);if(image.length<=42000)break;}if(image.length<=42000)break;}if(image.length>42000)throw Error('画像が大きすぎます');
+ if(!card.rankingId){card.rankingId=jetRandomId();save();}const image=await jrCardThumbnail508(card);
  if(new Date(Date.parse(card.createdAt)+9*3600000).toISOString().slice(0,7)!==jrNowMonth())throw Error('制作月の受付は終了しました');
  const m=card.cardMeta||{};await jrQueueRequest({id:card.rankingId,value:card.score,title:card.title,review:card.review,image,rarity:m.rarity,attribute:m.attribute,attack:m.attack,defense:m.defense,skill:m.skill});card.rankingPublished=true;save();
 }
