@@ -126,7 +126,7 @@
     function draw(){root.replaceChildren(make("p","socialRoomCount",data.month.replace("-","年")+"月 ／ 日本時間"),make("p","socialRoomHint","訪問者数は月内の異なる訪問者の人数。いいね・手土産は当月の合計です。"));
      const tabs=make("div","stamps");for(const k of Object.keys(names)){const b=button(names[k],k===category?"primary":"secondary",()=>{category=k;draw()});b.setAttribute("aria-pressed",String(k===category));tabs.append(b);}root.append(tabs);
      const rows=data.ranking.filter(r=>Number(r[category])>0).sort((a,b)=>Number(b[category])-Number(a[category])||String(a.player_id).localeCompare(String(b.player_id)));
-     let rank=0,prev=-1;rows.slice(0,10).forEach((r,i)=>{const n=Number(r[category]);if(n!==prev)rank=i+1;prev=n;const item=make("div","socialRankRow");item.append(make("b","",rank+"位"),make("span","",r.username),make("strong","",fmt(n)+(category==="visitors"?"人":category==="gifts"?"個":"件")));root.append(item);});
+     let rank=0,prev=-1;rows.slice(0,10).forEach((r,i)=>{const n=Number(r[category]);if(n!==prev)rank=i+1;prev=n;const item=make("div","socialRankRow");item.append(make("b","",rank+"位"),make("span","",window.TakoNames444?.display(r.username,r.player_id)??r.username),make("strong","",fmt(n)+(category==="visitors"?"人":category==="gifts"?"個":"件")));root.append(item);});
      if(!rows.length)root.append(make("p","socialRoomHint","まだランキングに記録がありません。"));
     }draw();
    }catch(e){root.replaceChildren(make("p","socialFeedback",e.message),button("再読み込み","secondary",load));}
