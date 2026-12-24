@@ -180,7 +180,7 @@ function retiredCard(card){const m=card?.cardMeta||{},limit=RETIRED_BUDGET[Strin
    catalogue488(root,[{title:"端末の制作記録（所持未確認）",cards,me:null,history:[],token:"",local:true,empty:"まだ制作カードはありません。"}]);
   }
   if(localFailed)node("p","creatorNotice","一部の端末作品を読み込めませんでした。元のセーブは維持されています。",root);
-  if(root.id!=="creatorCollection"){const a=node("a","option","クリエイターズカードの管理",root);a.href="./card-collection.html?v=488#creator";}
+  if(root.id!=="creatorCollection"){const a=node("a","option","クリエイターズカードの管理",root);a.href="./card-collection.html?v=512#creator";}
   const b=node("button","option","所持カードを更新",root);b.type="button";b.onclick=()=>mount(root,career);
  }
  window.CreatorCardSession={get,set,clear,request,unregistered,ensure,register,syncCollection,eligible};

@@ -37,7 +37,7 @@ function open(target,after){
  function draw(data){
   content.replaceChildren();h.textContent="📖 "+(data.room===data.self?"マイホーム":data.host+"さん")+"のお手紙ノート";
   const tools=el("div","rn-actions");tools.append(btn("更新","secondary",()=>lock(load)));
-  if(data.room!==data.self){tools.append(btn("自分のノート","secondary",()=>go(null)),btn("この人をブロック","secondary",()=>{if(confirm(data.host+"さんとのお手紙ノートをブロックしますか？"))void lock(async()=>{await api(null,{action:"block",target:data.room});room=null;reply=null;draft="";request=null;await load();status.textContent="ブロックしました。";});}));}
+  if(data.room!==data.self){tools.append(btn("自分のノート","secondary",()=>go(null)),btn("この人をブロック","secondary",async()=>{if(await GameDialog405.ask("ブロック確認",data.host+"さんとのお手紙ノートをブロックしますか？","ブロックする",true)&&d.open)void lock(async()=>{await api(null,{action:"block",target:data.room});room=null;reply=null;draft="";request=null;await load();status.textContent="ブロックしました。";});}));}
   content.append(tools,el("p","rn-hint","お手紙は部屋の持ち主と書いた本人だけが読めます。通報された場合は管理者が確認します。個人情報・連絡先・URLは書かないでください。"));
   if(data.room===data.self){
    const notices=el("details","rn-details"),summary=el("summary","","🔔 新着コメント・返信 "+data.unread+"件");notices.append(summary);if(data.notifications.length)notices.open=true;
@@ -65,10 +65,10 @@ function open(target,after){
    if(n.reply_to)item.append(el("small","rn-reply-text",byId.has(n.reply_to)?"↪ "+byId.get(n.reply_to).username+"さんへの返信":"↪ 以前のコメントへの返信"));
    item.append(el("p","",n.body));const row=el("div","rn-actions");
    if(n.author_id!==data.self)row.append(btn("返信","secondary",()=>{reply=n;request=null;showReply();input.focus();}));
-   if(n.author_id===data.self||data.room===data.self)row.append(btn("削除","secondary",()=>{if(confirm("このコメントを削除しますか？"))void lock(async()=>{await api(null,{action:"delete",note_id:n.note_id});await load();});}));
+   if(n.author_id===data.self||data.room===data.self)row.append(btn("削除","secondary",async()=>{if(await GameDialog405.ask("削除確認","このコメントを削除しますか？","削除する",true)&&d.open)void lock(async()=>{await api(null,{action:"delete",note_id:n.note_id});await load();});}));
    if(n.author_id!==data.self){
-    row.append(btn("通報","secondary",()=>{if(confirm("不適切なコメントとして管理者へ通報しますか？"))void lock(async()=>{await api(null,{action:"report",note_id:n.note_id});status.textContent="管理者に通報しました。";});}));
-    row.append(btn("ブロック","secondary",()=>{if(confirm(n.username+"さんをお手紙ノートでブロックしますか？"))void lock(async()=>{await api(null,{action:"block",target:n.author_id});if(n.author_id===data.room){room=null;reply=null;draft="";request=null;}await load();status.textContent="ブロックしました。";});}));
+    row.append(btn("通報","secondary",async()=>{if(await GameDialog405.ask("通報確認","不適切なコメントとして管理者へ通報しますか？","通報する",true)&&d.open)void lock(async()=>{await api(null,{action:"report",note_id:n.note_id});status.textContent="管理者に通報しました。";});}));
+    row.append(btn("ブロック","secondary",async()=>{if(await GameDialog405.ask("ブロック確認",n.username+"さんをお手紙ノートでブロックしますか？","ブロックする",true)&&d.open)void lock(async()=>{await api(null,{action:"block",target:n.author_id});if(n.author_id===data.room){room=null;reply=null;draft="";request=null;}await load();status.textContent="ブロックしました。";});}));
    }
    item.append(row);list.append(item);
   }

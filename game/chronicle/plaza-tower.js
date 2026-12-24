@@ -1,6 +1,6 @@
 /* Plaza landmark and entry requirements. */
 (function(g){'use strict';
- const URL='./takoyaki-tower-test.html?v=511&from=plaza',MIN_CARDS=5,RECOMMENDED=15000;
+ const URL='./takoyaki-tower-test.html?v=512&from=plaza',MIN_CARDS=5,RECOMMENDED=15000;
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
  const button=(cls,txt,fn)=>{const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b};
  const balance=()=>{try{return g.CommonOcto?.current()??null}catch{return null}};
