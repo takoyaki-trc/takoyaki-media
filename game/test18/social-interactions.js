@@ -68,7 +68,8 @@
   }
   draw();void load();
  }
- const eventText=e=>icons[e.kind]+" "+e.sender_name+"さんが"+({visit:"遊びに来ました！",hello:"挨拶してくれました！",like:"マイホームを気に入りました！",bye:"また来るね、と伝えてくれました！",gift:flavor(e.flavor).name+"を届けてくれました！"}[e.kind]||"交流しました。");
+ const displayName=(name,id)=>window.TakoNames444?.display(name,id)||name||"タコ民";
+ const eventText=e=>icons[e.kind]+" "+displayName(e.sender_name,e.sender_id)+"さんが"+({visit:"遊びに来ました！",hello:"挨拶してくれました！",like:"マイホームを気に入りました！",bye:"また来るね、と伝えてくれました！",gift:flavor(e.flavor).name+"を届けてくれました！"}[e.kind]||"交流しました。");
  function dateText(v){const d=new Date(String(v||"").replace(" ","T")+"Z");return Number.isNaN(+d)?"":d.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});}
  function modal(id,title){
   const old=document.getElementById(id);if(old?.open)return null;if(old)old.remove();const d=make("dialog","socialRoomDialog");d.id=id;
@@ -139,7 +140,7 @@
  }
  function history(root,scene,actor,toast){
   const box=make("section","socialHomePanel"),row=make("div","row"),list=make("div");row.append(button("届いたお知らせ","primary",()=>inbox(scene,actor,toast,load)),button("月間ランキング","secondary",ranking),button("更新","secondary",load));box.append(row,list);root.append(box);
-  async function load(){list.replaceChildren(make("p","socialRoomHint","読み込み中…"));try{const d=await snapshot();if(!box.isConnected)return;list.replaceChildren(make("h3","","自分が行った交流"));if(!d.outgoing.length)list.append(make("p","socialRoomHint","まだ交流の記録はありません。"));pages(list,d.outgoing,(e,target)=>{const item=make("div","socialNotice");item.append(make("b","",icons[e.kind]+" "+e.recipient_name+"さんへ："+(e.kind==="gift"?flavor(e.flavor).name:labels[e.kind])),make("small","",dateText(e.created_at)));target.append(item);});}catch(e){list.replaceChildren(make("p","socialFeedback",e.message));}}
+  async function load(){list.replaceChildren(make("p","socialRoomHint","読み込み中…"));try{const d=await snapshot();if(!box.isConnected)return;list.replaceChildren(make("h3","","自分が行った交流"));if(!d.outgoing.length)list.append(make("p","socialRoomHint","まだ交流の記録はありません。"));pages(list,d.outgoing,(e,target)=>{const item=make("div","socialNotice");item.append(make("b","",icons[e.kind]+" "+displayName(e.recipient_name,e.recipient_id)+"さんへ："+(e.kind==="gift"?flavor(e.flavor).name:labels[e.kind])),make("small","",dateText(e.created_at)));target.append(item);});}catch(e){list.replaceChildren(make("p","socialFeedback",e.message));}}
   void load();
  }
  window.SocialInteractions={visit,home,history,ranking};

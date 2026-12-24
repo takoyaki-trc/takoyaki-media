@@ -2185,7 +2185,10 @@ async function bentoRequest(path,data){
  const {token}=await window.CreatorCardSession.ensure();
  const r=await fetch('https://takomin-chronicle-api.japan47pixel.workers.dev/pilot/social-interactions/'+path,{method:data?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});
  let x;try{x=await r.json()}catch{throw Error('お弁当サーバーに接続できません。再度お試しください。')}
- if(!r.ok){const e=Error(x.error||'お弁当を読み込めません');e.definite=x.committed===false;throw e;}return x;
+ if(!r.ok){const e=Error(x.error||'お弁当を読み込めません');e.definite=x.committed===false;throw e;}
+ const displayDonor=item=>{if(item&&typeof item==='object'&&item.sender_id)item.sender_name=window.TakoNames444?.display(item.sender_name,item.sender_id)||item.sender_name||'仲間';};
+ if(Array.isArray(x.items))x.items.forEach(displayDonor);else displayDonor(x);
+ return x;
 }
 let bentoBusy=false;
 function bentoPersist(){localStorage.setItem(KEY,JSON.stringify(state));}

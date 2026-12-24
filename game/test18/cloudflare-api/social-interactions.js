@@ -30,12 +30,12 @@ export async function sendInteraction(env,id,d){
 export async function interactionSnapshot(env,id,target){
  if(target!==null&&(!PID.test(target)||target===id))return json({error:"交流相手が不正です"},400);
  await schema(env);const date=day(),month=date.slice(0,7),start=month+"-01";
- const fields="e.event_id,e.kind,e.created_at,e.read_at,e.claimed_at,p.username AS sender_name,COALESCE((SELECT flavor FROM social_gift_flavors f WHERE f.event_id=e.event_id),'plain') AS flavor";
+ const fields="e.event_id,e.kind,e.created_at,e.read_at,e.claimed_at,e.sender_id,p.username AS sender_name,COALESCE((SELECT flavor FROM social_gift_flavors f WHERE f.event_id=e.event_id),'plain') AS flavor";
  const a=await env.DB.batch([
  q(env,"SELECT "+fields+" FROM social_room_events e JOIN players p ON p.player_id=e.sender_id WHERE e.recipient_id=? ORDER BY (e.read_at IS NULL) DESC,e.created_at DESC,e.event_id DESC LIMIT 80",id),
  q(env,"SELECT "+fields+" FROM social_room_events e JOIN players p ON p.player_id=e.sender_id WHERE e.recipient_id=? AND e.kind='gift' AND e.claimed_at IS NULL ORDER BY e.created_at DESC,e.event_id DESC LIMIT 80",id),
  q(env,"SELECT COUNT(CASE WHEN read_at IS NULL THEN 1 END) AS unread,COUNT(CASE WHEN kind='gift' AND claimed_at IS NULL THEN 1 END) AS pending_gifts,COUNT(CASE WHEN kind='gift' AND claimed_at IS NOT NULL THEN 1 END) AS received_gifts,COUNT(CASE WHEN kind='like' THEN 1 END) AS likes FROM social_room_events WHERE recipient_id=?",id),
- q(env,"SELECT e.event_id,e.kind,e.created_at,COALESCE((SELECT flavor FROM social_gift_flavors f WHERE f.event_id=e.event_id),'plain') AS flavor,p.username AS recipient_name FROM social_room_events e JOIN players p ON p.player_id=e.recipient_id WHERE e.sender_id=? ORDER BY e.created_at DESC,e.event_id DESC LIMIT 80",id),
+ q(env,"SELECT e.event_id,e.kind,e.created_at,COALESCE((SELECT flavor FROM social_gift_flavors f WHERE f.event_id=e.event_id),'plain') AS flavor,e.recipient_id,p.username AS recipient_name FROM social_room_events e JOIN players p ON p.player_id=e.recipient_id WHERE e.sender_id=? ORDER BY e.created_at DESC,e.event_id DESC LIMIT 80",id),
  q(env,"SELECT kind FROM social_room_events WHERE sender_id=? AND recipient_id=? AND day_jst=?",id,target||"",date),
  q(env,"SELECT p.player_id,p.username,COUNT(DISTINCT CASE WHEN e.kind='visit' THEN e.sender_id END) AS visitors,COUNT(CASE WHEN e.kind='like' THEN 1 END) AS likes,COUNT(CASE WHEN e.kind='gift' THEN 1 END) AS gifts FROM social_room_events e JOIN players p ON p.player_id=e.recipient_id WHERE e.day_jst>=? AND e.day_jst<=? GROUP BY p.player_id,p.username",start,date)
  ]);
@@ -59,7 +59,7 @@ export async function claimGift(env,id,d){
 
 export async function giftInventory(env,id){
  await schema(env);
- const a=await q(env,"SELECT e.event_id,p.username AS sender_name,COALESCE(f.flavor,'plain') AS flavor FROM social_room_events e JOIN players p ON p.player_id=e.sender_id LEFT JOIN social_gift_flavors f ON f.event_id=e.event_id WHERE e.recipient_id=? AND e.kind='gift' AND e.claimed_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM social_gift_uses u WHERE u.event_id=e.event_id) ORDER BY e.claimed_at,e.event_id LIMIT 100",id).all();
+ const a=await q(env,"SELECT e.event_id,e.sender_id,p.username AS sender_name,COALESCE(f.flavor,'plain') AS flavor FROM social_room_events e JOIN players p ON p.player_id=e.sender_id LEFT JOIN social_gift_flavors f ON f.event_id=e.event_id WHERE e.recipient_id=? AND e.kind='gift' AND e.claimed_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM social_gift_uses u WHERE u.event_id=e.event_id) ORDER BY e.claimed_at,e.event_id LIMIT 100",id).all();
  return json({gift_version:1,bonus_version:1,items:a.results.map(r=>({...r,bonus:BONUS[r.flavor]||BONUS.plain}))});
 }
 export async function useGift(env,id,d){
@@ -68,7 +68,7 @@ export async function useGift(env,id,d){
  await schema(env);
  const a=await env.DB.batch([
  q(env,"INSERT OR IGNORE INTO social_gift_uses(event_id,player_id,career_id,week) SELECT event_id,recipient_id,?,? FROM social_room_events WHERE event_id=? AND recipient_id=? AND kind='gift' AND claimed_at IS NOT NULL",career,week,event,id),
- q(env,"SELECT u.event_id,u.career_id,u.week,p.username AS sender_name,COALESCE(f.flavor,'plain') AS flavor FROM social_gift_uses u JOIN social_room_events e ON e.event_id=u.event_id JOIN players p ON p.player_id=e.sender_id LEFT JOIN social_gift_flavors f ON f.event_id=e.event_id WHERE u.event_id=? AND u.player_id=?",event,id)
+ q(env,"SELECT u.event_id,u.career_id,u.week,e.sender_id,p.username AS sender_name,COALESCE(f.flavor,'plain') AS flavor FROM social_gift_uses u JOIN social_room_events e ON e.event_id=u.event_id JOIN players p ON p.player_id=e.sender_id LEFT JOIN social_gift_flavors f ON f.event_id=e.event_id WHERE u.event_id=? AND u.player_id=?",event,id)
  ]);
  const r=a[1].results[0];return r&&r.career_id===career&&r.week===week?json({used:true,committed:true,heal:20,bonus_version:1,bonus:BONUS[r.flavor]||BONUS.plain,...r}):json({error:"未所持・使用済み、または今週は使用済みです",committed:false},409);
 }

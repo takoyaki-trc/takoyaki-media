@@ -10,6 +10,13 @@ async function api(target,data,summary=false){
  const r=await fetch(API+(query.size?"?"+query:""),{method:data?"POST":"GET",cache:"no-store",headers:{Authorization:"Bearer "+token,...(data?{"Content-Type":"application/json"}:{})},...(data?{body:JSON.stringify(data)}:{})});
  const d=await r.json().catch(()=>null);if(!r.ok||!d)throw Error(d?.error||"お手紙ノートに接続できません。更新の反映をお待ちください。");
  if(!data&&d.privacy!=="participants")throw Error("非公開設定を確認できないため、ノートを開けません。");
+ if(!data){
+  const name=(v,id)=>window.TakoNames444?.display(v,id)||v||"タコ民";
+  if(d.room)d.host=name(d.host,d.room);
+  if(Array.isArray(d.entries))for(const n of d.entries)n.username=name(n.username,n.author_id);
+  if(Array.isArray(d.notifications))for(const n of d.notifications){n.username=name(n.username,n.author_id);n.room_name=name(n.room_name,n.room_id);}
+  if(Array.isArray(d.blocks))for(const b of d.blocks)b.username=name(b.username,b.blocked_id);
+ }
  return d;
 }
 const date=t=>new Date(t*1000).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});

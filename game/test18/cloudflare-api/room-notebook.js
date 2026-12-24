@@ -35,7 +35,7 @@ export async function notebookSnapshot(e,id,target,summary=false){
  const entries=await q(e,"SELECT e.note_id,e.author_id,p.username,e.body,e.created_at,"+privateReply+" AS reply_to FROM room_notebook_entries e JOIN players p ON p.player_id=e.author_id WHERE e.room_id=? AND "+visible+" ORDER BY e.created_at DESC,e.note_id DESC LIMIT 30",room,...vis(id)).all();
  let notifications=[],blocks=[];
  if(room===id){
-  notifications=(await q(e,"SELECT e.note_id,e.room_id,e.body,e.created_at,p.username,h.username AS room_name FROM room_notebook_notifications n JOIN room_notebook_entries e ON e.note_id=n.note_id JOIN players p ON p.player_id=e.author_id JOIN players h ON h.player_id=e.room_id WHERE n.recipient_id=? AND n.read_at IS NULL AND "+visible+" ORDER BY e.created_at DESC LIMIT 30",id,...vis(id)).all()).results;
+  notifications=(await q(e,"SELECT e.note_id,e.room_id,e.author_id,e.body,e.created_at,p.username,h.username AS room_name FROM room_notebook_notifications n JOIN room_notebook_entries e ON e.note_id=n.note_id JOIN players p ON p.player_id=e.author_id JOIN players h ON h.player_id=e.room_id WHERE n.recipient_id=? AND n.read_at IS NULL AND "+visible+" ORDER BY e.created_at DESC LIMIT 30",id,...vis(id)).all()).results;
   blocks=(await q(e,"SELECT b.blocked_id,p.username FROM room_notebook_blocks b JOIN players p ON p.player_id=b.blocked_id WHERE b.blocker_id=? ORDER BY p.username",id).all()).results;
  }
  return json({version:1,privacy:"participants",self:id,room,host:host.username,entries:entries.results,unread:unread.n,notifications,blocks});
