@@ -4,8 +4,8 @@ function fighter(root,c,isCPU,detail){
  root.classList.toggle('hit',!!detail&&detail.hit&&detail.received.attack&&detail.received.total>0);
  root.replaceChildren(node('div','fighter-label',isCPU?(game?.cpuTrainer?.onlineOwner?'相手':'CPU'):'あなた'),face(c),node('div','battle-name',c.name+'　'+c.rarity));
  const stats=node('div','battle-stats');stats.append(attributeBadge(c,'battle-attr'),node('span','attack','ATK '+c.atk.toLocaleString('ja-JP')),node('span','defense','DEF '+c.def.toLocaleString('ja-JP')));root.append(stats);
- if(isCPU&&isTowerCPUCard(c)&&detail?.show){const inspect=node('button','tower-cpu-inspect','カード詳細');inspect.type='button';inspect.onclick=()=>openTowerCPUCard(c);root.append(inspect)}
  if(detail&&detail.show){const r=detail.received;if(r.attack){const txt=r.total?'−'+r.total.toLocaleString('ja-JP')+' HP':'BLOCK! 0';root.append(node('div',r.total?'result-damage':'result-damage zero',txt));if(r.evade)root.append(node('div','caption','回避！ ダメージ半減'))}else root.append(node('div','result-damage zero','NO DAMAGE'))}
+ if(isCPU&&isTowerCPUCard(c)&&detail?.show){const inspect=node('button','tower-cpu-inspect','カード詳細');inspect.type='button';inspect.onclick=()=>openTowerCPUCard(c);root.append(inspect)}
 }
 function cardBack(){const back=node('div','face cardback');back.append(img('./creator-battle-cardback.webp','たこ焼きトレカの裏面'));return back}
 function hiddenFighter(root,c=null){
