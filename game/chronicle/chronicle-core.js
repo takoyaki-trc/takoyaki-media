@@ -394,6 +394,7 @@ function monthOf(w){return Math.ceil(w/4)}
 const RENT_WEEKS=Array.from({length:18},(_,i)=>(i+1)*4);
 const SPONSOR_WEEKS=Array.from({length:18},(_,i)=>2+i*4);
 const CARD_EVENT_WEEKS=[9,29,51];
+function careerCardWeeks(){return state?.beginnerEarlyCard&&(state.day<=3||state.beginnerEarlyCardDone)?CARD_EVENT_WEEKS.map(w=>w===9?3:w):CARD_EVENT_WEEKS;}
 const PACK_EVENT_WEEKS=[11,31,53,59,67];
 const SCHEDULE_EVENTS={1:['🤝','育成開始・スポンサー契約','72週間の育成開始。スポンサーを選ぶ'],9:['🎨','トレカ制作','カード制作'],11:['🛍️','トレカ購入','OCTOで購入'],12:['🛡️','第1防衛戦','3回とも突破条件未達で育成終了'],24:['🛡️','第2防衛戦','防衛成功でタコ民が仲間に'],29:['🎨','トレカ制作','カード制作'],31:['🛍️','トレカ購入','OCTOで購入'],36:['🛡️','第3防衛戦','3回とも突破条件未達で育成終了'],48:['🛡️','第4防衛戦','3回とも突破条件未達で育成終了'],51:['🎨','トレカ制作','カード制作'],53:['🛍️','トレカ購入','OCTOで購入'],60:['🛡️','第5防衛戦','3回とも突破条件未達で育成終了'],72:['🔥','最終決戦','巨大炎ボスとの決戦']};
 function rankOf(value){return value>=700?'SS':value>=520?'S':value>=370?'A':value>=250?'B':value>=150?'C':value>=75?'D':'E'}
@@ -402,14 +403,14 @@ const SCHEDULE_ART_INDEX={rent:0,support:1,create:2,pack:3,race:4,contract:5,tra
 function scheduleArt(key){if(key==='loto')return '<span aria-hidden="true" style="font-size:1.3em">🎟️</span>';const i=SCHEDULE_ART_INDEX[key]??6;return '<span aria-hidden="true" class="scheduleArt" style="--icon-x:'+(i%4*100/3)+'%;--icon-y:'+Math.floor(i/4)*100+'%"></span>';}
 function scheduleInfo(week,showFatigue=true){
  if(RENT_WEEKS.includes(week+1)){
-  const extra=PACK_EVENT_WEEKS.includes(week)?'トレカ購入':fixed[week]?.[0];
+  const extra=careerCardWeeks().includes(week)?'カード制作':PACK_EVENT_WEEKS.includes(week)?'トレカ購入':fixed[week]?.[0];
   return {key:'loto',short:week===71?'超ロト':'タコロト',title:(week===71?'超タコロト':'タコロト')+(extra?'・'+extra:''),desc:'家賃前の無料抽選。4人の並びを当てて最大'+(week===71?'200,000':'100,000')+' OCTO！ 行動消費なし。'+(extra?'抽選後は'+extra+'の予定です。':''),special:true};
  }
  if(RACE_WEEKS.includes(week))return {key:'race',short:'防衛戦',title:RACE_NAMES[RACE_WEEKS.indexOf(week)]+'・家賃',desc:'家賃を支払った後に夜の防衛戦。'+(week===MAX_WEEKS?'最終決戦！':'突破すると次のスポンサー契約へ。'),special:true};
  if(RENT_WEEKS.includes(week))return {key:'rent',short:'家賃',title:'家賃支払い',desc:'4週間ごとの家賃支払い。残高不足の場合は退去となります。',special:true};
  if(SPONSOR_WEEKS.includes(week))return {key:'support',short:'支援金',title:'スポンサー支援金',desc:'契約中のスポンサーから4週間ごとの活動支援金。体力消費なし。',special:true};
  if(week===1)return {key:'contract',short:'契約',title:'育成開始・スポンサー契約',desc:'スポンサーを選んで72週間の育成をスタート。',special:true};
- if(CARD_EVENT_WEEKS.includes(week))return {key:'create',short:'カード制作',title:'クリエイターズカード制作',desc:'オリジナルのトレカを制作するイベント。',special:true};
+ if(careerCardWeeks().includes(week))return {key:'create',short:'カード制作',title:'クリエイターズカード制作',desc:'オリジナルのトレカを制作するイベント。',special:true};
  if(PACK_EVENT_WEEKS.includes(week))return {key:'pack',short:'トレカ購入',title:'第2弾トレカ購入',desc:'1パック500 OCTO、カード3枚入り。',special:true};
  if(showFatigue&&week===state.day&&fatigueActive())return {key:'rest',short:'休養',title:'体力回復週',desc:'疲労のため今週は休養。',special:false};
  if(fixed[week])return {key:'contract',short:'イベント',title:fixed[week][0],desc:fixed[week][1]+'（体力や状況により発生しない場合があります）',special:true};
@@ -458,7 +459,7 @@ let drawCanvas=null,drawCtx=null,drawStrokes=0,drawColors=new Set(),drawSegments
 function cardEvent(){
  if(state.eventDone||fatigueActive())return;
  state.eventPending=true;save();
- const count=CARD_EVENT_WEEKS.indexOf(state.day)+1;
+ const count=careerCardWeeks().indexOf(state.day)+1;
  if(!Array.isArray(state.usedCardTopics))state.usedCardTopics=[];let available=CARD_TOPICS.filter(t=>!state.usedCardTopics.includes(t.name));if(!available.length){state.usedCardTopics=[];available=CARD_TOPICS.slice()}assignedCardTopic=available[Math.floor(Math.random()*available.length)];state.usedCardTopics.push(assignedCardTopic.name);save();
  open('🎨 トレカ制作大会 '+count,'<div class="cardMaker"><div class="randomTheme">🎯 お題：<b>'+assignedCardTopic.name+'</b><small>'+assignedCardTopic.hint+'</small></div><div class="paintAdvanced"><label>☝️ タッチのずれ <input type="range" id="touchOffset" min="-120" max="120" value="0" step="5"></label><b id="touchOffsetValue">0px</b><label>🔍 拡大 <input type="range" id="paintZoom" min="100" max="300" value="100" step="25"></label><b id="paintZoomValue">100%</b></div><p class="paintTip">拡大中は指2本でスクロールできます。タップすると十字カーソルが実際の描画位置に表示されます。「タッチのずれ」で調整できます。</p><div class="paintViewport" id="paintViewport"><div class="cardCanvasBox"><canvas id="cardDrawing" width="1000" height="710"></canvas></div></div><div class="paintTools"><div class="paintModes"><button type="button" id="toolPen" class="active">🖊️ ペン</button><button type="button" id="toolEraser">🧽 消しゴム</button><button type="button" id="paintUndo">↶ 一筆戻る</button><button type="button" id="paintRedo">↷ やり直し</button><button type="button" id="paintClear">🗑️ 全消し</button></div><div id="colorPalette" class="colorPalette">'+PALETTE.map((c,i)=>'<button type="button" class="colorSwatch '+(i===0?'active':'')+'" data-color="'+c+'" style="background:'+c+'" aria-label="色 '+(i+1)+'"></button>').join('')+'</div><div class="paintSizeRow">太さ <span id="paintSizeLabel">12px</span> <input type="range" id="paintSize" min="2" max="120" value="12"><input type="color" id="paintColor" value="#1b1b1b" aria-label="好きな色を選ぶ"></div></div><div class="directColor"><b>🎨 色をタップして選択</b><div class="directColorGrid" id="directColorGrid" role="img" aria-label="虹色のカラーパレット。タップして色を選ぶ"></div><div class="directColorBottom"><label>明るさ <input id="directLight" type="range" min="10" max="90" value="50"></label><span id="paintPreview" title="選択中の色"></span></div></div><div class="makerActions"><button class="gachaGo" id="judgeCard">🎨 絵を完成！ 次へ</button><button class="skipCard" id="skipCard">描かずに終了</button></div><p class="makerInfo" id="makerInfo">指で描こう！</p></div>');
  $('panel').classList.add('cardEventPanel');
@@ -510,7 +511,7 @@ function cardEvent(){
  $('toolPen').onclick=()=>activateTool('pen');$('toolEraser').onclick=()=>activateTool('eraser');
  palette.querySelectorAll('.colorSwatch').forEach(btn=>btn.onclick=()=>{$('paintColor').value=btn.dataset.color;palette.querySelectorAll('.colorSwatch').forEach(x=>x.classList.remove('active'));btn.classList.add('active');syncSliders();activateTool('pen')});
  $('paintColor').oninput=()=>{palette.querySelectorAll('.colorSwatch').forEach(x=>x.classList.remove('active'));syncSliders();activateTool('pen')};
- $('skipCard').onclick=()=>{state.eventPending=false;state.eventDone=true;state.log.unshift('WEEK '+state.day+' トレカ制作を見送った');save();render();close();msg('今回は制作を見送った！')};
+ $('skipCard').onclick=()=>{state.eventPending=false;state.eventDone=true;if(state.beginnerEarlyCard&&state.day===3)state.beginnerEarlyCardDone=true;state.log.unshift('WEEK '+state.day+' トレカ制作を見送った');save();render();close();msg('今回は制作を見送った！')};
  $('judgeCard').onclick=()=>{if(drawStrokes<2){$('makerInfo').textContent='⚠️ もう少し描いてから完成してね（2ストローク以上）';return}open('🎴 カード名を決めよう','<div style="text-align:center"><p>お絵描き完成！ 最後にカード名をつけよう。</p><img src="'+drawCanvas.toDataURL('image/png')+'" style="display:block;width:100%;max-width:420px;aspect-ratio:1000/710;object-fit:contain;border:3px solid #b28b52;margin:12px auto;background:white"><label style="display:block;text-align:left;font-weight:bold">カード名<input id="finalCardTitle" maxlength="24" placeholder="例：伝説のたこ焼き" style="width:100%;padding:12px;font-size:18px;box-sizing:border-box"></label><button class="option gachaGo" id="bakeCard">🔥 カードを焼く！</button></div>');$('closePanel').style.display='none';$('bakeCard').onclick=()=>{pendingCustomCardTitle=($('finalCardTitle').value||'').trim()||'無題のトレカ';judgeDrawing()};};
 }
 function themeDrawingScore(topic){
@@ -808,10 +809,11 @@ function judgeDrawing(){
   if(!Array.isArray(state.madeCards))state.madeCards=[];
   const completedCard={week:state.day,title:cardTitle,topic:topic.name,effect,tier,score,reward,salePrice:reward,review:payload.review,image:cardImage,cardMeta:meta,mode:'オリジナルトレカ',createdAt,creatorName:jetProfile()?.name||'タコ民'};
    state.madeCards.push(completedCard);
+   if(state.beginnerEarlyCard&&state.day===3)state.beginnerEarlyCardDone=true;
   const archivePending=window.TakominCollection?.capture([completedCard,...state.madeCards.slice(0,-1)]);
   if(state.madeCards.length>12)state.madeCards.shift();
   state.log.unshift('WEEK '+state.day+' クリエイターズカード：'+meta.rarity+' / OCTO +'+reward);
-  try{save()}catch(e){}
+  try{save();window.BeginnerGuide?.mark('card',state)}catch(e){}
   if(archivePending)archivePending.then(failed=>{if(failed)console.warn('自作カードの端末保管に失敗：元の育成保存は維持')}).catch(()=>{});
   showCustomCardResult({...payload,meta,image:cardImage});
    const registration=$('creatorAutoRegistration');
@@ -1549,7 +1551,7 @@ function trainingScene(title,a,b,cost){
  const oldStats={...state.stats};const oldHp=state.hp;
  state.hp=Math.max(0,state.hp-cost);
  state.stats[a]=Math.min(999,state.stats[a]+major);state.stats[b]=Math.min(999,state.stats[b]+minor);
- state.done=true;state.log.unshift('WEEK '+state.day+' '+title);save();render();
+ state.done=true;state.log.unshift('WEEK '+state.day+' '+title);save();window.BeginnerGuide?.mark('train',state);render();
  $('room').classList.add('training');msg(title+'に挑戦中！');
  const artKey=TRAIN_ART_KEYS[TRAINING.findIndex(x=>x[0]===title)]||'grill';$('panel').innerHTML='<h2>トレーニング中！</h2><div class="trainArtScene"><img src="'+trainingArt(artKey)+'" alt=""></div><h3>'+title.slice(title.indexOf(' ')+1)+'</h3><p>一生懸命がんばっている……！</p>';
  $('overlay').classList.remove('hidden');
@@ -1563,7 +1565,7 @@ function trainingScene(title,a,b,cost){
    $('panel').innerHTML=trainingResultHTML(result,title,state.characterName,portrait());
    animateTrainingResult($('panel'));
    if(result.levels.length)playTrainingLevelChime();
-   $('trainDone').onclick=()=>{if($('trainDone').disabled)return;$('trainDone').disabled=true;msg(fail?'今回はうまくいかなかった…':'今回もよくがんばった！');$('panel').classList.remove('trainResultPanel');close();render();if(!state.eventDone&&!RENT_WEEKS.includes(state.day)&&!SPONSOR_WEEKS.includes(state.day)&&!RACE_WEEKS.includes(state.day)&&!CARD_EVENT_WEEKS.includes(state.day)&&!PACK_EVENT_WEEKS.includes(state.day)&&!fixed[state.day]&&Math.random()<.35){eventPopup();}else{nextDay();}};
+   $('trainDone').onclick=()=>{if($('trainDone').disabled)return;$('trainDone').disabled=true;msg(fail?'今回はうまくいかなかった…':'今回もよくがんばった！');$('panel').classList.remove('trainResultPanel');close();render();if(!state.eventDone&&!RENT_WEEKS.includes(state.day)&&!SPONSOR_WEEKS.includes(state.day)&&!RACE_WEEKS.includes(state.day)&&!careerCardWeeks().includes(state.day)&&!PACK_EVENT_WEEKS.includes(state.day)&&!fixed[state.day]&&Math.random()<.35){eventPopup();}else{nextDay();}};
    flash.classList.add('burst');
   },420);
   setTimeout(()=>flash.remove(),1250);
@@ -1869,7 +1871,7 @@ const takoLoto432=(()=>{
  return run;
 })();
 // Extra surprise visits on otherwise open weeks; never replace mandatory or personal events.
-function extraRoomVisit487(){return state.day>=17&&state.day%4===1&&!state.done&&!state.eventDone&&!fixed[state.day]&&!CARD_EVENT_WEEKS.includes(state.day)&&!PACK_EVENT_WEEKS.includes(state.day);}
+function extraRoomVisit487(){return state.day>=17&&state.day%4===1&&!state.done&&!state.eventDone&&!fixed[state.day]&&!careerCardWeeks().includes(state.day)&&!PACK_EVENT_WEEKS.includes(state.day);}
 function triggerWeeklyEvent(){
  if(state.evicted||state.careerEnded)return;
  sponsorInit();if(state.sponsorOfferStart&&state.sponsorOfferStart<=72){sponsorOffer();return;}
@@ -1878,7 +1880,7 @@ function triggerWeeklyEvent(){
  if(SPONSOR_WEEKS.includes(state.day)){if(!state.eventDone)sponsorPayment();return;}
  if(RACE_WEEKS.includes(state.day)){raceEvent();return;}
  if(fatigueActive()||RENT_WEEKS.includes(state.day))return;
- if(CARD_EVENT_WEEKS.includes(state.day))cardEvent();
+ if(careerCardWeeks().includes(state.day))cardEvent();
  else if(PACK_EVENT_WEEKS.includes(state.day))packPurchaseEvent();
  else if(fixed[state.day]||extraRoomVisit487())eventPopup();
  else if(state.awakeToday&&!state.awakeSeen)showAwakening();
@@ -2160,7 +2162,7 @@ function resumeWeeklyEvents(){
  if(SPONSOR_WEEKS.includes(state.day)&&!state.eventDone){sponsorPayment();return;}
  if(RACE_WEEKS.includes(state.day)&&!state.eventDone){raceEvent();return;}
  if(fatigueActive())return;
- if(CARD_EVENT_WEEKS.includes(state.day)&&!state.eventDone){cardEvent();return;}
+ if(careerCardWeeks().includes(state.day)&&!state.eventDone){cardEvent();return;}
  if(PACK_EVENT_WEEKS.includes(state.day)&&!state.eventDone){packPurchaseEvent();return;}
  if(extraRoomVisit487()){eventPopup();return;}
  if(state.awakeToday&&!state.awakeSeen&&!state.eventPending){showAwakening();return;}
@@ -2623,6 +2625,7 @@ function chronicleNewCareer(){
  if(old){try{localStorage.setItem(CHRONICLE_BACKUP_KEY,JSON.stringify(old));}catch(e){alert('以前の育成データの退避に失敗しました。育成データは変更していません。');chronicleCloseMovie();return;}}
  roomBookSeed();jetBookSync();collectJETRankRecords();
  state=attachSharedOcto(fresh());state.chronicleStarted=true;
+ window.BeginnerGuide?.begin(state,old);
  chronicleCloseMovie();save();chronicleLaunch();
 }
 let chronicleMovieTransition=false;

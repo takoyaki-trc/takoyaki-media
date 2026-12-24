@@ -15,6 +15,7 @@ export function schema(env){return ready||(ready=env.DB.batch([
 const valid=n=>Number.isSafeInteger(n)&&Math.abs(n)<=MAX;
 export async function syncWallet(env,id,d){
  if(d?.support==="welcome-v1")return welcome(env,id,d.operation_id);
+ if(d?.support==="beginner-v1")return beginnerReward(env,id,d);
  if(!d||!uuid.test(d.operation_id||"")||!valid(d.delta)||typeof d.initial!=="boolean"||(d.initial&&d.delta<0))return json({error:"残高同期データが不正",applied:false},400);
  await schema(env);const op=id+":"+d.operation_id,initial=d.initial?1:0;
  const rows=await env.DB.batch([
@@ -59,4 +60,19 @@ async function welcome(env,id,op){
  const row=rows[4].results[0];
  if(!row)return json({error:"wallet unavailable"},409);
  return json({balance:row.balance,support:row.operation_id===op?"credited":row.operation_id?"received":"above"});
+}
+async function beginnerReward(env,id,d){
+ if(typeof d.operation_id!=="string"||!uuid.test(d.operation_id)||d.completed!==63)return json({error:"クエスト達成情報が不正です"},400);
+ const op=d.operation_id;
+ await schema(env);
+ const rows=await env.DB.batch([
+ env.DB.prepare("CREATE TABLE IF NOT EXISTS chronicle_beginner_support_v1(player_id TEXT PRIMARY KEY REFERENCES players(player_id), operation_id TEXT NOT NULL, applied INTEGER NOT NULL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP)"),
+ q(env,"INSERT OR IGNORE INTO chronicle_beginner_support_v1(player_id,operation_id) SELECT player_id,? FROM common_octo_wallets WHERE player_id=? AND imported=1 AND balance BETWEEN 0 AND ? AND EXISTS(SELECT 1 FROM custom_cards WHERE creator_id=? AND card_id GLOB 'pilot-card-*')",op,id,MAX-3000,id),
+ q(env,"UPDATE common_octo_wallets SET balance=balance+3000 WHERE player_id=? AND EXISTS(SELECT 1 FROM chronicle_beginner_support_v1 WHERE player_id=? AND operation_id=? AND applied=0)",id,id,op),
+ q(env,"UPDATE chronicle_beginner_support_v1 SET applied=1 WHERE player_id=? AND operation_id=? AND applied=0",id,op),
+ q(env,"SELECT w.balance,s.operation_id FROM common_octo_wallets w LEFT JOIN chronicle_beginner_support_v1 s ON s.player_id=w.player_id AND s.applied=1 WHERE w.player_id=? AND w.imported=1",id)
+ ]);
+ const row=rows[4].results[0];
+ if(!row?.operation_id)return json({error:"カードのオンライン登録とOCTO残高を確認してください。登録完了後に再試行できます。"},409);
+ return json({balance:row.balance,support:row.operation_id===op?"credited":"received"});
 }

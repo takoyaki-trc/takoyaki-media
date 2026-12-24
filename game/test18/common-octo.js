@@ -75,6 +75,19 @@
    return support==="credited";
   });
  }
+ async function beginnerReward(){
+  return lock(async()=>{
+   const {token:t}=await CreatorCardSession.ensure();
+   let x=recover(record(t));await syncInside(t);x=recover(record(t));
+   if(!x.beginnerOp){x.beginnerOp=crypto.randomUUID();save(x);}
+   const before=current();
+   const r=await post(t,"/pilot/wallet/sync",{support:"beginner-v1",operation_id:x.beginnerOp,completed:63});
+   const {support,balance}=r.v;
+   if(!r.ok||!valid(balance)||!["credited","received"].includes(support))throw Error(r.v.error||"報酬を確認できません。時間をおいて再試行してください。");
+   write(x,balance+current()-before,balance,{beginnerOp:null});
+   return support;
+  });
+ }
  function supportDue(){
   try{
    const x=record(token());
@@ -95,6 +108,6 @@
    return result;
   });
  }
- window.CommonOcto={sync,buy,current,auto,welcome,supportDue,tower};
+ window.CommonOcto={sync,buy,current,auto,welcome,supportDue,tower,beginnerReward};
  if(!document.querySelector('script[src*="market-online.js"]')&&!location.pathname.endsWith("/market-preview.html")){window.addEventListener("pageshow",auto);document.addEventListener("visibilitychange",()=>{if(!document.hidden)auto();});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",auto,{once:true});else auto();}
 })();

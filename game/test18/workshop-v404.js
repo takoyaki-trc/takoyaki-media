@@ -18,7 +18,7 @@ cardEvent=function(){
  }
  const id=state.workshop404.id;
  save();
- open('🎨 トレカ制作大会 '+(CARD_EVENT_WEEKS.indexOf(week)+1),'<style>#panel:has(#workshop404){padding:0!important;width:min(100%,640px)!important;max-height:96dvh!important;overflow:auto!important;touch-action:auto!important}#panel:has(#workshop404)>h2,#panel:has(#workshop404)>#closePanel{display:none!important}</style><div id="workshop404"></div>');
+ open('🎨 トレカ制作大会 '+(careerCardWeeks().indexOf(week)+1),'<style>#panel:has(#workshop404){padding:0!important;width:min(100%,640px)!important;max-height:96dvh!important;overflow:auto!important;touch-action:auto!important}#panel:has(#workshop404)>h2,#panel:has(#workshop404)>#closePanel{display:none!important}</style><div id="workshop404"></div>');
  const host=$('workshop404'),root=host.attachShadow({mode:'open'});
  root.append(template.content.cloneNode(true));
 
@@ -162,6 +162,7 @@ view.onpointerup=view.onpointercancel=e=>{
   el('apply').onclick=()=>{
    if(!active())return;
    ask.close();discard();state.eventPending=false;state.eventDone=true;
+   if(state.beginnerEarlyCard&&state.day===3)state.beginnerEarlyCardDone=true;
    state.log.unshift('WEEK '+state.day+' トレカ制作を見送った');save();render();close();msg('今回は制作を見送った！')
   };
   ask.showModal()
