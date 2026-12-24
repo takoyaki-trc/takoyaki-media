@@ -28,7 +28,20 @@ function prepare(env){
  env.DB.prepare("CREATE INDEX IF NOT EXISTS tower_floor_history_order ON tower_floor_history(month,floor,seq DESC)"),
  env.DB.prepare("CREATE TABLE IF NOT EXISTS tower_octo_debts (player_id TEXT PRIMARY KEY, debt_id TEXT NOT NULL UNIQUE, amount INTEGER NOT NULL CHECK(amount>0), recipient TEXT, month TEXT NOT NULL, floor INTEGER NOT NULL)")
  ]);
+ // Fixed, one-time December grant. No client-supplied amount or date.
+ if(season()==="2026-12"){
+  await env.DB.batch([
+   q(env,"INSERT OR IGNORE INTO tower_live_seasons VALUES (?,0,?)","2026-12",JSON.stringify({players:{},floors:{},jackpot:0})),
+   q(env,"UPDATE tower_live_seasons SET payload=json_set(payload,'$.jackpot',json_extract(payload,'$.jackpot')+1000000,'$.jackpotGrant20261224',1000000),rev=rev+1 WHERE month=? AND json_type(payload,'$.jackpotGrant20261224') IS NULL","2026-12")
+  ]);
+ }
  })().catch(e=>{prepared=null;throw e}));
+}
+// Public receipt for this fixed deployment grant; never accepts mutation parameters.
+export async function jackpotGrantStatus(env){
+ await prepare(env);
+ const row=await q(env,"SELECT json_extract(payload,'$.jackpot') AS jackpot,json_extract(payload,'$.jackpotGrant20261224') AS grant FROM tower_live_seasons WHERE month=?","2026-12").first();
+ return {season:"2026-12",added:row?.grant===1000000?1000000:0,jackpot:row?.jackpot??null};
 }
 async function wallet(env,id){return await q(env,"SELECT balance FROM common_octo_wallets WHERE player_id=? AND imported=1",id).first()}
 async function outstanding(env,id){return await q(env,"SELECT debt_id,amount,recipient,month,floor FROM tower_octo_debts WHERE player_id=?",id).first()}
