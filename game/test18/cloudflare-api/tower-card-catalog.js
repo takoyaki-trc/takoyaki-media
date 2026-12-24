@@ -132,16 +132,19 @@ const TOWER_CPU_CARDS=[
   }
 ];
 function fixedTowerCPUDeck(rarities,attrs,rng){
- const used=new Set();
+ const used=new Map();
  return rarities.map((rarity,i)=>{
   const same=TOWER_CPU_CARDS.filter(c=>c.rarity===rarity);
-  const preferred=same.filter(c=>c.attribute===attrs[i]);
-  const pool=preferred.length?preferred:same;
-  if(!pool.length)throw new Error("Missing CPU rarity "+rarity);
-  const unused=pool.filter(c=>!used.has(c.towerCardId));
-  const options=unused.length?unused:pool;
+  if(!same.length)throw new Error("Missing CPU rarity "+rarity);
+  // Maximize distinct cards of each required rarity before repeating any.
+  // When repeats are unavoidable, distribute them evenly; affinity breaks ties.
+  const count=c=>used.get(c.towerCardId)||0;
+  const min=Math.min(...same.map(count));
+  const least=same.filter(c=>count(c)===min);
+  const preferred=least.filter(c=>c.attribute===attrs[i]);
+  const options=preferred.length?preferred:least;
   const c=options[Math.floor(rng()*options.length)];
-  used.add(c.towerCardId);
+  used.set(c.towerCardId,count(c)+1);
   return {...c,id:'cpu-tower-'+i+'-'+c.towerCardId};
  });
 }

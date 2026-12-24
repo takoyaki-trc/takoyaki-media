@@ -98,7 +98,14 @@ function buildTowerCPUDeck(floor,trainerId){
  const elements=Array(5).fill(preferred);
  if(rng()<.8)elements[4]=cpuPick(CPU_ELEMENTS.filter(a=>a!==preferred),rng);
  const attrs=cpuShuffle(elements,rng);
- return fixedTowerCPUDeck(cpuShuffle(rarities,rng),attrs,rng);
+ const ranks=cpuShuffle(rarities,rng),cards=fixedTowerCPUDeck(ranks,attrs,rng);
+ // Above 500F all rarities are allowed. Prevent the rare all-identical deck
+ // when a randomly selected rarity currently has only one catalog entry.
+ if(floor>500&&cards.every(c=>c.towerCardId===cards[0].towerCardId)){
+  ranks[4]=cpuPick(CPU_RARITIES.filter(r=>r!==ranks[0]),rng);
+  return fixedTowerCPUDeck(ranks,attrs,rng);
+ }
+ return cards;
 }
 function buildCPUDeck(deck,tier,trainerId){return cpuCatalogDeck(tier.rarities,trainerId,Math.random)}
 function cpuStats(my,tier){return Object.fromEntries(STAT_KEYS.map(k=>[k,tier.ability]))}
