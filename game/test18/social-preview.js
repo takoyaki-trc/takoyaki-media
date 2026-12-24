@@ -19,7 +19,7 @@ function nameGold445(el,p){
  return el;
 }
 function actor(p,cls,x,y){const b=make('button','actor '+cls+(p.key===0?' mine':'')+(['SCR-070','SCR-071','SCR-072'].includes(p.id)?' secretActor':''));b.type='button';b.setAttribute('aria-label',p.player+'の'+p.name);b.style.left=x+'%';if(y!==null)b.style.top=y+'%';const im=make('img');im.alt=p.name;im.src=p.url;im.draggable=false;im.onerror=()=>{im.alt=p.name};b.append(im,nameGold445(make('span','',p.player),p));return b}
-function clear(){clearInterval(timer);scene.replaceChildren();body.replaceChildren();$('socialMain').classList.remove('plazaMode');scene.classList.remove('plazaScene');selected=null;guest=null}
+function clear(){clearInterval(timer);scene.replaceChildren();body.replaceChildren();$('socialMain').classList.remove('plazaMode','visitMode');scene.classList.remove('plazaScene');selected=null;guest=null}
 function label(t){scene.append(make('div','sceneLabel',t))}
 function syncRooms(){return window.SocialRooms.sync().then(()=>{if(mode==="plaza"&&!selected)plaza();else if(mode==="home")room(selfPlayer());else if(mode==="history")history();}).catch(e=>{if(mode==="home"||mode==="plaza")toast(e.message+"。更新で再試行できます。");});}
 let zone411=0;
@@ -66,13 +66,11 @@ function plaza(){
  let tick=0;timer=setInterval(()=>{if(mode!=='plaza'||actual.length||nodes.length<2)return;tick++;const i=1+tick%(nodes.length-1);if(selected?.key===i)return;const [x,y]=spots[(tick*3+i)%spots.length];nodes[i].style.left=x+'%';nodes[i].style.top=y+'%'},3300)
 }
 function choose(p,node,nodes){selected=p;nodes.forEach(n=>n.classList.toggle('selected',n===node));heading(p.player,p.name+(p.key===0?' ／ 自分のタコ民':p.online?' ／ 公開プロフィール':' ／ 広場の案内役'));const row=make('div','row');row.append(action(p.key===0?'マイホームへ':'家に遊びに行く','primary',()=>room(p.key===0?players[0]:p)),action('閉じる','secondary',()=>{selected=null;nodes.forEach(n=>n.classList.remove('selected'));plazaHeading()}));body.append(row)}
-function room(p){if(p.key===0)p=selfPlayer();clear();mode=p.key===0?'home':'visit';guest=p;title.textContent=p.key===0?'マイホーム':p.player+'の家';tabs();scene.onclick=null;const a=make('div','art room-art'),im=make('img');im.src=p.room;im.alt=title.textContent;a.append(im);scene.append(a);if(p.key!==0&&!p.online)label('広場の案内役');
+function room(p){if(p.key===0)p=selfPlayer();clear();mode=p.key===0?'home':'visit';guest=p;$('socialMain').classList.toggle('visitMode',mode==='visit');title.textContent=p.key===0?'マイホーム':p.player+'の家';tabs();scene.onclick=null;const a=make('div','art room-art'),im=make('img');im.src=p.room;im.alt=title.textContent;a.append(im);scene.append(a);if(p.key!==0&&!p.online)label('広場の案内役');
 const mine=actor(selfPlayer(),'roomActor',p.key===0?50:28,null);scene.append(mine);const host=p.key===0?null:actor(p,'roomActor',70,null);if(host)scene.append(host);
 const bubble=make('div','bubble',p.key===0?'今日は誰に会いに行こう？':'遊びに来てくれてありがとう！');scene.append(bubble);
 if(p.key===0){heading('おかえりなさい！','ここはみんなを迎えるマイホーム。模様替えは無料で、育成ルームの家賃は変わりません。');const row=make('div','row');row.append(action('模様替え','primary',()=>window.SocialRooms.open(()=>{room(selfPlayer());syncRooms()})),action('交流広場へ','secondary',()=>{plaza();syncRooms()}));body.append(make('p','socialRoomCurrent','内装：'+window.SocialRooms.current().name),row);if(window.SocialRooms.status())body.append(make('p','hint','オンライン保存未確認。広場の更新で再試行できます。'));window.SocialInteractions.home(body,scene,mine,toast);return}
-heading('こんにちは！',p.online?'留守中でもスタンプや手土産を届けられます。':p.player+'に話しかけてみよう！');
 window.SocialInteractions.visit(body,p,scene,mine,host,bubble,toast);
-const buttons=make('div','row');buttons.style.marginTop='7px';buttons.append(action('広場に戻る','primary',()=>{plaza();syncRooms()}));body.append(buttons)
 }
 function history(){clear();mode='history';title.textContent='交流の記録';tabs();scene.onclick=null;const e=make('div','art room-art'),im=make('img');im.src=selfPlayer().room;im.alt='マイホーム';e.append(im);scene.append(e);const mine=actor(selfPlayer(),'roomActor',50,null);scene.append(mine);label('マイホーム');
 heading('交流の記録','届いたお知らせと自分が行った交流を確認できます。');window.SocialInteractions.history(body,scene,mine,toast)}

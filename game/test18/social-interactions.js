@@ -56,13 +56,14 @@
   }
   for(const kind of stampKinds){const b=button("","stamp",()=>send(kind));buttons.set(kind,b);row.append(b);}
   const gift=button("","primary",()=>{if(busy||!ready||today.has("gift"))return;const d=modal("bentoGiftPicker","手土産を選ぶ");if(!d)return;d.append(make("p","socialRoomHint","7種類から1個。体力＋20・味ごとの能力アップ。贈るのも食べるのも無料。"));const grid=make("div","socialRoomGrid");for(const f of catalog){const tile=button("","socialRoomTile owned",()=>{d.close();void send("gift",f)});tile.append(foodImg(f),make("b","",f.name),make("small","","体力＋20"),make("small","",window.SocialBentoBonusText(f)));grid.append(tile);}d.append(grid);});buttons.set("gift",gift);bottom.append(gift);
-  const refresh=button("更新","secondary",load);bottom.append(refresh);box.append(row,bottom,status);root.append(box);window.RoomNotebook?.mountVisit(root,p);
+  window.RoomNotebook?.mountVisit(bottom,p);
+  const refresh=button("更新","secondary visitRefresh",load),statusRow=make("div","visitStatusRow");refresh.setAttribute("aria-label","交流情報を更新");statusRow.append(status,refresh);box.append(row,bottom,statusRow);root.append(box);
   async function load(){
    if(busy)return;busy=true;ready=false;draw();status.textContent="交流情報を確認中…";
    try{
 
     const v=await call("",{recipient_id:p.key,kind:"visit"});if(v.saved!==true)throw Error("訪問を記録できません");
-    const d=await snapshot(p.key);today=new Set(d.today);ready=true;status.textContent="スタンプ1回・手土産1個まで（同じ相手に1日1回／日本時間）";
+    const d=await snapshot(p.key);today=new Set(d.today);ready=true;status.textContent="スタンプ・手土産 各1回／日（同じ相手・日本時間）";
    }catch(e){status.textContent=e.message+"。更新で再試行できます。";}finally{busy=false;draw();}
   }
   draw();void load();

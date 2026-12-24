@@ -68,7 +68,7 @@ function open(target,after){
  }
  content.append(el("p","rn-hint","読み込み中…"),btn("再読み込み","secondary",()=>lock(load)));void lock(load);
 }
-function mountVisit(root,p){const box=el("section","rn-launch");box.append(btn("📖 交流ノートを書く・読む","primary",()=>open(p.key)),el("small","rn-hint","留守中でもコメントを残せます。"));root.append(box);}
+function mountVisit(root,p){root.append(btn("📖 交流ノート","primary rn-visit-button",()=>open(p.key)));}
 function mountHome(root){const box=el("section","rn-launch"),b=btn("📖 マイホームの交流ノート","primary",()=>open(null,refresh)),hint=el("small","rn-hint","コメントや返信を確認できます。");box.append(b,hint);root.append(box);
  async function refresh(){try{const data=await api(null,undefined,true);if(box.isConnected)b.textContent="📖 マイホームの交流ノート"+(data.unread?" 🔴 新着"+data.unread+"件":"");}catch{if(box.isConnected)hint.textContent="ノートを開いて新着を確認できます。";}}
  void refresh();
