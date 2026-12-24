@@ -80,8 +80,8 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   await touch(env,id);return json({ok:true});
  }
  if(method==="POST"&&(path==="/pilot/listings"||path==="/pilot/official-market"))await Promise.all([skins408(env),official408(env)]);
- if(path==="/pilot/room-notebook"&&method==="GET")return notebookSnapshot(env,id,url.searchParams.get("target"),url.searchParams.get("summary")==="1");
- if(path==="/pilot/room-notebook"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return notebookAction(env,id,await data(req));}
+ if((path==="/pilot/room-notebook"||path==="/pilot/room-notebook-private")&&method==="GET")return notebookSnapshot(env,id,url.searchParams.get("target"),url.searchParams.get("summary")==="1");
+ if((path==="/pilot/room-notebook"||path==="/pilot/room-notebook-private")&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return notebookAction(env,id,await data(req));}
  if(path==="/pilot/social-interactions/inventory"&&method==="GET")return giftInventory(env,id);
  if(path==="/pilot/social-interactions/use"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return useGift(env,id,await data(req));}
  if(path==="/pilot/social-interactions"&&method==="GET")return interactionSnapshot(env,id,url.searchParams.get("target"));
