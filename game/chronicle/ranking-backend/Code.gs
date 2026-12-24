@@ -20,7 +20,7 @@ function jetNormalizeBest(best){
  if(!best||typeof best!=='object'||Array.isArray(best))throw Error('Invalid records');
  const clean={};for(const k of Object.keys(best)){
   if(!JET_CATS.includes(k))throw Error('Invalid category');
-  const r=best[k];if(!r||!/^TN-0(?:5[2-9]|6[0-9])$/.test(r.characterId)||!jetInt(r.week,1,72))throw Error('Invalid character or week');
+  const r=best[k];if(!r||!/^(?:TN-0(?:5[2-9]|6[0-9])|SCR-07[0-2])$/.test(r.characterId)||!jetInt(r.week,1,72))throw Error('Invalid character or week');
   if(k==='training'){
    const stats={};for(const key of JET_STATS){if(!jetInt(r.stats?.[key],0,999))throw Error('Invalid stat');stats[key]=r.stats[key];}
    const total=Object.values(stats).reduce((n,v)=>n+v,0);if(r.value!==total)throw Error('Invalid total');
