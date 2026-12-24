@@ -228,11 +228,15 @@ function shopLayout(){
  $('toggleSearch').textContent=expanded?'閉じる':'🔍'+($('search').value||$('rank').value!=='all'||$('cardKind').value!=='all'||$('sort').value!=='new'?'●':'');
  $('filters').hidden=tab==='history'||(!expanded&&tab!=='sell');$('sellKinds').hidden=tab!=='sell';$('cardKind').hidden=tab==='sell';$('sellKinds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===$('cardKind').value)));
  const front=$('storefront'),quota=$('quota');
- front.hidden=!inside;quota.hidden=!mine||!online.state.skinReady;
+ front.hidden=!inside;quota.hidden=!mine;
  if(!quota.hidden){
+ if(!online.state.enabled||!online.state.skinReady||!online.state.officialReady){
+ quota.replaceChildren(el('small','','出品枠を確認できません。更新して同期してください。'));
+ }else{
  const n=online.usage(),max=online.capacity();
  quota.replaceChildren(el('strong','', '陳列中 '+n+'枚　｜　出品上限 '+max+'枚'));
  if(n>=max)quota.append(el('small','','あと'+(n-max+1)+'枚取り下げると新規出品できます'));
+ }
  }
  $('shopOwner').textContent=inside?'':({buy:'みんなのカード',history:'売買履歴',sell:'出品する'})[tab];
  if(!inside)return;

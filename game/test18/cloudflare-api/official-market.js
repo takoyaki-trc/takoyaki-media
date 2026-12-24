@@ -17,7 +17,7 @@ export function schema(env){return ready||(ready=env.DB.batch([
 export async function officialSnapshot(env,id){
  await schema(env);
  const a=await env.DB.batch([
- q(env,"SELECT l.listing_id,l.card_id AS official_id,l.seller_id,l.price,"+away408+" AS away,p.username AS seller_name,sp.avatar_id AS seller_avatar_id,sp.speech AS seller_speech FROM official_market_escrow l JOIN players p ON p.player_id=l.seller_id LEFT JOIN market_shop_profiles sp ON sp.player_id=l.seller_id WHERE l.status='active' AND (l.seller_id=? OR "+open408+") ORDER BY l.created_at DESC,l.listing_id LIMIT 1000",id),
+ q(env,"SELECT l.listing_id,l.card_id AS official_id,l.seller_id,l.price,"+away408+" AS away,p.username AS seller_name,sp.avatar_id AS seller_avatar_id,sp.speech AS seller_speech FROM official_market_escrow l JOIN players p ON p.player_id=l.seller_id LEFT JOIN market_shop_profiles sp ON sp.player_id=l.seller_id WHERE l.status='active' AND (l.seller_id=? OR "+open408+") ORDER BY (l.seller_id=?) DESC,l.created_at DESC,l.listing_id LIMIT 1000",id,id),
  q(env,"SELECT listing_id,card_id AS official_id FROM official_market_escrow WHERE delivered=0 AND ((status='cancelled' AND seller_id=?) OR (status='sold' AND settled=1 AND buyer_id=?)) ORDER BY closed_at,listing_id LIMIT 100",id,id),
  q(env,"SELECT listing_id AS transaction_id,card_id AS official_id,seller_id,buyer_id,price,closed_at AS created_at FROM official_market_escrow WHERE status='sold' AND settled=1 AND (seller_id=? OR buyer_id=?) ORDER BY closed_at DESC,listing_id LIMIT 100",id,id)
  ]);

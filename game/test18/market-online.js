@@ -61,7 +61,7 @@
  function slots(price){return price>=330000?10:price>=145000?8:price>=65000?6:price>=25000?4:price>=5000?3:2;}
  function capacity(){return Math.max(2,...window.MARKET_SKINS.filter(s=>state.skin.owned.includes(s.id)).map(s=>slots(s.price)));}
  function usage(){return state.listings.filter(l=>l.seller_id===state.me?.player_id).length;}
- function checkSlots(){if(state.skinReady&&usage()>=capacity())throw Error("出品枠がいっぱいです。出品を取り下げるか、カウンターで枠を増やせます。");}
+ function checkSlots(){if(state.enabled&&state.skinReady&&state.officialReady&&usage()>=capacity())throw Error("出品枠がいっぱいです。出品を取り下げるか、カウンターで枠を増やせます。");}
  function offers(id){const pid=canonicalId(id);return state.listings.filter(l=>l.seller_id===pid).map(l=>({card:asCard(l),price:l.price}));}
  function fetchImage(img,id){
   const e=epoch,t=key;

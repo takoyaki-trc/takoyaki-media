@@ -1,3 +1,4 @@
+import {notRetired} from "./creator-retirement.js";
 let ready;
 export function activitySchema(env){
  return ready ||= env.DB.batch([
@@ -10,4 +11,7 @@ export function touch(env,id){
 }
 const age="(unixepoch()-COALESCE((SELECT last_seen FROM chronicle_activity WHERE player_id=l.seller_id),(SELECT last_seen FROM chronicle_activity WHERE player_id='rollout')))";
 export const away408=age+">=604800",open408=age+"<1209600";
-export const canList408="((SELECT COUNT(*) FROM market_listings WHERE seller_id=?)+(SELECT COUNT(*) FROM official_market_escrow WHERE seller_id=? AND status='active')) < (SELECT CASE WHEN MAX(price)>=330000 THEN 10 WHEN MAX(price)>=145000 THEN 8 WHEN MAX(price)>=65000 THEN 6 WHEN MAX(price)>=25000 THEN 4 WHEN MAX(price)>=5000 THEN 3 ELSE 2 END FROM market_skin_owned WHERE settled=1 AND player_id=?)";
+// Use the same eligible creator listing predicate as the public shelf. Hidden legacy
+// cards and stale listings must not reserve slots, and no card/transaction is deleted.
+export const activeCreatorListing="c.card_id GLOB 'pilot-card-*' AND l.seller_id GLOB 'pilot-player-*' AND c.owner_id=l.seller_id AND "+notRetired("c");
+export const canList408="((SELECT COUNT(*) FROM market_listings l JOIN custom_cards c ON c.card_id=l.card_id WHERE l.seller_id=? AND "+activeCreatorListing+")+(SELECT COUNT(*) FROM official_market_escrow WHERE seller_id=? AND status='active')) < (SELECT CASE WHEN MAX(price)>=330000 THEN 10 WHEN MAX(price)>=145000 THEN 8 WHEN MAX(price)>=65000 THEN 6 WHEN MAX(price)>=25000 THEN 4 WHEN MAX(price)>=5000 THEN 3 ELSE 2 END FROM market_skin_owned WHERE settled=1 AND player_id=?)";
