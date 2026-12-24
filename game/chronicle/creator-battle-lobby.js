@@ -3,12 +3,20 @@
 function node(tag,cls,txt){let n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function img(src,alt){let i=node('img');i.src=src;i.alt=alt||'';i.decoding='async';return i}
 function attributeBadge(c,cls=''){const a=attr(c.attribute),b=node('span','element-badge '+cls,(icons[a]||'◆')+' '+a+'属性');b.style.setProperty('--element-color',attributeColors[a]);return b}
+// The three submitted illustrations are presentation-only and exclusive to tower CPU cards.
+const TOWER_CPU_ART498=['tower-cpu-art/nana-shop.webp','tower-cpu-art/night-footbath.webp','tower-cpu-art/stamp-darts.webp'];
+function towerCPUCardArt(c,tower){
+ const m=tower&&/^cpu-([0-4])-s[0-9]+-/.exec(String(c?.id||''));
+ if(!m)return '';
+ const floor=Number(tower.floor)||1;
+ return TOWER_CPU_ART498[(Number(m[1])+Math.max(0,floor-1))%TOWER_CPU_ART498.length];
+}
 function face(c){
- const d=node('div','face r-'+c.rarity);
- if(c.full){d.classList.add('full');d.append(img(c.full,c.name+'のカード'));return d}
+ const d=node('div','face r-'+c.rarity),cpuArt=towerCPUCardArt(c,game?.tower);
+ if(c.full&&!cpuArt){d.classList.add('full');d.append(img(c.full,c.name+'のカード'));return d}
  const fine=node('div','fine'),h=node('div','minihead'),r=node('b','',c.rarity);
  h.append(r,document.createTextNode(c.name));
- const art=node('div','art');art.style.setProperty('--art',c.tone||'#685646');if(c.art)art.append(img('./'+c.art,c.name));
+ const art=node('div','art');art.style.setProperty('--art',c.tone||'#685646');if(cpuArt||c.art){const picture=img('./'+(cpuArt||c.art),c.name);if(cpuArt){picture.style.imageRendering='auto';picture.style.filter='none';}art.append(picture);}
  const foot=node('div','minifoot'),strip=node('div','mini-element-stats');strip.append(attributeBadge(c),node('span','','ATK '+c.atk),node('span','','DEF '+c.def));foot.append(strip,node('div','skill',c.skill));
  fine.append(h,art,foot);d.append(fine);return d;
 }
