@@ -1,4 +1,5 @@
 'use strict';
+import {fixedTowerCPUDeck} from './tower-card-catalog.js';
 /* カード・タコ民マスター、属性相性、HPとダメージ計算、CPU編成 */
 function bounded(v,max){return Math.max(0,Math.min(max,Math.round(Number(v)||0)))}
 const samples=[
@@ -94,7 +95,11 @@ function buildTowerCPUDeck(floor,trainerId){
  let seed=(Math.imul(floor,2654435761)^0x4a61b25d)>>>0;
  for(const ch of String(trainerId||''))seed=(Math.imul(seed,33)+ch.charCodeAt(0))>>>0;
  const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- return cpuCatalogDeck(cpuFloorRarities(floor,rng),trainerId,rng);
+ const rarities=cpuFloorRarities(floor,rng),preferred=CPU_ATTRIBUTES[trainerId]||cpuPick(CPU_ELEMENTS,rng);
+ const elements=Array(5).fill(preferred);
+ if(rng()<.8)elements[4]=cpuPick(CPU_ELEMENTS.filter(a=>a!==preferred),rng);
+ const attrs=cpuShuffle(elements,rng);
+ return fixedTowerCPUDeck(cpuShuffle(rarities,rng),attrs,rng);
 }
 function buildCPUDeck(deck,tier,trainerId){return cpuCatalogDeck(tier.rarities,trainerId,Math.random)}
 function cpuStats(my,tier){return Object.fromEntries(STAT_KEYS.map(k=>[k,tier.ability]))}

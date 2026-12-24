@@ -13,6 +13,7 @@ function towerCPUCardArt(c,tower){
 }
 function face(c){
  const d=node('div','face r-'+c.rarity),cpuArt=towerCPUCardArt(c,game?.tower);
+ if(game?.tower&&isTowerCPUCard(c)){d.classList.add('full','tower-cpu-full');d.append(renderTowerCPUCard(c));return d}
  if(c.full&&!cpuArt){d.classList.add('full');d.append(img(c.full,c.name+'のカード'));return d}
  const fine=node('div','fine'),h=node('div','minihead'),r=node('b','',c.rarity);
  h.append(r,document.createTextNode(c.name));

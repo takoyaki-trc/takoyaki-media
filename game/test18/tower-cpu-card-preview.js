@@ -1,0 +1,2 @@
+document.getElementById('cardCount').textContent='登録済み '+TOWER_CPU_CARDS.length+' 種 / 全83種予定';
+for(const card of TOWER_CPU_CARDS){const c={...card,id:'cpu-tower-0-'+card.towerCardId};const a=document.createElement('article');a.append(renderTowerCPUCard(c));const b=cpuCardEl('button','','詳細を見る');b.type='button';b.onclick=()=>openTowerCPUCard(c);a.append(b);document.getElementById('cpuGallery').append(a)}

@@ -120,7 +120,7 @@
   try{const c=demo.pending||await demo.startChallenge();if(!c||!demo.save())throw Error('対戦データを保存できません。');
    if($tower('floorDialog').open)$tower('floorDialog').close();
    setCurrent(demo.position);await window.TowerScene.cutin('BATTLE','battle');
-   location.href='./creator-battle-test.html?v=498&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
+   location.href='./creator-battle-test.html?v=499&tower='+encodeURIComponent(c.id)+(fromPlaza?'&from=plaza':'');
   }catch(e){pending=null;hud();showError(e);$tower('detailResult').textContent=e.message;}
  }
  $tower('challengeFloor').onclick=enterBattle;$tower('towerChallenge').onclick=enterBattle;
