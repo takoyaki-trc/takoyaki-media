@@ -45,7 +45,6 @@ let game = start(),
   sauce = 0,
   ingredients = [],
   raw;
-let selectedTournament = 'fish';
 const events = {};
 const on = (key, fn) => (events[key] = fn);
 const num = (n) => fmt(n) + ' FC';
