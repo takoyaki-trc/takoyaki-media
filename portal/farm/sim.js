@@ -24,14 +24,66 @@ export const types = {
 export const descriptions = {
   home: '住民の定員 ＋2',
   diner: 'たこ焼きを焼いて販売',
-  pond: 'イカ釣りができる',
-  park: '1か所ごとに売値 ＋8',
-  mill: '収穫量 ＋1（重複なし）',
-  inn: '住民の定員 ＋6',
-  beacon: '観光客ボーナス ＋30（重複なし）',
+  tree: '18秒ごとにたこや木の実 ＋4',
+  field: '20秒ごとに青ねぎ ＋2',
+  barn: '26秒ごとにチーズ ＋2',
+  corn: '24秒ごとにコーン ＋2',
+  coop: '25秒ごとにたまご ＋2',
+  pond: 'イカ釣り。記録を大会へ登録',
+  park: '1か所ごとに料理の売値 ＋8',
+  mill: '収穫量 ＋1（各施設）',
+  inn: '住民の定員 ＋6。旅人が来店',
+  beacon: '観光客が来店。料理の売値 ＋30',
 };
 export const describe = (t) => descriptions[t] || foods[types[t][4]][0] + 'を収穫';
 export const sauces = ['甘口ソース', 'ピリ辛どろ', '函館しお'];
+export const residentsBook = [
+  { name: '港の船長', emoji: '🧑‍✈️', item: 'fish', sauce: 2, line: '港の帰りに、イカ入りのしお味をひと皿！', happy: 'こりゃうまい！港仲間にも教えてくるよ。' },
+  { name: 'ねぎ好きの園芸家', emoji: '👩‍🌾', item: 'green', sauce: 0, line: '畑の青ねぎに合う甘口をお願い。', happy: 'ねぎの香りが最高！畑仕事の疲れも飛んだよ。' },
+  { name: 'チーズ好きの学生', emoji: '🧑‍🎓', item: 'cheese', sauce: 1, line: '今日はチーズ多めのピリ辛が食べたい！', happy: 'この組み合わせ、友だちにも自慢しちゃおう。' },
+  { name: '卵好きの親子', emoji: '👨‍👩‍👧', item: 'egg', sauce: 0, line: 'たまごを使った甘口を一緒に食べよう。', happy: 'ふわふわでおいしいね！また家族で来るよ。' },
+  { name: 'コーン好きの旅人', emoji: '🧳', item: 'corn', sauce: 2, line: '旅のおともにコーン入りのしお味！', happy: '函館の思い出がひとつ増えたよ。' },
+  { name: '小さなたこ民', emoji: '🐙', item: 'green', sauce: 1, line: 'ねぎ入りのピリ辛を食べてみたい！', happy: 'ぴりっとして元気が出た！' },
+];
+export const customer = (s) => {
+  if ((count(s, 'inn') || count(s, 'beacon')) && s.sales % 4 === 3)
+    return { name: '夜景を見に来た旅人', emoji: '🌃', item: 'fish', sauce: 2, line: '港の夜景を見たあとに、イカのしお味を食べたいな。', happy: '夜景もたこ焼きも、忘れられない旅になった！' };
+  const people = Math.max(1, Math.min(residentsBook.length, s.residents));
+  return residentsBook[s.sales % people];
+};
+export const season = (date = new Date()) => {
+  const month = date.getMonth() + 1;
+  return month === 12 || month <= 2
+    ? { id: 'winter', name: '冬の港まつり', ingredient: 'egg', sauce: 2, color: '#d9efff', item: 'たまご' }
+    : month <= 5
+      ? { id: 'spring', name: '桜の花まつり', ingredient: 'cheese', sauce: 0, color: '#ffe1ef', item: 'チーズ' }
+      : month <= 8
+        ? { id: 'summer', name: '函館みなと祭り', ingredient: 'fish', sauce: 1, color: '#d5fbec', item: 'イカ' }
+        : { id: 'autumn', name: '実りの収穫祭', ingredient: 'corn', sauce: 0, color: '#ffedca', item: 'コーン' };
+};
+const day = 86_400_000;
+export const tournamentDay = (s, now = Date.now()) => {
+  const t = s.tournament;
+  if (!t?.started || now < t.started) return { open: true, day: 1, rest: false, phase: 0, key: 'fish', ends: t?.started || now };
+  const elapsed = now - t.started;
+  const cycle = Math.floor(elapsed / (30 * day));
+  const cycleDay = Math.floor((elapsed % (30 * day)) / day);
+  const phase = Math.floor(cycleDay / 10);
+  const currentDay = cycleDay % 10;
+  const key = ['fish', 'delivery', 'taste'][phase];
+  return {
+    open: currentDay < 7,
+    day: currentDay < 7 ? currentDay + 1 : currentDay - 6,
+    rest: currentDay >= 7,
+    phase,
+    key,
+    cycle,
+    ends: t.started + (cycle * 30 + phase * 10 + (currentDay < 7 ? 7 : 10)) * day,
+  };
+};
+const tournamentScore = (s, key) => s.tournament?.[key] || 0;
+export const ranks = { fish: [1500, 1000, 500], delivery: [30, 20, 10], taste: [12, 8, 4] };
+export const rankFor = (score, key) => ranks[key].findIndex((target) => score >= target) + 1 || 4;
 export const count = (s, t) => s.plots.filter((b) => b.t === t).length;
 export const capacity = (s) => count(s, 'home') * 2 + count(s, 'inn') * 6;
 export const town = (s) =>
@@ -82,6 +134,9 @@ export function start() {
     unlocked: [0],
     stamp: 0,
     best: 0,
+    formulas: [],
+    festival: { id: season().id, progress: 0, claimed: false },
+    tournament: { started: 0, week: -1, fish: 0, delivery: 0, taste: 0, claimed: 0 },
     rev: 0,
   };
 }
@@ -119,7 +174,10 @@ export function valid(s) {
     s.unlocked.length > 4 ||
     !s.unlocked.every((x) => [0, 1, 2, 3].includes(x)) ||
     !s.unlocked.includes(0) ||
-    !s.unlocked.includes(s.skin)
+    !s.unlocked.includes(s.skin) ||
+    (s.formulas !== undefined && (!Array.isArray(s.formulas) || s.formulas.length > 100 || !s.formulas.every((f) => typeof f === 'string' && /^[0-2]:[a-z+]*$/.test(f)))) ||
+    (s.festival !== undefined && (!s.festival || typeof s.festival.id !== 'string' || !num(s.festival.progress, 3) || typeof s.festival.claimed !== 'boolean')) ||
+    (s.tournament !== undefined && (!s.tournament || !['started', 'week', 'fish', 'delivery', 'taste', 'claimed'].every((k) => Number.isSafeInteger(s.tournament[k]) && s.tournament[k] >= -1 && s.tournament[k] <= 9e12)))
   )
     return false;
   return (
@@ -146,21 +204,37 @@ export function dish(s, a, items) {
     'green+fish': 'ねぎイカ',
     'fish+egg': 'ふわとろイカ',
   }[key];
-  const name =
+  let name =
     (toppings.length
       ? combo || toppings.map((f) => (f === 'corn' ? 'コーン' : foods[f][0])).join('')
       : 'たこ') +
     '焼き・' +
     ['甘口', 'どろ', 'しお'][a];
-  const match =
-    toppings.includes(['corn', 'cheese', 'fish'][a]) || toppings.includes(['egg', 'green', 'green'][a]);
-  const stars = 1 + toppings.length + Number(match) + Number(!!combo);
+  const guest = customer(s);
+  const match = items.includes(guest.item) || a === guest.sauce;
+  const stars = Math.min(5, 1 + toppings.length + Number(!!combo) + Number(match));
+  const formula = a + ':' + [...items].sort().join('+');
   const price =
     46 + stars * 16 + Math.min(s.residents, 35) * 3 + count(s, 'park') * 8 + (count(s, 'beacon') ? 30 : 0);
-  return { name, stars, price };
+  const event = season();
+  const seasonal = event.id === s.festival?.id && (items.includes(event.ingredient) || a === event.sauce);
+  if (seasonal) name = event.name + '・' + name;
+  return { name, stars, price: price + (match ? 24 : 0) + (seasonal ? 16 : 0), formula, items: [...items], sauce: a, match, seasonal };
 }
 export function step(current, action, data = {}, now = Date.now()) {
   const s = structuredClone(current);
+  s.formulas ||= [];
+  s.festival ||= { id: season(new Date(now)).id, progress: 0, claimed: false };
+  s.tournament ||= { started: 0, week: -1, fish: 0, delivery: 0, taste: 0, claimed: 0 };
+  if (s.festival.id !== season(new Date(now)).id) s.festival = { id: season(new Date(now)).id, progress: 0, claimed: false };
+  const event = tournamentDay(s, now);
+  if (s.tournament.started && event.cycle !== s.tournament.week) {
+    s.tournament.week = event.cycle;
+    s.tournament.fish = 0;
+    s.tournament.delivery = 0;
+    s.tournament.taste = 0;
+    s.tournament.claimed = 0;
+  }
   const { x, z, t, i } = data;
   const p = s.plots[i];
   let result = '';
@@ -174,6 +248,7 @@ export function step(current, action, data = {}, now = Date.now()) {
       s.land = true;
       s.octo -= 1000;
       s.residents = 1;
+      s.tournament.started = now;
       result = 'ようこそ、函館のマイランドへ！';
       break;
     case 'harvest': {
@@ -228,13 +303,17 @@ export function step(current, action, data = {}, now = Date.now()) {
         s.inv[k]--;
       }
       s.plate = plate;
-      if (!s.recipes.includes(plate.name)) s.recipes.unshift(plate.name);
+      if (!s.recipes.includes(plate.name)) {
+        s.recipes.unshift(plate.name);
+        s.formulas.unshift(plate.formula);
+      }
       result = '焼き上がりました！';
       break;
     }
     case 'sell': {
       need(s.plate, '先にたこ焼きを焼きましょう');
-      const { price, name } = s.plate;
+      const plate = s.plate;
+      const { price, name } = plate;
       s.best = Math.max(s.best || 0, s.plate.stars);
       s.last = name;
       s.plate = null;
@@ -253,6 +332,16 @@ export function step(current, action, data = {}, now = Date.now()) {
         s.luna++;
         result += '　ルナコイン ＋1';
       }
+      if (plate?.match) result += '　お客さんの好み！ ＋24 FC';
+      if (plate?.seasonal && !s.festival.claimed) {
+        s.festival.progress = Math.min(3, s.festival.progress + 1);
+        if (s.festival.progress >= 3) {
+          s.festival.claimed = true;
+          s.special++;
+          result += '　季節のイベント達成！ 特別コイン ＋1';
+        } else result += '　季節のイベント ＋1';
+      }
+      if (plate?.stars === 5 && event.open && event.key === 'taste') s.tournament.taste++;
       break;
     }
     case 'fish':
@@ -262,9 +351,29 @@ export function step(current, action, data = {}, now = Date.now()) {
       );
       s.inv.fish++;
       s.fishBest = Math.max(data.weight, s.fishBest);
+      if (event.open && event.key === 'fish') s.tournament.fish = Math.max(data.weight, s.tournament.fish);
       p.due = now + 15000;
       result = 'イカを釣り上げた！ ' + data.weight + ' g';
       break;
+    case 'deliver': {
+      const amount = Math.min(10, s.inv.green);
+      need(amount >= 3, '青ねぎが3個必要です');
+      s.inv.green -= amount;
+      if (event.open && event.key === 'delivery') s.tournament.delivery += amount;
+      s.coins += amount * 20;
+      result = '青ねぎを' + amount + '個納品！ ＋' + amount * 20 + ' FC';
+      break;
+    }
+    case 'tournament-claim': {
+      need(s.tournament.started && event.rest && event.phase === i, 'この部門の結果発表期間ではありません');
+      need([0, 1, 2].includes(i) && !(s.tournament.claimed & (1 << i)), 'この部門の報酬は受け取り済みです');
+      const key = ['fish', 'delivery', 'taste'][i];
+      const rank = rankFor(tournamentScore(s, key), key);
+      s.tournament.claimed |= 1 << i;
+      s.luna += rank === 1 ? 5 : rank === 2 ? 3 : rank === 3 ? 1 : 0;
+      result = rank === 4 ? '今回の参加記録を保存しました' : '大会 ' + rank + '位！ ルナコイン ＋' + (rank === 1 ? 5 : rank === 2 ? 3 : 1);
+      break;
+    }
     case 'challenge': {
       need([0, 1, 2].includes(i) && !(s.stamp & (1 << i)), '受け取り済みです');
       if (i === 0) need(s.fishBest >= 1000, '1,000g以上のイカを釣りましょう');

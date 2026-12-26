@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import { terrain, person, building, group, batch, clear } from './art.js';
-import { ready, types, empty, cell } from './sim.js';
+import { ready, types, empty, cell, season } from './sim.js';
 const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
 
 export function createWorld({ canvas, markers, onHit, onPlace, onWalk, read }) {
@@ -47,6 +47,7 @@ export function createWorld({ canvas, markers, onHit, onPlace, onWalk, read }) {
     walk = false,
     plan = false,
     lastSkin = -1,
+    lastSeason = '',
     dragDist = 0,
     prev = 0;
   let models = [],
@@ -69,10 +70,12 @@ export function createWorld({ canvas, markers, onHit, onPlace, onWalk, read }) {
   }
   const rebuild = () => {
     const s = read();
-    if (lastSkin !== s.skin) {
+    const seasonId = season().id;
+    if (lastSkin !== s.skin || lastSeason !== seasonId) {
       clear(ground);
-      terrain(ground, s.skin);
+      terrain(ground, s.skin, seasonId);
       lastSkin = s.skin;
+      lastSeason = seasonId;
     }
     clear(lots);
     clear(grid);
@@ -124,6 +127,10 @@ export function createWorld({ canvas, markers, onHit, onPlace, onWalk, read }) {
   };
   function tick() {
     const s = read();
+    if (lastSeason !== season().id) {
+      rebuild();
+      return;
+    }
     if (models.some((m, i) => m.ready !== !ready(s.plots[i]))) {
       rebuild();
       return;

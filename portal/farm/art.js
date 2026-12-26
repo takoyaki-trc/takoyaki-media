@@ -327,7 +327,7 @@ function lighthouse(b, x, z, s) {
 function random(seed) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
 }
-export function terrain(parent, skin) {
+export function terrain(parent, skin, seasonId = 'summer') {
   const b = batch(parent),
     rand = random(441),
     land = [
@@ -339,7 +339,8 @@ export function terrain(parent, skin) {
   b(0, -0.83, 0, 7.23, 0.765, 7.23, 0xaa6739);
   b(0, -0.4, 0, 7.32, 0.245, 7.32, 0xd9954d);
   b(0, -0.731, 0, 7.88, 0.26, 7.88, 0xffd782);
-  b(0, -0.28, 0, 7.3, 0.172, 7.3, skin === 2 ? 0xb8e3f1 : 0x70aa37);
+  const seasonalGround = { winter: 0xe7f4ef, spring: 0x91c95b, summer: 0x70aa37, autumn: 0xc9a34f }[seasonId] || 0x70aa37;
+  b(0, -0.28, 0, 7.3, 0.172, 7.3, skin === 2 ? 0xb8e3f1 : seasonalGround);
   for (let z = -3; z <= 3; z++)
     for (let x = -3; x <= 3; x++) {
       b(x, -0.135, z, 1, 0.134, 1, land[Math.floor(rand() * 3)]);
@@ -360,8 +361,8 @@ export function terrain(parent, skin) {
         for (let j = 0; j < 6; j++) {
           let a = x + rand() - 0.5,
             c = z + rand() - 0.5;
-          b(a, 0, c, 0.072, 0.018, 0.043, skin === 2 ? 0xffffff : rand() > 0.5 ? 0xbfe96b : 0x84bc43);
-          if (j === 1 && rand() > 0.38) flower(b, a, c, rand() > 0.45 ? 0xff7980 : 0xfff29c, 0.88);
+          b(a, 0, c, 0.072, 0.018, 0.043, skin === 2 || seasonId === 'winter' ? 0xf4fbff : rand() > 0.5 ? 0xbfe96b : 0x84bc43);
+          if (j === 1 && rand() > 0.38 && seasonId !== 'winter') flower(b, a, c, seasonId === 'spring' ? 0xffb1cf : seasonId === 'autumn' ? 0xff8b35 : rand() > 0.45 ? 0xff7980 : 0xfff29c, 0.88);
         }
     }
   for (let i = -3; i <= 3; i++) {

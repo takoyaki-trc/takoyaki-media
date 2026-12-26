@@ -31,6 +31,10 @@ import {
   step,
   dish,
   describe,
+  customer,
+  season,
+  tournamentDay,
+  rankFor,
 } from './sim.js';
 decorate();
 let game = start(),
@@ -41,6 +45,7 @@ let game = start(),
   sauce = 0,
   ingredients = [],
   raw;
+let selectedTournament = 'fish';
 const events = {};
 const on = (key, fn) => (events[key] = fn);
 const num = (n) => fmt(n) + ' FC';
@@ -65,6 +70,7 @@ function warn() {
 }
 function paint() {
   const s = game;
+  const currentSeason = season();
   $('#offer').hidden = s.land;
   $('#controls').hidden = !s.land || !!plan;
   $('#plan').hidden = !plan;
@@ -77,6 +83,19 @@ function paint() {
   $('#guide').dataset.a = a;
   const n = s.plots.filter((p) => types[p.t][4] && !ready(p)).length;
   $('#amount').textContent = n || '';
+  if ($('#seasonMark')) {
+    $('#seasonMark').textContent = currentSeason.name;
+    $('#seasonMark').style.setProperty('--festival', currentSeason.color);
+    $('#seasonProgress').textContent = game.festival.progress + ' / 3';
+    $('#festivalTrack').style.setProperty('--progress', (game.festival.progress / 3) * 100 + '%');
+  }
+  const badge = $('#festivalBadge');
+  if (badge) {
+    badge.hidden = !s.land;
+    $('#festivalName').textContent = currentSeason.name;
+    $('#festivalMini').textContent = s.festival.progress + '/3';
+    badge.style.setProperty('--festival', currentSeason.color);
+  }
 }
 function change(a, data, after) {
   try {
@@ -84,6 +103,8 @@ function change(a, data, after) {
       location.reload();
       return;
     }
+    const guest = a === 'sell' ? customer(game) : null;
+    const sold = a === 'sell' ? game.plate : null;
     const res = step(game, a, data);
     const serial = JSON.stringify(res.s);
     localStorage.setItem(FARM, serial);
@@ -97,7 +118,11 @@ function change(a, data, after) {
     paint();
     world.rebuild();
     if (after) after();
-    else toast(res.result);
+    else if (guest && sold) {
+      const matched = sold.match;
+      setPage(matched ? guest.name + 'も大よろこび！' : 'お客さんの感想', matched ? 'heart' : 'message-circle',
+        '<div class="customer-card"><span class="customer-avatar">' + guest.emoji + '</span><div><strong>' + esc(guest.name) + '</strong><p>「' + esc(matched ? guest.happy : 'ごちそうさま！また新しい味も食べに来るね。') + '」</p><small>' + esc(sold.name) + '　★' + sold.stars + '　' + num(sold.price) + '</small></div></div>' + btn('cook', '次のお客さんを迎える', 'cooking-pot', 'primary'));
+    } else toast(res.result);
   } catch (e) {
     toast(e.name === 'QuotaExceededError' ? '空き容量が足りないため保存できません' : e.message);
   }
@@ -164,13 +189,14 @@ function cook() {
   }
   ingredients = ingredients.filter((i) => game.inv[i]);
   const enough = game.inv.base > 0;
+  const guest = customer(game), event = season();
   setPage(
     'レストラン',
     'cooking-pot',
     '<div class="tile"><h3>たこや木の実 ×1　（残り ' +
       game.inv.base +
       '）</h3><p>' +
-      (enough ? 'ソースとお好みの具材を2つまで選ぼう。' : 'たこや木の実を収穫しよう。') +
+      (enough ? 'ソースと具材を選んで焼こう。好みと季節に合わせると売値アップ！' : 'たこや木の実を収穫しよう。') +
       '</p></div>' +
       '<select id="sauce" aria-label="ソース">' +
       sauces
@@ -198,11 +224,14 @@ function cook() {
         )
         .join('') +
       '</div>' +
+      '<div class="customer-card"><span class="customer-avatar">' + guest.emoji + '</span><div><strong>' + esc(guest.name) + '</strong><p>「' + esc(guest.line) + '」</p><small>好み　' + esc(foods[guest.item][0]) + '・' + esc(sauces[guest.sauce]) + '</small></div></div>' +
+      '<div class="festival-card"><strong id="seasonMark">' + esc(event.name) + '</strong><span>季節のメニューを3皿販売</span><b id="seasonProgress">' + game.festival.progress + ' / 3</b><div id="festivalTrack"><i></i></div>' + (game.festival.claimed ? '<small>特別コイン獲得済み</small>' : '') + '</div>' +
       '<div class="tile" id="estimate"></div>' +
       (enough
         ? btn('bake', 'たこ焼きを焼く', 'chef-hat', 'primary')
         : btn('harvest', '一括収穫', 'sprout', 'green')) +
       btn('recipes', 'レシピ帳 (' + game.recipes.length + ')', 'book-open'),
+      btn('deliver', '青ねぎを納品（3〜10個）', 'package-check', 'green'),
   );
   $('#sauce').onchange = (e) => {
     sauce = Number(e.target.value);
@@ -217,9 +246,9 @@ function preview() {
     esc(d.name) +
     '</h3><p><span class="stars">' +
     '★'.repeat(d.stars) +
-    '</span>　予想売値 ' +
+      '</span>　予想売値 ' +
     num(d.price) +
-    '</p>';
+      '</p><small>' + (d.match ? '今日のお客さんの好み！ ＋24 FC' : 'お客さんの好みに合わせると ＋24 FC') + (d.seasonal ? '　季節メニュー ＋16 FC' : '') + '</small>';
 }
 function build() {
   setPage(
@@ -298,7 +327,8 @@ function townInfo() {
       '<p>住宅を建てると1人が入居し、たこ焼きを1皿売るたびに、空きがあればもう1人が引っ越してきます。</p><div class="tile"><h3>' +
       (next ? '次は住民 ' + next[3] + '人で「' + next[0] + '」が解放！' : 'すべての施設が解放されました！') +
       '</h3><p>3人で集落、5人で小さな村、9人でにぎやかな街、19人で港町に発展します。</p></div>' +
-      btn('challenge', 'ひとり大会に参加', 'trophy') +
+      btn('tournaments', '港の三大会', 'trophy', 'green') +
+      btn('challenge', '街の達成ミッション', 'award') +
       btn('build', '建築する', 'hammer', 'green') +
       btn('skins', '土地の景色を変更', 'map') +
       btn('all', '施設一覧・移動', 'grid-2x2'),
@@ -338,16 +368,16 @@ function fishing(i) {
     change('fish', { i, weight: Math.floor(160 + Math.random() * 1680) });
   };
 }
-function challenge() {
+function milestones() {
   const list = [
     ['釣り大会', 'fish', '1,000g以上のイカを釣る', '最大 ' + game.fishBest + 'g', game.fishBest >= 1000],
     ['納品大会', 'sprout', '青ねぎを10個納品する', '所持 ' + game.inv.green + '個', game.inv.green >= 10],
     ['たこ焼き品評会', 'chef-hat', '星5のたこ焼きを販売する', '最高 星' + (game.best || 0), game.best === 5],
   ];
   setPage(
-    'ひとり大会',
+    '街の達成ミッション',
     'trophy',
-    '<p>体験版の個人チャレンジです。各部門につき1回、ルナコインを1枚もらえます。</p>' +
+      '<p>農場づくりのミッション。達成すると部門ごとに1枚もらえます。</p>' +
       list
         .map(([name, icon, task, score, ok], i) => {
           const done = game.stamp & (1 << i);
@@ -371,8 +401,38 @@ function challenge() {
       btn('skins', 'ルナコイン ' + game.luna + '枚・土地を見る', 'map'),
   );
 }
-on('challenge', challenge);
+on('challenge', milestones);
 on('claim', (i) => change('challenge', { i: +i }));
+function tournaments() {
+  const status = tournamentDay(game);
+  const active = game.tournament.week === status.cycle;
+  const scores = { fish: active ? game.tournament.fish : 0, delivery: active ? game.tournament.delivery : 0, taste: active ? game.tournament.taste : 0 };
+  const entries = [
+    ['fish', '釣り大会', 'fish', scores.fish, scores.fish + ' g', '1,500 / 1,000 / 500 g'],
+    ['delivery', '納品大会', 'sprout', scores.delivery, scores.delivery + ' 個', '30 / 20 / 10 個'],
+    ['taste', '品評会', 'chef-hat', scores.taste, scores.taste + ' 皿', '星5を12 / 8 / 4 皿'],
+  ];
+  const prizes = [0, 5, 3, 1];
+  const rows = entries.map(([key, title, icon, value, score, target], i) => {
+    const claimed = !!(game.tournament.claimed & (1 << i));
+    const rank = rankFor(value, key);
+    const phase = ['fish', 'delivery', 'taste'].indexOf(key);
+    const future = phase > status.phase;
+    const current = phase === status.phase;
+    let state;
+    if (future) state = '<div class="live-score">開催までお待ちください</div>';
+    else if (current && status.open) state = '<div class="live-score">' + (rank === 4 ? '目安まで挑戦中' : '現在 ' + rank + '位ライン') + '</div>';
+    else if (current && status.rest) state = claimed
+      ? '<div class="result-rank">' + (rank === 4 ? '参加記録を保存しました' : rank + '位　ルナコイン +' + prizes[rank]) + '</div>'
+      : btn('tournamentClaim:' + i, rank === 4 ? '記録を保存' : rank + '位の報酬を受け取る', 'award', 'green');
+    else state = '<div class="result-rank">' + (claimed ? rank === 4 ? '入賞ライン未到達・記録済み' : rank + '位を受取済み' : '開催終了') + '</div>';
+    return '<div class="tile tournament-row"><div class="rowhead">' + I(icon) + '<div><h3>' + title + '</h3><p>今月の記録　<strong>' + esc(score) + '</strong></p></div></div><small>入賞の目安　' + target + '</small>' + state + '</div>';
+  }).join('');
+  const currentName = entries[status.phase][1];
+  setPage('港の三大会', 'trophy', '<div class="competition-banner"><strong>' + (status.rest ? currentName + 'の結果発表・休憩日' : currentName + '開催中・第' + status.day + '日') + '</strong><p>' + (status.rest ? '次の大会まで' : '今週の開催はあと') + ' ' + Math.max(1, Math.ceil((status.ends - Date.now()) / 86400000)) + '日</p><small>釣り・納品・品評を順番に7日間開催し、間に3日休みます。</small></div>' + rows + '<div class="tile"><h3>入賞報酬</h3><p>1位 ルナコイン5枚 ／ 2位3枚 ／ 3位1枚</p><small>大会記録と報酬はブラウザに保存されます。</small></div>');
+}
+on('tournaments', tournaments);
+on('tournamentClaim', (i) => change('tournament-claim', { i: +i }));
 function skins() {
   setPage(
     'マイランドの景色',
@@ -434,6 +494,7 @@ on('collect', () => {
 });
 on('cook', cook);
 on('sell', () => change('sell'));
+on('deliver', () => change('deliver'));
 on('bake', () => change('bake', { sauce, items: ingredients }, cook));
 on('ingredient', (id, b) => {
   if (ingredients.includes(id)) ingredients = ingredients.filter((t) => t !== id);
@@ -449,7 +510,12 @@ on('recipes', () =>
     '<p>これまでに焼いたたこ焼き　' +
       game.recipes.length +
       '種</p>' +
-      game.recipes.map((t) => '<div class="tile">' + esc(t) + '</div>').join('') +
+      game.recipes.map((t) => {
+        const f = game.formulas[game.recipes.indexOf(t)] || '';
+        const [sauceId, items = ''] = f.split(':');
+        const names = items ? items.split('+').map((id) => foods[id]?.[0] || id).join(' ＋') : '具材なし';
+        return '<div class="tile"><h3>' + esc(t) + '</h3><small>' + (f ? esc(sauces[Number(sauceId)] || '') + ' ・ ' + esc(names) : '具材の組み合わせ記録なし') + '</small></div>';
+      }).join('') +
       btn('cook', 'レストランに戻る', 'cooking-pot'),
   ),
 );
@@ -507,7 +573,8 @@ on('bag', () =>
       game.luna +
       '枚（5皿ごとの試遊報酬）</p></div>' +
       btn('skins', '土地の景色を変更', 'map', 'green') +
-      btn('challenge', 'ひとり大会', 'trophy') +
+      btn('tournaments', '港の三大会', 'trophy') +
+      btn('challenge', '街の達成ミッション', 'award') +
       btn('recipes', 'レシピ帳', 'book-open') +
       btn('all', '施設一覧・移動', 'grid-2x2'),
   ),
@@ -599,7 +666,15 @@ async function init() {
     raw = localStorage.getItem(FARM);
     if (raw !== null) {
       game = JSON.parse(raw);
+      game.formulas ||= [];
+      game.festival ||= { id: season().id, progress: 0, claimed: false };
+      game.tournament ||= { started: 0, week: -1, fish: 0, delivery: 0, taste: 0, claimed: 0 };
+      game.tournament = { started: 0, week: -1, fish: 0, delivery: 0, taste: 0, claimed: 0, ...game.tournament };
       if (!valid(game)) return warn();
+      if (game.land && !game.tournament.started) game.tournament.started = Date.now();
+      if (game.festival.id !== season().id) game.festival = { id: season().id, progress: 0, claimed: false };
+      const migrated = JSON.stringify(game);
+      if (migrated !== raw) { localStorage.setItem(FARM, migrated); raw = migrated; }
     }
   } catch {
     return warn();
