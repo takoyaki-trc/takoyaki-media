@@ -44,7 +44,8 @@ let game = start(),
   fishTimer,
   sauce = 0,
   ingredients = [],
-  raw;
+  raw,
+  cookFrame = 0;
 const events = {};
 const on = (key, fn) => (events[key] = fn);
 const num = (n) => fmt(n) + ' FC';
@@ -248,6 +249,32 @@ function preview() {
       '</span>　予想売値 ' +
     num(d.price) +
       '</p><small>' + (d.match ? '今日のお客さんの好み！ ＋24 FC' : 'お客さんの好みに合わせると ＋24 FC') + (d.seasonal ? '　季節メニュー ＋16 FC' : '') + '</small>';
+}
+function cookingGame() {
+  let taps = 0, good = 0, position = 0, origin = performance.now(), done = false;
+  setPage('焼き加減チャレンジ', 'flame', '<div class="tile"><h3>光るところでタップ！</h3><p>黄色い針を緑のゾーンに合わせよう。3回挑戦できます。</p></div><div class="heat-meter"><i></i><b></b></div><div class="heat-score" id="heatScore">成功 0 / 3</div><button class="btn primary" id="turnTap" data-a="turn">ひっくり返す！</button><small class="heat-help">2回以上成功で星と売値アップ</small>');
+  const needle = $('.heat-meter b'), score = $('#heatScore'), button = $('#turnTap');
+  function animate(now) {
+    if (done || !modal().open) return;
+    position = (Math.sin((now - origin) / 370) + 1) / 2;
+    needle.style.left = (position * 100) + '%';
+    cookFrame = requestAnimationFrame(animate);
+  }
+  cookFrame = requestAnimationFrame(animate);
+  on('turn', () => {
+    if (done) return;
+    taps++;
+    const hit = position >= 0.4 && position <= 0.62;
+    if (hit) good++;
+    score.textContent = hit ? 'いい焼き色！ 成功 ' + good + ' / 3' : 'もう少し！ 成功 ' + good + ' / 3';
+    if (taps < 3) return;
+    done = true;
+    cancelAnimationFrame(cookFrame);
+    button.disabled = true;
+    const skill = Math.max(0, good - 1);
+    score.textContent = good === 3 ? '完璧な焼き加減！ 追加ボーナス！' : good >= 2 ? '上出来！ 星と売値がアップ！' : '焼き上がり！次は緑のゾーンを狙おう';
+    setTimeout(() => change('bake', { sauce, items: ingredients, skill }, cook), 650);
+  });
 }
 function build() {
   setPage(
@@ -477,7 +504,7 @@ function help() {
   setPage(
     '遊び方',
     'circle-help',
-    '<div class="tile"><h3>① 収穫</h3><p>島を試遊OCTOで購入し、たこや木・ねぎ畑・飼育小屋をタップ。「一括収穫」も使えます。</p></div><div class="tile"><h3>② 料理と販売</h3><p>たこや木の実に具材を合わせて焼き、レストランで販売。売上はファームコイン（FC）になります。</p></div><div class="tile"><h3>③ 街づくり</h3><p>家を建て、料理を売って住民を増やすと、新しい施設が解放されます。</p></div><p>' +
+    '<div class="tile"><h3>① 収穫</h3><p>島を試遊OCTOで購入し、たこや木・ねぎ畑・飼育小屋をタップ。「一括収穫」も使えます。</p></div><div class="tile"><h3>② 料理と販売</h3><p>具材を選んで焼き加減チャレンジ。動く針が緑のゾーンに来たら3回タップ！成功が多いほど星と売値が上がります。</p></div><div class="tile"><h3>③ 街づくり</h3><p>家を建て、料理を売って住民を増やすと、新しい施設が解放されます。</p></div><p>' +
       (document.body.classList.contains('flat')
         ? 'この環境では軽量な平面マップを使用中です。'
         : '画面をドラッグして回転、ピンチで拡大縮小。「おさんぽ」では左下のスティックか矢印キーで歩けます。') +
@@ -494,7 +521,7 @@ on('collect', () => {
 on('cook', cook);
 on('sell', () => change('sell'));
 on('deliver', () => change('deliver'));
-on('bake', () => change('bake', { sauce, items: ingredients }, cook));
+on('bake', cookingGame);
 on('ingredient', (id, b) => {
   if (ingredients.includes(id)) ingredients = ingredients.filter((t) => t !== id);
   else if (ingredients.length < 2) ingredients.push(id);
@@ -596,6 +623,7 @@ document.addEventListener('click', (e) => {
 });
 modal().addEventListener('close', () => {
   if (!modal().open) clearTimeout(fishTimer);
+  if (!modal().open) cancelAnimationFrame(cookFrame);
 });
 function flatWorld() {
   document.body.classList.add('flat');

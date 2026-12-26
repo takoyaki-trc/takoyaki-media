@@ -298,6 +298,9 @@ export function step(current, action, data = {}, now = Date.now()) {
     case 'bake': {
       need(!s.plate, '先に前のひと皿を売りましょう');
       const plate = dish(s, data.sauce, data.items);
+      const skill = Math.max(0, Math.min(2, Number.isInteger(data.skill) ? data.skill : 0));
+      plate.stars = Math.min(5, plate.stars + skill);
+      plate.price += skill * 18;
       for (const k of ['base', ...data.items]) {
         need(s.inv[k] > 0, foods[k][0] + 'が足りません');
         s.inv[k]--;
