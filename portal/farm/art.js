@@ -526,5 +526,9 @@ export function person(parent, id) {
         arms[j].rotation.x = -feet[j].rotation.x * 0.87;
       }
     },
+    gesture(raised) {
+      arms[0].rotation.z = raised ? -1.18 : 0;
+      arms[1].rotation.z = raised ? 1.18 : 0;
+    },
   };
 }
