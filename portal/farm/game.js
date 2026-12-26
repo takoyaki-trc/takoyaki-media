@@ -122,7 +122,7 @@ function change(a, data, after) {
     if (after) after();
     else if (guest && sold) {
       const matched = sold.match;
-      setPage(matched ? guest.name + 'も大よろこび！' : 'お客さんの感想', matched ? 'heart' : 'message-circle',
+      setPage(matched ? guest.name + 'も大よろこび！' : 'お客さんの感想', matched ? 'heart' : 'messages-square',
         '<div class="customer-card"><span class="customer-avatar">' + guest.emoji + '</span><div><strong>' + esc(guest.name) + '</strong><p>「' + esc(matched ? guest.happy : 'ごちそうさま！また新しい味も食べに来るね。') + '」</p><small>' + esc(sold.name) + '　★' + sold.stars + '　' + num(sold.price) + '</small></div></div>' + btn('cook', '次のお客さんを迎える', 'cooking-pot', 'primary'));
     } else toast(res.result);
   } catch (e) {
@@ -182,7 +182,7 @@ function restaurant(tab = restaurantView) {
   let content = '';
   if (tab === 'service') {
     const target = r.level * 80;
-    content = '<div class="restaurant-front"><span>🍽️</span><div><strong>' + (r.open ? '営業中' : '閉店中') + '</strong><small>函館のマイランド食堂</small></div><b>★ ' + r.rating + '</b></div><div class="restaurant-level"><strong>Lv.' + r.level + ' 食堂</strong><span>次まで ' + Math.max(0, target - r.xp) + ' XP</span><div><i style="width:' + Math.min(100, r.xp / target * 100) + '%"></i></div></div><div class="restaurant-stats"><div><small>評判</small><b>' + r.rating + '</b></div><div><small>清潔度</small><b>' + r.cleanliness + '%</b></div><div><small>客席</small><b>' + (4 + Math.floor((r.level - 1) / 2)) + '席</b></div></div><div class="tile"><h3>本日の営業</h3><p>メニュー ' + r.menu.length + '/5品　累計来店 ' + game.sales + '人　売上 ' + num(r.totalSales) + '</p><small>料理を作ると新メニューに登録できます。お客さんの好みと清潔度が評判に影響します。</small></div>' + btn('restaurantToggle', r.open ? '閉店して店を整える' : '営業を始める', 'store', 'primary') + btn('restaurantTab:prep', '創作たこ焼きを仕込む', 'chef-hat', 'green') + btn('clean', '店内を掃除（20 FC）', 'sparkles', 'green');
+    content = '<div class="restaurant-front"><span>🍽️</span><div><strong>' + (r.open ? '営業中' : '閉店中') + '</strong><small>函館のマイランド食堂</small></div><b>★ ' + r.rating + '</b></div><div class="restaurant-level"><strong>Lv.' + r.level + ' 食堂</strong><span>次まで ' + Math.max(0, target - r.xp) + ' XP</span><div><i style="width:' + Math.min(100, r.xp / target * 100) + '%"></i></div></div><div class="restaurant-stats"><div><small>評判</small><b>' + r.rating + '</b></div><div><small>清潔度</small><b>' + r.cleanliness + '%</b></div><div><small>客席</small><b>' + (4 + Math.floor((r.level - 1) / 2)) + '席</b></div></div><div class="tile"><h3>経営状況</h3><p>メニュー ' + r.menu.length + '/5品　累計来店 ' + game.sales + '人　売上 ' + num(r.totalSales) + '</p><small>料理を作ると新メニューに登録できます。お客さんの好みと清潔度が評判に影響します。</small></div>' + btn('restaurantToggle', r.open ? '閉店して店を整える' : '営業を始める', 'store', 'primary') + btn('restaurantTab:prep', '創作たこ焼きを仕込む', 'chef-hat', 'green') + btn('clean', '店内を掃除（20 FC）', 'flower-2', 'green');
   } else if (tab === 'menu') {
     content = '<div class="tile"><h3>本日のメニュー ' + r.menu.length + '/5</h3><p>発見した創作たこ焼きを最大5品登録。メニュー変更は閉店中にできます。</p></div>' + (game.recipes.length ? game.recipes.map((name) => '<div class="tile menu-recipe"><div><strong>' + esc(name) + '</strong><small>' + esc(recipeMaterials(name)) + '</small></div><button class="btn ' + (r.menu.includes(name) ? 'green' : '') + '" data-a="restaurantMenu:' + esc(name) + '" ' + (r.open ? 'disabled' : '') + '>' + (r.menu.includes(name) ? '登録中・外す' : 'メニューに追加') + '</button></div>').join('') : '<p>まず「仕込み」で自分のたこ焼きを作って、レシピを発見しよう。</p>');
   } else if (tab === 'staff') {
@@ -272,7 +272,7 @@ function cook() {
         ? btn('bake', 'たこ焼きを焼く', 'chef-hat', 'primary')
         : btn('harvest', '一括収穫', 'sprout', 'green')) +
       btn('recipes', '創作レシピ図鑑 (' + game.recipes.length + ')', 'book-open') +
-      btn('deliver', '青ねぎを納品（3〜10個）', 'package-check', 'green'),
+      btn('deliver', '青ねぎを納品（3〜10個）', 'boxes', 'green'),
   );
   $('#sauce').onchange = (e) => {
     sauce = Number(e.target.value);
@@ -293,7 +293,7 @@ function preview() {
 }
 function cookingGame() {
   let taps = 0, good = 0, position = 0, origin = performance.now(), done = false;
-  setPage('焼き加減チャレンジ', 'flame', '<div class="tile"><h3>光るところでタップ！</h3><p>黄色い針を緑のゾーンに合わせよう。3回挑戦できます。</p></div><div class="heat-meter"><i></i><b></b></div><div class="heat-score" id="heatScore">成功 0 / 3</div><button class="btn primary" id="turnTap" data-a="turn">ひっくり返す！</button><small class="heat-help">2回以上成功で星と売値アップ</small>');
+  setPage('焼き加減チャレンジ', 'cooking-pot', '<div class="tile"><h3>光るところでタップ！</h3><p>黄色い針を緑のゾーンに合わせよう。3回挑戦できます。</p></div><div class="heat-meter"><i></i><b></b></div><div class="heat-score" id="heatScore">成功 0 / 3</div><button class="btn primary" id="turnTap" data-a="turn">ひっくり返す！</button><small class="heat-help">2回以上成功で星と売値アップ</small>');
   const needle = $('.heat-meter b'), score = $('#heatScore'), button = $('#turnTap');
   function animate(now) {
     if (done || !modal().open) return;

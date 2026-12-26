@@ -406,6 +406,7 @@ export function step(current, action, data = {}, now = Date.now()) {
       break;
     }
     case 'restaurant-clean':
+      need(s.restaurant.cleanliness < 100, '店内はもうきれいです');
       need(s.coins >= 20, '掃除用品に20 FC必要です');
       s.coins -= 20;
       s.restaurant.cleanliness = Math.min(100, s.restaurant.cleanliness + 25);
