@@ -45,7 +45,11 @@ export const residentsBook = [
   { name: 'コーン好きの旅人', emoji: '🧳', item: 'corn', sauce: 2, line: '旅のおともにコーン入りのしお味！', happy: '函館の思い出がひとつ増えたよ。' },
   { name: '小さなたこ民', emoji: '🐙', item: 'green', sauce: 1, line: 'ねぎ入りのピリ辛を食べてみたい！', happy: 'ぴりっとして元気が出た！' },
 ];
-export const customer = (s) => {
+export const customer = (s, name = '') => {
+  if (name) {
+    const exact = residentsBook.find((p) => p.name === name);
+    if (exact) return exact;
+  }
   if ((count(s, 'inn') || count(s, 'beacon')) && s.sales % 4 === 3)
     return { name: '夜景を見に来た旅人', emoji: '🌃', item: 'fish', sauce: 2, line: '港の夜景を見たあとに、イカのしお味を食べたいな。', happy: '夜景もたこ焼きも、忘れられない旅になった！' };
   const people = Math.max(1, Math.min(residentsBook.length, s.residents));
@@ -187,7 +191,7 @@ export function valid(s) {
     (!!s.plate && titleOk(s.plate.name) && num(s.plate.price, 1e4) && num(s.plate.stars, 5))
   );
 }
-export function dish(s, a, items) {
+export function dish(s, a, items, guestName = '') {
   if (
     !Number.isInteger(a) ||
     !sauces[a] ||
@@ -217,7 +221,7 @@ export function dish(s, a, items) {
       : 'たこ') +
     '焼き・' +
     ['甘口', 'どろ', 'しお'][a];
-  const guest = customer(s);
+  const guest = customer(s, guestName);
   const match = items.includes(guest.item) || a === guest.sauce;
   const stars = Math.min(5, 1 + toppings.length + Number(!!combo) + Number(match));
   const formula = a + ':' + [...items].sort().join('+');
@@ -305,7 +309,8 @@ export function step(current, action, data = {}, now = Date.now()) {
     }
     case 'bake': {
       need(!s.plate, '先に前のひと皿を売りましょう');
-      const plate = dish(s, data.sauce, data.items);
+      const plate = dish(s, data.sauce, data.items, data.guestName);
+      if (data.guestName) plate.guestName = data.guestName;
       const skill = Math.max(0, Math.min(2, Number.isInteger(data.skill) ? data.skill : 0));
       const staffBonus = s.restaurant.staff.includes('cook') ? 1 : 0;
       plate.stars = Math.min(5, plate.stars + skill + staffBonus);
@@ -357,7 +362,7 @@ export function step(current, action, data = {}, now = Date.now()) {
         } else result += '　季節のイベント ＋1';
       }
       if (plate?.stars === 5 && event.open && event.key === 'taste') s.tournament.taste++;
-      const guest = customer(current);
+      const guest = customer(current, plate.guestName);
       s.restaurant.guests[guest.name] = (s.restaurant.guests[guest.name] || 0) + 1;
       s.restaurant.records.unshift({ name, price, stars: plate.stars, guest: guest.name, at: now });
       s.restaurant.records = s.restaurant.records.slice(0, 10);
