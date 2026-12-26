@@ -137,6 +137,7 @@ export function start() {
     formulas: [],
     festival: { id: season().id, progress: 0, claimed: false },
     tournament: { started: 0, week: -1, fish: 0, delivery: 0, taste: 0, claimed: 0 },
+    restaurant: { open: false, level: 1, xp: 0, rating: 30, cleanliness: 100, totalSales: 0, staff: [], menu: [], guests: {}, records: [] },
     rev: 0,
   };
 }
@@ -178,6 +179,7 @@ export function valid(s) {
     (s.formulas !== undefined && (!Array.isArray(s.formulas) || s.formulas.length > 100 || !s.formulas.every((f) => typeof f === 'string' && /^[0-2]:[a-z+]*$/.test(f)))) ||
     (s.festival !== undefined && (!s.festival || typeof s.festival.id !== 'string' || !num(s.festival.progress, 3) || typeof s.festival.claimed !== 'boolean')) ||
     (s.tournament !== undefined && (!s.tournament || !['started', 'week', 'fish', 'delivery', 'taste', 'claimed'].every((k) => Number.isSafeInteger(s.tournament[k]) && s.tournament[k] >= -1 && s.tournament[k] <= 9e12)))
+    || (s.restaurant !== undefined && (!s.restaurant || typeof s.restaurant.open !== 'boolean' || !num(s.restaurant.level, 99) || s.restaurant.level < 1 || !num(s.restaurant.xp) || !num(s.restaurant.rating, 100) || !num(s.restaurant.cleanliness, 100) || !num(s.restaurant.totalSales) || !Array.isArray(s.restaurant.staff) || s.restaurant.staff.length > 3 || !s.restaurant.staff.every((x) => ['cook', 'hall', 'cleaner'].includes(x)) || !Array.isArray(s.restaurant.menu) || s.restaurant.menu.length > 5 || !s.restaurant.menu.every((x) => s.recipes.includes(x)) || !s.restaurant.guests || typeof s.restaurant.guests !== 'object' || !Array.isArray(s.restaurant.records) || s.restaurant.records.length > 10))
   )
     return false;
   return (
@@ -190,7 +192,7 @@ export function dish(s, a, items) {
     !Number.isInteger(a) ||
     !sauces[a] ||
     !Array.isArray(items) ||
-    items.length > 2 ||
+    items.length > 3 ||
     new Set(items).size !== items.length ||
     items.some((f) => !Object.hasOwn(foods, f) || f === 'base')
   )
@@ -203,6 +205,11 @@ export function dish(s, a, items) {
     'cheese+corn': '道産チーズコーン',
     'green+fish': 'ねぎイカ',
     'fish+egg': 'ふわとろイカ',
+    'green+cheese+corn': '港町ねぎチーズコーン',
+    'green+corn+fish': '海鮮ねぎコーン',
+    'green+fish+egg': 'ねぎイカ玉',
+    'cheese+corn+egg': 'とろ玉チーズコーン',
+    'cheese+fish+egg': 'イカチーズ玉',
   }[key];
   let name =
     (toppings.length
@@ -226,6 +233,7 @@ export function step(current, action, data = {}, now = Date.now()) {
   s.formulas ||= [];
   s.festival ||= { id: season(new Date(now)).id, progress: 0, claimed: false };
   s.tournament ||= { started: 0, week: -1, fish: 0, delivery: 0, taste: 0, claimed: 0 };
+  s.restaurant ||= { open: false, level: 1, xp: 0, rating: 30, cleanliness: 100, totalSales: 0, staff: [], menu: [], guests: {}, records: [] };
   if (s.festival.id !== season(new Date(now)).id) s.festival = { id: season(new Date(now)).id, progress: 0, claimed: false };
   const event = tournamentDay(s, now);
   if (s.tournament.started && event.cycle !== s.tournament.week) {
@@ -299,8 +307,9 @@ export function step(current, action, data = {}, now = Date.now()) {
       need(!s.plate, '先に前のひと皿を売りましょう');
       const plate = dish(s, data.sauce, data.items);
       const skill = Math.max(0, Math.min(2, Number.isInteger(data.skill) ? data.skill : 0));
-      plate.stars = Math.min(5, plate.stars + skill);
-      plate.price += skill * 18;
+      const staffBonus = s.restaurant.staff.includes('cook') ? 1 : 0;
+      plate.stars = Math.min(5, plate.stars + skill + staffBonus);
+      plate.price += skill * 18 + staffBonus * 12;
       for (const k of ['base', ...data.items]) {
         need(s.inv[k] > 0, foods[k][0] + 'が足りません');
         s.inv[k]--;
@@ -310,10 +319,13 @@ export function step(current, action, data = {}, now = Date.now()) {
         s.recipes.unshift(plate.name);
         s.formulas.unshift(plate.formula);
       }
+      if (s.restaurant.menu.length < 5 && !s.restaurant.menu.includes(plate.name)) s.restaurant.menu.unshift(plate.name);
+      if (!s.restaurant.open && s.restaurant.menu.length === 1 && s.sales === 0) s.restaurant.open = true;
       result = '焼き上がりました！';
       break;
     }
     case 'sell': {
+      need(s.restaurant.open, '先にレストランを開店してください');
       need(s.plate, '先にたこ焼きを焼きましょう');
       const plate = s.plate;
       const { price, name } = plate;
@@ -345,8 +357,60 @@ export function step(current, action, data = {}, now = Date.now()) {
         } else result += '　季節のイベント ＋1';
       }
       if (plate?.stars === 5 && event.open && event.key === 'taste') s.tournament.taste++;
+      const guest = customer(current);
+      s.restaurant.guests[guest.name] = (s.restaurant.guests[guest.name] || 0) + 1;
+      s.restaurant.records.unshift({ name, price, stars: plate.stars, guest: guest.name, at: now });
+      s.restaurant.records = s.restaurant.records.slice(0, 10);
+      s.restaurant.totalSales += price;
+      s.restaurant.xp += 8 + plate.stars * 4;
+      while (s.restaurant.xp >= s.restaurant.level * 80) {
+        s.restaurant.xp -= s.restaurant.level * 80;
+        s.restaurant.level++;
+        s.restaurant.rating = Math.min(100, s.restaurant.rating + 2);
+        result += '　レストラン Lv.' + s.restaurant.level + '！';
+      }
+      s.restaurant.rating = Math.max(0, Math.min(100, s.restaurant.rating + (plate.match ? 2 : -1) + (s.restaurant.staff.includes('hall') ? 1 : 0)));
+      s.restaurant.cleanliness = Math.max(0, s.restaurant.cleanliness - (s.restaurant.staff.includes('cleaner') ? 1 : 4));
       break;
     }
+    case 'restaurant-toggle':
+      if (!s.restaurant.open && !s.restaurant.menu.length) {
+        const fallback = s.plate?.name || s.recipes[0];
+        if (fallback) s.restaurant.menu.push(fallback);
+      }
+      if (!s.restaurant.open) need(s.restaurant.menu.length > 0, '先に料理を作ってメニューに登録してください');
+      s.restaurant.open = !s.restaurant.open;
+      result = s.restaurant.open ? 'レストランを開店しました！' : '本日の営業を終了しました';
+      break;
+    case 'restaurant-menu': {
+      need(typeof data.name === 'string' && s.recipes.includes(data.name), '発見済みの料理を選んでください');
+      const index = s.restaurant.menu.indexOf(data.name);
+      if (index >= 0) {
+        s.restaurant.menu.splice(index, 1);
+        result = data.name + 'をメニューから外しました';
+      } else {
+        need(s.restaurant.menu.length < 5, 'メニューは5品までです');
+        s.restaurant.menu.push(data.name);
+        result = data.name + 'をメニューに登録しました';
+      }
+      break;
+    }
+    case 'restaurant-hire': {
+      const jobs = { cook: ['仕込みシェフ', 350], hall: ['ホールスタッフ', 280], cleaner: ['おそうじ係', 300] };
+      need(Object.hasOwn(jobs, data.role) && !s.restaurant.staff.includes(data.role), 'このスタッフは採用できません');
+      need(s.restaurant.staff.length < 3, 'スタッフは3人までです');
+      need(s.coins >= jobs[data.role][1], 'ファームコインが足りません');
+      s.coins -= jobs[data.role][1];
+      s.restaurant.staff.push(data.role);
+      result = jobs[data.role][0] + 'を採用しました！';
+      break;
+    }
+    case 'restaurant-clean':
+      need(s.coins >= 20, '掃除用品に20 FC必要です');
+      s.coins -= 20;
+      s.restaurant.cleanliness = Math.min(100, s.restaurant.cleanliness + 25);
+      result = '店内を掃除しました　清潔度 ＋25';
+      break;
     case 'fish':
       need(
         p?.t === 'pond' && !ready(p, now) && num(data.weight, 5000) && data.weight > 0,

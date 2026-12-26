@@ -32,6 +32,7 @@ import {
   dish,
   describe,
   customer,
+  residentsBook,
   season,
   tournamentDay,
   rankFor,
@@ -45,7 +46,8 @@ let game = start(),
   sauce = 0,
   ingredients = [],
   raw,
-  cookFrame = 0;
+  cookFrame = 0,
+  restaurantView = 'service';
 const events = {};
 const on = (key, fn) => (events[key] = fn);
 const num = (n) => fmt(n) + ' FC';
@@ -149,7 +151,7 @@ function openPlot(i) {
       '">' +
       (food ? '収穫する' : '釣りをする') +
       '</button>';
-  if (p.t === 'diner') detail += btn('cook', 'お店を開く', 'chef-hat', 'primary');
+  if (p.t === 'diner') detail += btn('cook', 'レストランを管理', 'store', 'primary');
   if (p.t === 'home' || p.t === 'inn') detail += btn('town', '街の発展を見る', 'users', 'green');
   detail += btn('move:' + i, '場所を変える', 'map-pin');
   if (count(game, p.t) > 1)
@@ -169,20 +171,59 @@ function tick() {
   paint();
   world?.tick();
 }
+const restaurantLabels = { service: '営業', prep: '仕込み', menu: 'メニュー', staff: 'スタッフ', jobs: '求人', guests: '客図鑑', memo: 'メモ', sales: '売上' };
+function restaurantTabs(active) {
+  return '<div class="restaurant-tabs">' + Object.entries(restaurantLabels).map(([key, label]) => '<button data-a="restaurantTab:' + key + '" class="' + (active === key ? 'active' : '') + '">' + label + '</button>').join('') + '</div>';
+}
+function restaurant(tab = restaurantView) {
+  restaurantView = tab;
+  if (tab === 'prep') return cook();
+  const r = game.restaurant;
+  let content = '';
+  if (tab === 'service') {
+    const target = r.level * 80;
+    content = '<div class="restaurant-front"><span>🍽️</span><div><strong>' + (r.open ? '営業中' : '閉店中') + '</strong><small>函館のマイランド食堂</small></div><b>★ ' + r.rating + '</b></div><div class="restaurant-level"><strong>Lv.' + r.level + ' 食堂</strong><span>次まで ' + Math.max(0, target - r.xp) + ' XP</span><div><i style="width:' + Math.min(100, r.xp / target * 100) + '%"></i></div></div><div class="restaurant-stats"><div><small>評判</small><b>' + r.rating + '</b></div><div><small>清潔度</small><b>' + r.cleanliness + '%</b></div><div><small>客席</small><b>' + (4 + Math.floor((r.level - 1) / 2)) + '席</b></div></div><div class="tile"><h3>本日の営業</h3><p>メニュー ' + r.menu.length + '/5品　累計来店 ' + game.sales + '人　売上 ' + num(r.totalSales) + '</p><small>料理を作ると新メニューに登録できます。お客さんの好みと清潔度が評判に影響します。</small></div>' + btn('restaurantToggle', r.open ? '閉店して店を整える' : '営業を始める', 'store', 'primary') + btn('restaurantTab:prep', '創作たこ焼きを仕込む', 'chef-hat', 'green') + btn('clean', '店内を掃除（20 FC）', 'sparkles', 'green');
+  } else if (tab === 'menu') {
+    content = '<div class="tile"><h3>本日のメニュー ' + r.menu.length + '/5</h3><p>発見した創作たこ焼きを最大5品登録。メニュー変更は閉店中にできます。</p></div>' + (game.recipes.length ? game.recipes.map((name) => '<div class="tile menu-recipe"><div><strong>' + esc(name) + '</strong><small>' + esc(recipeMaterials(name)) + '</small></div><button class="btn ' + (r.menu.includes(name) ? 'green' : '') + '" data-a="restaurantMenu:' + esc(name) + '" ' + (r.open ? 'disabled' : '') + '>' + (r.menu.includes(name) ? '登録中・外す' : 'メニューに追加') + '</button></div>').join('') : '<p>まず「仕込み」で自分のたこ焼きを作って、レシピを発見しよう。</p>');
+  } else if (tab === 'staff') {
+    const names = { cook: '仕込みシェフ', hall: 'ホールスタッフ', cleaner: 'おそうじ係' }, effects = { cook: '焼き加減に星＋1、売値＋12 FC', hall: '好みが合ったお客さんで評判＋1', cleaner: '営業中の清潔度低下を軽減' };
+    content = '<div class="tile"><h3>スタッフ ' + r.staff.length + '/3人</h3><p>役割の違う仲間を採用して、お店を育てよう。</p></div>' + (r.staff.length ? r.staff.map((role) => '<div class="tile"><h3>🧑‍🍳 ' + names[role] + '</h3><p>' + effects[role] + '</p><small>在籍中</small></div>').join('') : '<div class="tile">まだスタッフはいません。求人から仲間を探そう！</div>') + btn('restaurantTab:jobs', '求人を見る', 'users', 'green');
+  } else if (tab === 'jobs') {
+    const candidates = [['cook', '仕込みシェフ', 350, '焼き加減チャレンジを助ける'], ['hall', 'ホールスタッフ', 280, 'お客さんの満足度を上げる'], ['cleaner', 'おそうじ係', 300, '店内をきれいに保つ']];
+    content = '<p>採用費は一度だけ。スタッフは最大3人まで。</p>' + candidates.map(([role, name, cost, effect]) => '<div class="tile"><h3>' + name + '</h3><p>' + effect + '</p>' + (r.staff.includes(role) ? '<small>採用済み</small>' : '<button class="btn green" data-a="hire:' + role + '" ' + (r.staff.length >= 3 || game.coins < cost ? 'disabled' : '') + '>採用　' + cost + ' FC</button>') + '</div>').join('');
+  } else if (tab === 'guests') {
+    content = '<p>料理を食べに来た住民の記録。</p>' + residentsBook.map((person) => '<div class="tile customer-card"><span class="customer-avatar">' + person.emoji + '</span><div><strong>' + esc(person.name) + '</strong><p>' + (r.guests[person.name] || 0) + '回来店</p><small>好み：' + esc(foods[person.item][0]) + '・' + esc(sauces[person.sauce]) + '</small></div></div>').join('');
+  } else if (tab === 'memo') {
+    const goals = [['創作料理を3種発見', game.recipes.length, 3], ['評判50を目指す', r.rating, 50], ['レストランLv.3', r.level, 3], ['住民10人の港町へ', game.residents, 10]];
+    content = '<p>お店と街の成長メモ</p>' + goals.map(([label, value, target]) => '<div class="tile memo-row"><strong>' + label + '</strong><span>' + value + ' / ' + target + '</span><div><i style="width:' + Math.min(100, value / target * 100) + '%"></i></div></div>').join('');
+  } else if (tab === 'sales') {
+    content = '<div class="tile"><h3>売上記録</h3><p>販売 ' + game.sales + '皿　／　これまでの売上 ' + num(r.totalSales) + '</p></div>' + (r.records.length ? r.records.map((x) => '<div class="tile sale-row"><strong>' + esc(x.name) + '</strong><span>' + num(x.price) + '</span><small>' + esc(x.guest) + '　★' + x.stars + '</small></div>').join('') : '<p>最初のたこ焼きを販売すると、ここに記録されます。</p>');
+  }
+  setPage('レストラン', 'store', restaurantTabs(tab) + content);
+}
+function recipeMaterials(name) {
+  const index = game.recipes.indexOf(name), formula = game.formulas[index];
+  if (!formula) return '食材の記録はありません';
+  const [sauceId, ids = ''] = formula.split(':');
+  return 'ボディ：たこや木の実　／　トッピング：' + (ids ? ids.split('+').map((id) => foods[id]?.[0] || id).join('＋') : 'なし') + '　／　' + sauces[Number(sauceId)];
+}
 function cook() {
+  const tabs = restaurantTabs('prep');
   if (game.plate) {
     const a = game.plate;
     setPage(
       '焼き上がり！',
       'cooking-pot',
-      '<canvas width="720" height="326" class="plate" role="img" aria-label="焼きたてのたこ焼き"></canvas><div class="tile"><h3>' +
+      tabs + '<canvas width="720" height="326" class="plate" role="img" aria-label="焼きたてのたこ焼き"></canvas><div class="tile"><h3>' +
         esc(a.name) +
         '</h3><div class="stars">' +
         '★'.repeat(a.stars) +
         '</div><div class="price">売値 ' +
         num(a.price) +
         '</div><small>お客さんが待っています。</small></div>' +
-        btn('sell', 'レストランで販売する', 'store', 'primary'),
+        (game.restaurant.open
+          ? btn('sell', 'お客さんに提供する', 'store', 'primary')
+          : btn('restaurantTab:service', '営業画面へ戻る', 'store', 'green')),
     );
     plateArt($('.plate'), a);
     return;
@@ -193,10 +234,10 @@ function cook() {
   setPage(
     'レストラン',
     'cooking-pot',
-    '<div class="tile"><h3>たこや木の実 ×1　（残り ' +
+      tabs + '<div class="tile"><h3>たこ焼きボディ　たこや木の実 ×1　（残り ' +
       game.inv.base +
       '）</h3><p>' +
-      (enough ? 'ソースと具材を選んで焼こう。好みと季節に合わせると売値アップ！' : 'たこや木の実を収穫しよう。') +
+      (enough ? 'ボディに具材を最大3種類のせて、ソースを選ぼう。注文や季節に合うと売値アップ！' : 'たこや木の実を収穫して、たこ焼きボディを作ろう。') +
       '</p></div>' +
       '<select id="sauce" aria-label="ソース">' +
       sauces
@@ -230,7 +271,7 @@ function cook() {
       (enough
         ? btn('bake', 'たこ焼きを焼く', 'chef-hat', 'primary')
         : btn('harvest', '一括収穫', 'sprout', 'green')) +
-      btn('recipes', 'レシピ帳 (' + game.recipes.length + ')', 'book-open'),
+      btn('recipes', '創作レシピ図鑑 (' + game.recipes.length + ')', 'book-open') +
       btn('deliver', '青ねぎを納品（3〜10個）', 'package-check', 'green'),
   );
   $('#sauce').onchange = (e) => {
@@ -504,7 +545,7 @@ function help() {
   setPage(
     '遊び方',
     'circle-help',
-    '<div class="tile"><h3>① 収穫</h3><p>島を試遊OCTOで購入し、たこや木・ねぎ畑・飼育小屋をタップ。「一括収穫」も使えます。</p></div><div class="tile"><h3>② 料理と販売</h3><p>具材を選んで焼き加減チャレンジ。動く針が緑のゾーンに来たら3回タップ！成功が多いほど星と売値が上がります。</p></div><div class="tile"><h3>③ 街づくり</h3><p>家を建て、料理を売って住民を増やすと、新しい施設が解放されます。</p></div><p>' +
+      '<div class="tile"><h3>① 収穫</h3><p>島を試遊OCTOで購入し、たこや木・ねぎ畑・飼育小屋をタップ。「一括収穫」も使えます。</p></div><div class="tile"><h3>② 創作料理と営業</h3><p>たこ焼きボディにトッピングを最大3種類のせ、ソースを選んで焼こう。発見した料理はメニューに登録。営業中に販売すると評判と店のレベルが上がります。</p></div><div class="tile"><h3>③ 街づくり</h3><p>家を建て、料理を売って住民を増やすと、新しい施設が解放されます。</p></div><p>' +
       (document.body.classList.contains('flat')
         ? 'この環境では軽量な平面マップを使用中です。'
         : '画面をドラッグして回転、ピンチで拡大縮小。「おさんぽ」では左下のスティックか矢印キーで歩けます。') +
@@ -518,33 +559,24 @@ on('collect', () => {
   if (game.plots[i].t === 'pond') fishing(i);
   else change('harvest', { i });
 });
-on('cook', cook);
+on('cook', () => restaurant('service'));
+on('restaurantTab', (tab) => restaurant(tab));
+on('restaurantToggle', () => change('restaurant-toggle', {}, () => restaurant('service')));
+on('restaurantMenu', (name) => change('restaurant-menu', { name }, () => restaurant('menu')));
+on('hire', (role) => change('restaurant-hire', { role }, () => restaurant('jobs')));
+on('clean', () => change('restaurant-clean', {}, () => restaurant('service')));
+on('prep', cook);
 on('sell', () => change('sell'));
 on('deliver', () => change('deliver'));
 on('bake', cookingGame);
 on('ingredient', (id, b) => {
   if (ingredients.includes(id)) ingredients = ingredients.filter((t) => t !== id);
-  else if (ingredients.length < 2) ingredients.push(id);
-  else return toast('具材は2つまでです');
+  else if (ingredients.length < 3) ingredients.push(id);
+  else return toast('トッピングは3種類までです');
   b.setAttribute('aria-pressed', ingredients.includes(id));
   preview();
 });
-on('recipes', () =>
-  setPage(
-    'レシピ帳',
-    'book-open',
-    '<p>これまでに焼いたたこ焼き　' +
-      game.recipes.length +
-      '種</p>' +
-      game.recipes.map((t) => {
-        const f = game.formulas[game.recipes.indexOf(t)] || '';
-        const [sauceId, items = ''] = f.split(':');
-        const names = items ? items.split('+').map((id) => foods[id]?.[0] || id).join(' ＋') : '具材なし';
-        return '<div class="tile"><h3>' + esc(t) + '</h3><small>' + (f ? esc(sauces[Number(sauceId)] || '') + ' ・ ' + esc(names) : '具材の組み合わせ記録なし') + '</small></div>';
-      }).join('') +
-      btn('cook', 'レストランに戻る', 'cooking-pot'),
-  ),
-);
+on('recipes', () => restaurant('menu'));
 on('all', () =>
   setPage(
     '施設一覧',
@@ -697,6 +729,19 @@ async function init() {
       game.festival ||= { id: season().id, progress: 0, claimed: false };
       game.tournament ||= { started: 0, week: -1, fish: 0, delivery: 0, taste: 0, claimed: 0 };
       game.tournament = { started: 0, week: -1, fish: 0, delivery: 0, taste: 0, claimed: 0, ...game.tournament };
+      const savedRestaurant = game.restaurant && typeof game.restaurant === 'object' ? game.restaurant : {};
+      game.restaurant = {
+        open: savedRestaurant.open === true,
+        level: Number.isSafeInteger(savedRestaurant.level) && savedRestaurant.level > 0 ? Math.min(99, savedRestaurant.level) : 1,
+        xp: Number.isSafeInteger(savedRestaurant.xp) && savedRestaurant.xp >= 0 ? savedRestaurant.xp : 0,
+        rating: Number.isSafeInteger(savedRestaurant.rating) && savedRestaurant.rating >= 0 ? Math.min(100, savedRestaurant.rating) : 30,
+        cleanliness: Number.isSafeInteger(savedRestaurant.cleanliness) && savedRestaurant.cleanliness >= 0 ? Math.min(100, savedRestaurant.cleanliness) : 100,
+        totalSales: Number.isSafeInteger(savedRestaurant.totalSales) && savedRestaurant.totalSales >= 0 ? savedRestaurant.totalSales : 0,
+        staff: Array.isArray(savedRestaurant.staff) ? [...new Set(savedRestaurant.staff.filter((role) => ['cook', 'hall', 'cleaner'].includes(role)))].slice(0, 3) : [],
+        menu: Array.isArray(savedRestaurant.menu) ? [...new Set(savedRestaurant.menu.filter((name) => game.recipes.includes(name)))].slice(0, 5) : [],
+        guests: savedRestaurant.guests && typeof savedRestaurant.guests === 'object' && !Array.isArray(savedRestaurant.guests) ? savedRestaurant.guests : {},
+        records: Array.isArray(savedRestaurant.records) ? savedRestaurant.records.filter((row) => row && typeof row.name === 'string' && Number.isSafeInteger(row.price) && Number.isSafeInteger(row.stars) && typeof row.guest === 'string').slice(0, 10) : [],
+      };
       if (!valid(game)) return warn();
       if (game.land && !game.tournament.started) game.tournament.started = Date.now();
       if (game.festival.id !== season().id) game.festival = { id: season().id, progress: 0, claimed: false };
