@@ -470,14 +470,14 @@ export function terrain(parent, skin, seasonId = 'summer') {
   }
   far.bake(false, false);
 }
-export function person(parent, id) {
+export function person(parent, id, role = "") {
   const player = id === 0,
     g = group(parent),
     body = group(g),
     b = batch(body),
     skin = 0xffcf97;
   const hair = player ? 0xff729b : [0x713b26, 0x4b3232, 0xed9b52, 0x794233][id % 4],
-    coat = player ? 0x2b659f : [0x3a95d7, 0xfc7756, 0x30a57a, 0xe99c36][id % 4];
+    coat = role === "chef" ? 0xf5f0df : role === "hall" ? 0x2c5246 : role === "cleaner" ? 0x7791bd : player ? 0x2b659f : [0x3a95d7, 0xfc7756, 0x30a57a, 0xe99c36][id % 4];
   const arms = [],
     feet = [];
   b(0, 0.123, 0, 0.162, 0.169, 0.101, coat);
@@ -510,7 +510,8 @@ export function person(parent, id) {
     a.bake();
     arms.push(arm);
   }
-  if (player) mascot(b, 0, 0.467, 0.005, 0.046);
+  if (role === "chef") { b(0, .47, 0, .29, .05, .27, white); b(0,.52,0,.24,.14,.23,white); }
+  else if (player) mascot(b, 0, 0.467, 0.005, 0.046);
   else if (id % 2) {
     b(0, 0.471, 0, 0.345, 0.028, 0.314, 0xfab633);
     b(0, 0.497, 0, 0.222, 0.071, 0.213, 0xffda76);
@@ -519,16 +520,16 @@ export function person(parent, id) {
   g.scale.setScalar(player ? 1.04 : 0.84);
   return {
     g,
-    pose(time, speed) {
+    pose(time, speed, sitting = false) {
       body.position.y = Math.abs(Math.sin(time * 7)) * 0.029 * speed + 0.008 * Math.sin(time * 3 + id);
       for (let j = 0; j < 2; j++) {
-        feet[j].rotation.x = Math.sin(time * 8 + j * Math.PI) * 0.61 * speed;
-        arms[j].rotation.x = -feet[j].rotation.x * 0.87;
+        feet[j].rotation.x = sitting ? -1.45 : Math.sin(time * 8 + j * Math.PI) * 0.61 * speed;
+        arms[j].rotation.x = sitting ? -.25 : -feet[j].rotation.x * 0.87;
       }
     },
     gesture(raised) {
-      arms[0].rotation.z = raised ? -1.18 : 0;
-      arms[1].rotation.z = raised ? 1.18 : 0;
+      arms[0].rotation.z = raised ? -2.65 : 0;
+      arms[1].rotation.z = 0;
     },
   };
 }
