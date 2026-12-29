@@ -153,7 +153,7 @@ function finalizeJETChallenge(idx,name,required){
  collectJETRankRecords();void syncJETRank();
  if(!passed){showJETFailureEnding();return;}
  if(task.idx===5&&typeof window.showJETSuccessEnding514==='function'){
-  window.showJETSuccessEnding514({score,target,clear,hp,reward,rank},()=>{document.querySelector('.test18Join')?.remove();close();rosterScreen(true)});
+  window.showJETSuccessEnding514({score,target,clear,hp,reward,rank,sponsorResult},()=>{document.querySelector('.test18Join')?.remove();close();rosterScreen(true)});
   return;
  }
  const extra=unlocked?'<p>🤝 <b>'+unlocked+'が仲間になった！</b> 次回の防衛戦で選べます。</p>':'';
