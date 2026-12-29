@@ -68,7 +68,7 @@
    '<button class="js514Skip" type="button">ムービーをスキップ</button><header class="js514Intro"><small>TAKOMIN CHRONICLE ／ FINAL DEFENSE</small><h1>守り抜いた、その夜。</h1><p>WEEK 72 — 最後の防衛戦</p></header>'+
    '<div class="js514Hero"><img src="'+esc(hero)+'" alt="'+esc(owner.characterName||'育成タコ民')+'"></div><div class="js514Friends">'+friendHTML+'</div>'+
    '<div class="js514Talk"><small>'+esc(owner.characterName||'育成タコ民')+'</small><p class="js514Line">終わった……。みんな、無事かな。</p></div>'+
-   '<section class="js514End" aria-label="育成完了"><div class="js514EndCard"><small>TAKOMIN CHRONICLE ／ CAREER CLEAR</small><h2>育成完了</h2><div class="js514Week">WEEK 72 / 72</div><div class="js514Rule"></div><p>守った街に、朝が来た。<br>ここからまた、それぞれの明日へ。</p><div class="js514Score">最終決戦　'+num(result.score)+' / '+num(result.target)+' PTS<br>'+(result.clear?'ボス撃破':'最終決戦突破')+'　・　報酬 +'+num(result.reward)+' OCTO</div><button class="js514Done" type="button">育成の記録を見る　▶</button></div></section>'+
+   '<section class="js514End" aria-label="育成完了"><div class="js514EndCard"><small>TAKOMIN CHRONICLE ／ CAREER CLEAR</small><h2>育成完了</h2><div class="js514Week">WEEK 72 / 72</div><div class="js514Rule"></div><p>守った街に、朝が来た。<br>ここからまた、それぞれの明日へ。</p><div class="js514Score">最終決戦　'+num(result.score)+' / '+num(result.target)+' PTS<br>'+(result.clear?'ボス撃破':'最終決戦突破')+'　・　報酬 +'+num(result.reward)+' OCTO</div>'+(result.sponsorResult||'')+'<button class="js514Done" type="button">育成の記録を見る　▶</button></div></section>'+
    '</main>';
   document.body.appendChild(layer);if(app)app.inert=true;
   const root=layer.querySelector('#js514'),line=layer.querySelector('.js514Line'),skip=layer.querySelector('.js514Skip');
