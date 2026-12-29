@@ -152,6 +152,10 @@ function finalizeJETChallenge(idx,name,required){
  if(ending)careerEnd((task.idx===5?'最終決戦':'防衛失敗')+' '+score+'点',passed?60:0);else{save();render();}
  collectJETRankRecords();void syncJETRank();
  if(!passed){showJETFailureEnding();return;}
+ if(task.idx===5&&typeof window.showJETSuccessEnding514==='function'){
+  window.showJETSuccessEnding514({score,target,clear,hp,reward,rank},()=>{document.querySelector('.test18Join')?.remove();close();rosterScreen(true)});
+  return;
+ }
  const extra=unlocked?'<p>🤝 <b>'+unlocked+'が仲間になった！</b> 次回の防衛戦で選べます。</p>':'';
  open('🏆 '+task.name+' 結果','<div class="raceScene"><div class="raceTrophy">'+(passed?'🏆':'💥')+'</div><h2>'+score.toLocaleString()+' PTS</h2><p>目標 '+target.toLocaleString()+'点 / '+(passed?'突破！':'未達・育成終了')+'</p><p>挑戦 '+r.attempts.length+' / 3回 ／ '+(passed?'突破確定':'未達')+'</p><p>最高得点の回：ボス '+(clear?'撃破':'未撃破')+' ／ 残り♥ '+hp+'</p>'+jetChallengeRows(r,target)+'<p>🪙 OCTO +'+(alreadyFinalized?0:reward).toLocaleString()+(alreadyFinalized?'（受取済み）':'')+'</p>'+extra+sponsorResult+'<p>'+(ending?'🏁 育成終了':'🚀 次の12週間へ！')+'</p></div><button class="option nextWeekBtn" id="jetFinish">育成画面へ戻る</button>');
  $('closePanel').style.display='none';bindJETReturn($('jetFinish'),()=>{document.querySelector('.test18Join')?.remove();close();if(ending)rosterScreen(true);else{sponsorInit();if(state.sponsorOfferStart&&!sponsorCurrent())sponsorOffer();else render();}});if(unlocked&&!jetIOS)showJETJoin(CHARACTERS.find(c=>c.name===unlocked));
