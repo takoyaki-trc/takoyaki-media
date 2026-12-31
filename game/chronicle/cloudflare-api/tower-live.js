@@ -37,11 +37,29 @@ function prepare(env){
  }
  })().catch(e=>{prepared=null;throw e}));
 }
+// Monthly opening balance: carry the most recent earlier season (including skipped months).
+// The INSERT and legacy-row upgrade are serialized in one D1 transaction. The marker
+// persists through normal CAS writes, so a jackpot payout never triggers another top-up.
+const MONTHLY_JACKPOT_MIN=1000000;
+const openingJackpotSql="MAX(?,COALESCE((SELECT CAST(json_extract(payload,'$.jackpot') AS INTEGER) FROM tower_live_seasons WHERE month<? ORDER BY month DESC LIMIT 1),0))";
+async function ensureMonthlySeason(env,m){
+ const existing=await q(env,"SELECT json_extract(payload,'$.jackpotMonthlyOpening') AS opening FROM tower_live_seasons WHERE month=?",m).first();
+ if(existing?.opening!=null)return;
+ const opening=openingJackpotSql;
+ await env.DB.batch([
+  q(env,"INSERT OR IGNORE INTO tower_live_seasons(month,rev,payload) SELECT ?,0,json_object('players',json('{}'),'floors',json('{}'),'jackpot',seed,'jackpotMonthlyOpening',seed) FROM (SELECT "+opening+" AS seed)",m,MONTHLY_JACKPOT_MIN,m),
+  q(env,"UPDATE tower_live_seasons SET payload=json_set(payload,'$.jackpot',COALESCE(json_extract(payload,'$.jackpot'),0)+seed,'$.jackpotMonthlyOpening',seed),rev=rev+1 FROM (SELECT "+opening+" AS seed) WHERE month=? AND json_type(payload,'$.jackpotMonthlyOpening') IS NULL",MONTHLY_JACKPOT_MIN,m,m)
+ ]);
+}
 // Public receipt for this fixed deployment grant; never accepts mutation parameters.
 export async function jackpotGrantStatus(env){
  await prepare(env);
  const row=await q(env,"SELECT json_extract(payload,'$.jackpot') AS jackpot,json_extract(payload,'$.jackpotGrant20261224') AS grant FROM tower_live_seasons WHERE month=?","2026-12").first();
- return {season:"2026-12",added:row?.grant===1000000?1000000:0,jackpot:row?.jackpot??null};
+ const m=season();
+ if(m<"2027-01")return {season:"2026-12",added:row?.grant===1000000?1000000:0,jackpot:row?.jackpot??null};
+ await ensureMonthlySeason(env,m);
+ const current=await q(env,"SELECT json_extract(payload,'$.jackpot') AS jackpot,json_extract(payload,'$.jackpotMonthlyOpening') AS opening FROM tower_live_seasons WHERE month=?",m).first();
+ return {season:"2026-12",added:row?.grant===1000000?1000000:0,jackpot:row?.jackpot??null,current:{season:m,jackpot:current.jackpot,opening:current.opening}};
 }
 async function wallet(env,id){return await q(env,"SELECT balance FROM common_octo_wallets WHERE player_id=? AND imported=1",id).first()}
 async function outstanding(env,id){return await q(env,"SELECT debt_id,amount,recipient,month,floor FROM tower_octo_debts WHERE player_id=?",id).first()}
@@ -119,13 +137,13 @@ async function act(env,s,p,me,d,w,debt,m){
    Every write depends on the exact pending event. A replay can't apply a second time. */
 function historyWrites(env,m,rev,h,guard='',args=[]){
  if(!h)return [];
- return [q(env,'INSERT OR IGNORE INTO tower_floor_history(month,floor,battle_id,seq,payload) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tower_live_seasons WHERE month=? AND rev=?)'+guard,m,h.floor,h.id,rev+1,JSON.stringify(h.record),m,rev,...args),q(env,'DELETE FROM tower_floor_history WHERE month=? AND floor=? AND battle_id NOT IN (SELECT battle_id FROM tower_floor_history WHERE month=? AND floor=? ORDER BY seq DESC LIMIT 10) AND EXISTS(SELECT 1 FROM tower_floor_history WHERE battle_id=?)',m,h.floor,m,h.floor,h.id)];
+ return [q(env,'INSERT OR IGNORE INTO tower_floor_history(month,floor,battle_id,seq,payload) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tower_live_seasons WHERE month=? AND rev=?) AND NOT EXISTS(SELECT 1 FROM tower_live_seasons WHERE month>?)'+guard,m,h.floor,h.id,rev+1,JSON.stringify(h.record),m,rev,m,...args),q(env,'DELETE FROM tower_floor_history WHERE month=? AND floor=? AND battle_id NOT IN (SELECT battle_id FROM tower_floor_history WHERE month=? AND floor=? ORDER BY seq DESC LIMIT 10) AND EXISTS(SELECT 1 FROM tower_floor_history WHERE battle_id=?)',m,h.floor,m,h.floor,h.id)];
 }
 async function commit(env,m,rev,payload,id,w,event,history){
- if(!event){const update=q(env,"UPDATE tower_live_seasons SET rev=rev+1,payload=? WHERE month=? AND rev=?",payload,m,rev);if(!history)return (await update.run()).meta.changes===1;const a=await env.DB.batch([...historyWrites(env,m,rev,history),update]);return a[2].meta.changes===1}
+ if(!event){const update=q(env,"UPDATE tower_live_seasons SET rev=rev+1,payload=? WHERE month=? AND rev=? AND NOT EXISTS(SELECT 1 FROM tower_live_seasons WHERE month>?)",payload,m,rev,m);if(!history)return (await update.run()).meta.changes===1;const a=await env.DB.batch([...historyWrites(env,m,rev,history),update]);return a[2].meta.changes===1}
  const e=event,pending="EXISTS(SELECT 1 FROM tower_octo_events WHERE event_id=? AND player_id=? AND applied=0)";
  const statements=[
-  q(env,"INSERT OR IGNORE INTO tower_octo_events(event_id,player_id,month,delta,recipient,recipient_delta) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tower_live_seasons WHERE month=? AND rev=?) AND EXISTS(SELECT 1 FROM common_octo_wallets WHERE player_id=? AND imported=1 AND balance=? AND balance+? BETWEEN 0 AND ?) AND (? IS NULL OR EXISTS(SELECT 1 FROM common_octo_wallets WHERE player_id=? AND imported=1 AND balance+?<=?)) AND ((? IS NULL AND NOT EXISTS(SELECT 1 FROM tower_octo_debts WHERE player_id=?)) OR EXISTS(SELECT 1 FROM tower_octo_debts WHERE player_id=? AND debt_id=?))",e.key,id,m,e.delta,e.recipient,e.recipientDelta,m,rev,id,w.balance,e.delta,MAX,e.recipient,e.recipient,e.recipientDelta,MAX,e.clearDebt||null,id,id,e.clearDebt||null),
+  q(env,"INSERT OR IGNORE INTO tower_octo_events(event_id,player_id,month,delta,recipient,recipient_delta) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tower_live_seasons WHERE month=? AND rev=?) AND NOT EXISTS(SELECT 1 FROM tower_live_seasons WHERE month>?) AND EXISTS(SELECT 1 FROM common_octo_wallets WHERE player_id=? AND imported=1 AND balance=? AND balance+? BETWEEN 0 AND ?) AND (? IS NULL OR EXISTS(SELECT 1 FROM common_octo_wallets WHERE player_id=? AND imported=1 AND balance+?<=?)) AND ((? IS NULL AND NOT EXISTS(SELECT 1 FROM tower_octo_debts WHERE player_id=?)) OR EXISTS(SELECT 1 FROM tower_octo_debts WHERE player_id=? AND debt_id=?))",e.key,id,m,e.delta,e.recipient,e.recipientDelta,m,rev,m,id,w.balance,e.delta,MAX,e.recipient,e.recipient,e.recipientDelta,MAX,e.clearDebt||null,id,id,e.clearDebt||null),
   q(env,"UPDATE common_octo_wallets SET balance=balance+? WHERE player_id=? AND "+pending,e.delta,id,e.key,id)
  ];
  if(e.recipient&&e.recipientDelta)statements.push(q(env,"UPDATE common_octo_wallets SET balance=balance+? WHERE player_id=? AND "+pending,e.recipientDelta,e.recipient,e.key,id));
@@ -140,7 +158,8 @@ export async function handleLiveTower(env,me,d){
  if(d?.action==="image"){const id=me.player_id,cid=String(d.id||"");if(!/^cloud:pilot-card-[a-f0-9]{64}$/.test(cid))return reply({error:"カードなし"},404);const row=await q(env,"SELECT image_key,owner_id FROM custom_cards WHERE card_id=?",cid.slice(6)).first();const st=await q(env,"SELECT payload FROM tower_live_seasons WHERE month=?",season()).first();const p=st?JSON.parse(st.payload).players[id]:null;if(!row||!(row.owner_id===id||p?.receipt?.turn?.cpu?.id===cid))return reply({error:"カードなし"},404);const obj=await env.CARD_IMAGES.get(row.image_key);return obj?new Response(obj.body,{headers:{"Content-Type":"image/jpeg","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}}):reply({error:"画像なし"},404)}
  const m=season(),id=me.player_id;
  if(d?.action==='history'){if(!integer(d.floor,1,999))return reply({error:'階数が正しくありません'},400);const rows=await q(env,'SELECT payload FROM tower_floor_history WHERE month=? AND floor=? ORDER BY seq DESC LIMIT 10',m,d.floor).all();return reply({economy:'live-v1',season:m,floor:d.floor,records:rows.results.map(x=>JSON.parse(x.payload))})}
- await q(env,"INSERT OR IGNORE INTO tower_live_seasons VALUES (?,0,?)",m,JSON.stringify({players:{},floors:{},jackpot:0})).run();
+ if(m>="2027-01")await ensureMonthlySeason(env,m);
+ else await q(env,"INSERT OR IGNORE INTO tower_live_seasons VALUES (?,0,?)",m,JSON.stringify({players:{},floors:{},jackpot:0})).run();
  for(let attempt=0;attempt<8;attempt++){
   const row=await q(env,"SELECT rev,payload FROM tower_live_seasons WHERE month=?",m).first(),w=await wallet(env,id),debt=await outstanding(env,id);
   if(!w)return reply({error:"先に共通OCTOを同期してください"},409);
