@@ -25,11 +25,40 @@
  }
  let generation=0;
  function clear(){generation++;document.getElementById("farmTrophyGallery")?.remove();document.getElementById("farmTrophyDetail")?.remove();}
- async function mount(scene,p){
+ let collector=null;
+ function months(){
+  const now=new Date(Date.now()+9*3600000),limit=now.toISOString().slice(0,7),out=[];
+  for(let n=0;n<10;n++){const m=new Date(Date.UTC(2026,3+n,1)).toISOString().slice(0,7);if(m<limit)out.push(m);}
+  return out;
+ }
+ function collect(session){
+  if(collector)return collector;
+  collector=(async()=>{
+   try{
+    const legacy=localStorage.getItem("ttc_user_id_v1"),name=localStorage.getItem("ttc_user_name_v1")||"";
+    const player=session.player?.player_id;if(!legacy||!player)return false;
+    let changed=false;
+    for(const month of months()){
+     if(window.CreatorCardSession.get()!==session.token)break;
+     const key="farm_trophy_checked_v1:"+player+":"+legacy+":"+month;
+     if(localStorage.getItem(key)==="done")continue;
+     const res=await fetch(API+"/collect",{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+session.token,"Content-Type":"application/json"},body:JSON.stringify({legacy_id:legacy,local_name:name,month})});
+     if(!res.ok)break;
+     const d=await res.json();if(d?.version!==1)break;
+     if(d.status==="manual")break;
+     if(d.status==="done"){localStorage.setItem(key,"done");changed=changed||Number(d.matches)>0;}
+    }
+    return changed;
+   }catch{return false;}
+  })().finally(()=>{collector=null;});
+  return collector;
+ }
+ async function mount(scene,p,check=true){
   clear();const gen=generation;
   if(p.key!==0&&!p.online)return;
   try{
-   const {token}=await window.CreatorCardSession.ensure();
+   const session=await window.CreatorCardSession.ensure(),{token}=session;
+   if(check&&p.key===0)collect(session).then(changed=>{if(changed&&gen===generation&&scene.isConnected)mount(scene,p,false);});
    const url=new URL(API);if(p.key!==0)url.searchParams.set("player_id",p.key);
    const r=await fetch(url,{cache:"no-store",headers:{Authorization:"Bearer "+token}});
    if(!r.ok)return;const data=await r.json();
