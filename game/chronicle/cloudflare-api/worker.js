@@ -1,7 +1,8 @@
 import { handleVault } from "./vault.js";
 import { handlePilot } from "./pilot.js";
 import { jackpotGrantStatus } from "./tower-live.js";
-const VERSION = "0.3.44";
+import { runLegacyBatch } from "./farm-trophy-batch.js";
+const VERSION = "0.3.45";
 const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json = (data,status=200) => Response.json(data,{status,headers});
 export default {
@@ -12,7 +13,10 @@ export default {
     if(pilotResponse) return pilotResponse;
     const vaultResponse = await handleVault(request,env,url);
     if(vaultResponse) return vaultResponse;
-    if(request.method==="GET" && url.pathname==="/version") return json({service:"Takomin Chronicle",version:VERSION,stage:"online-pilot"});
+    if(request.method==="GET" && url.pathname==="/version") {
+      let farmTrophyBatch;try{farmTrophyBatch=await runLegacyBatch(env);}catch(e){console.error("farm legacy batch failed",e.message);farmTrophyBatch={status:"pending"};}
+      return json({service:"Takomin Chronicle",version:VERSION,stage:"online-pilot",farmTrophyBatch});
+    }
     if(request.method==="GET" && url.pathname==="/tower-jackpot-grant") return json(await jackpotGrantStatus(env));
     if(request.method==="GET" && url.pathname==="/") return new Response('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Takomin Chronicle</title><h2>タコ民クロニクル 保存テスト</h2><p>API v0.3.12</p><form method="POST" action="/test" autocomplete="off"><label>ADMIN_KEY <input type="password" name="key" maxlength="256" required></label><button type="submit">テスト開始</button></form></html>',{headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
     if(request.method!=="POST" || url.pathname!=="/test") return json({error:"Not Found"},404);
