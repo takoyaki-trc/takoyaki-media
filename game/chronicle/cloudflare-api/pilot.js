@@ -11,6 +11,7 @@ import {syncWallet,buyCreator} from "./common-octo.js";
 import {officialSnapshot,officialList,officialCancel,officialAck,buyOfficial} from "./official-market.js";
 import {skinSnapshot,equipSkin,buySkin} from "./market-skins.js";
 import {roomSnapshot,saveRoom} from "./social-rooms.js";
+import {farmTrophySnapshot,farmTrophyAdmin,farmTrophyAdminPage} from "./farm-trophies-api.js";
 import {sendInteraction,interactionSnapshot,readInteractions,claimGift,giftInventory,useGift} from "./social-interactions.js";
 import {notebookSnapshot,notebookAction,notebookAdmin,notebookAdminPage} from "./room-notebook.js";
 const SITE="https://takoyaki-card.com",MAX=999999999999,PID=/^pilot-player-[a-f0-9-]{36}$/,CID=/^pilot-card-[a-f0-9]{64}$/,LID=/^pilot-list-[a-f0-9-]{36}$/;
@@ -31,6 +32,13 @@ const fields="c.card_id,c.title,c.rarity,c.score,c.creator_name,c.created_at,c.o
 function adminPage(){return new Response('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><h1>青空フリマ 試験アカウント発行</h1><p>管理者専用・最大10名・各10,000試験OCTO。実際のゲーム残高とは無関係。発行キーは本人にだけ渡してください。</p><form method="POST" action="/pilot-admin" autocomplete="off"><label>ADMIN_KEY <input type="password" name="key" maxlength="256" required></label><p><label>ユーザー名 <input name="name" maxlength="16" required></label></p><button>発行</button></form><a href="/">保存診断</a></html>',{headers:{...hdr,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});}
 async function issue(env,name){if(typeof name!=="string"||!name.trim()||Array.from(name.trim()).length>16||/[\u0000-\u001f\u007f]/.test(name))return json({error:"名前は1〜16文字"},400);const id="pilot-player-"+crypto.randomUUID(),t=hex(crypto.getRandomValues(new Uint8Array(32))),exp=new Date(Date.now()+90*86400000).toISOString();const q=await env.DB.batch([sql(env,"INSERT INTO players(player_id,username,octo) SELECT ?,?,10000 WHERE (SELECT COUNT(*) FROM players WHERE player_id GLOB 'pilot-player-*')<10",id,name.trim()),sql(env,"INSERT INTO player_sessions(token_hash,player_id,expires_at) SELECT ?,player_id,? FROM players WHERE player_id=?",await digest(t),exp,id)]);return q[0].meta.changes===1&&q[1].meta.changes===1?json({username:name.trim(),player_id:id,login_key:t,expires_at:exp,test_octo:10000},201):json({error:"試験アカウント上限"},409);}
 async function route(req,env,url){const path=url.pathname,method=req.method;
+ if(path==="/pilot/farm-trophy-admin"){
+  if(method==="GET")return farmTrophyAdminPage();
+  if(method!=="POST"||req.headers.get("Origin")!==url.origin)return json({error:"Forbidden"},403);
+  if(!req.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded"))return json({error:"Invalid request"},400);
+  const f=new URLSearchParams(await read(req,8192));if(!await admin(f.get("key"),env))return json({error:"Unauthorized"},401);
+  return farmTrophyAdmin(env,f);
+ }
  if(path==="/pilot/room-notebook-admin"){
   if(method==="GET")return notebookAdminPage();
   if(method!=="POST"||req.headers.get("Origin")!==url.origin)return json({error:"Forbidden"},403);
@@ -70,6 +78,7 @@ async function route(req,env,url){const path=url.pathname,method=req.method;
   const me=await account(req,env);return me?json({player:me,test:true}):json({error:"開発用アカウントの上限または接続エラー"},409);
  }
  const me=await account(req,env);if(!me)return json({error:"招待キーが無効または期限切れ"},401);const id=me.player_id;
+ if(path==="/pilot/farm-trophies"&&method==="GET")return farmTrophySnapshot(env,id,url.searchParams.get("player_id"));
  if(path==="/pilot/tower-quests"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return handleQuests(env,id,await data(req));}
  if(path==="/pilot/statue"&&method==="GET")return statueSnapshot(env,id);
  if(path==="/pilot/statue"&&method==="POST"){if(req.headers.get("Origin")!==SITE)return json({error:"Forbidden"},403);return donateStatue(env,me,await data(req,8192));}
